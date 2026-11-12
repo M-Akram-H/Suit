@@ -433,6 +433,7 @@ impl Session {
                 .filter(|&height| height != self.deck.config.height),
             notes: choices.notes,
             pdf: choices.pdf,
+            processor_only: choices.processor_only,
             snapshots,
             sidecar,
         })
@@ -448,4 +449,6 @@ pub struct WebsiteChoices {
     pub notes: bool,
     /// A PDF to download from the page, and its pages.
     pub pdf: Option<Pages>,
+    /// Whether the processor encodes the videos even where a graphics card could.
+    pub processor_only: bool,
 }

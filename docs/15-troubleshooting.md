@@ -169,6 +169,17 @@ The reason is Manim's own. A deck that previews fine renders fine as a rule; the
 exceptions are a slide that takes very long to render or a disk that is full. Exporting
 Python and rendering it with `manim-slides render` (above) shows Manim's whole message.
 
+**The website is not rendered with my graphics card.**
+The top bar says *Rendering the slides with the graphics card* when it is. Suit uses
+NVIDIA cards on Windows and Linux, and AMD and Intel ones on Windows, with their usual
+drivers installed. It tries the card with a few pictures when the export starts, and
+where that fails it says why in the file `render.log`, in the newest `render-…` folder
+of the cache (`~/.cache/suit`, or `%LOCALAPPDATA%\Suit\cache`): mostly a driver that
+is missing or too old. In Docker there is no graphics card. The website is the same
+either way, and the processor is not much slower
+([chapter 10](10-saving-and-exporting.md#how-long-it-takes)). To make Suit leave the
+card alone, untick *Encode the videos with the graphics card* when exporting.
+
 **The website is too big for my host.**
 Export it again with smaller videos. 854×480 makes the sample deck's videos about half
 the size they are at full HD.

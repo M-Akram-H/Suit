@@ -49,9 +49,105 @@ fn request(folder: &Path, height: u32) -> Request {
         height: Some(height),
         notes: true,
         pdf: Some(Pages::Slides),
+        processor_only: false,
         snapshots: None,
         sidecar: Sidecar::locate(Path::new(env!("CARGO_MANIFEST_DIR"))),
     }
+}
+
+/// How many pictures every video of a website has, and the colour in the middle of its
+/// first and of its last one: asked of the Python that made them.
+fn videos(folder: &Path) -> Vec<(String, usize, [i64; 3], [i64; 3])> {
+    const LOOK: &str = r#"
+import sys, pathlib, av
+for file in sorted(pathlib.Path(sys.argv[1]).glob("*.mp4")):
+    with av.open(str(file)) as video:
+        seen = [frame for frame in video.decode(video=0)]
+    def middle(frame):
+        picture = frame.to_ndarray(format="rgb24")
+        return " ".join(str(int(part)) for part in picture[picture.shape[0] // 2, picture.shape[1] // 2])
+    print(file.name, len(seen), middle(seen[0]), middle(seen[-1]))
+"#;
+    let python = Sidecar::locate(Path::new(env!("CARGO_MANIFEST_DIR")));
+    let said = std::process::Command::new(python.python())
+        .args(["-c", LOOK])
+        .arg(folder.join("videos"))
+        .output()
+        .expect("Python runs");
+    assert!(
+        said.status.success(),
+        "{}",
+        String::from_utf8_lossy(&said.stderr)
+    );
+    String::from_utf8_lossy(&said.stdout)
+        .lines()
+        .map(|line| {
+            let words: Vec<&str> = line.split_whitespace().collect();
+            let number = |at: usize| words[at].parse::<i64>().expect("a number");
+            (
+                words[0].to_owned(),
+                number(1) as usize,
+                [number(2), number(3), number(4)],
+                [number(5), number(6), number(7)],
+            )
+        })
+        .collect()
+}
+
+/// Every slide's video has the pictures the checker counted, and its rewind video has
+/// the same ones the other way round.
+fn every_picture_is_there(folder: &Path) {
+    let deck = sample();
+    let checked = check(&deck, &Signature::builtin());
+    let frames: Vec<usize> = checked
+        .slides
+        .iter()
+        .map(|slide| (slide.frames + slide.gap_frames) as usize)
+        .collect();
+    let mut videos = videos(folder);
+    assert_eq!(videos.len(), 2 * frames.len());
+    // By slide, the rewind video after the one it rewinds: a name begins with the
+    // slide's number, and goes on with a digest of what is in the file.
+    videos.sort_by_key(|video| (video.0[..2].to_owned(), video.0.ends_with("-back.mp4")));
+    // Near, not equal: the rewind is the video encoded a second time.
+    let near = |a: [i64; 3], b: [i64; 3]| (0..3).all(|part| (a[part] - b[part]).abs() <= 24);
+    for (slide, pair) in videos.chunks(2).enumerate() {
+        let (forwards, backwards) = (&pair[0], &pair[1]);
+        assert!(backwards.0.ends_with("-back.mp4"), "{}", backwards.0);
+        assert_eq!(forwards.1, frames[slide], "slide {}", slide + 1);
+        assert_eq!(backwards.1, frames[slide], "slide {} rewound", slide + 1);
+        assert!(
+            near(forwards.2, backwards.3) && near(forwards.3, backwards.2),
+            "slide {} rewound begins where it ends: {forwards:?} {backwards:?}",
+            slide + 1
+        );
+    }
+}
+
+#[test]
+#[ignore = "needs Manim"]
+fn the_processor_and_a_graphics_card_make_the_same_videos() {
+    let _alone = alone();
+    let folder = folder("encoders");
+    let mut by_processor = request(&folder, 360);
+    by_processor.processor_only = true;
+    by_processor.pdf = None;
+    let report = Job::start(by_processor)
+        .wait(|_| {})
+        .expect("made by the processor");
+    assert_eq!(report.encoder, "software");
+    every_picture_is_there(&folder);
+
+    // By a graphics card, if this computer has one that encodes; else this is the same
+    // again, and says so.
+    let mut by_card = request(&folder, 360);
+    by_card.pdf = None;
+    let report = Job::start(by_card)
+        .wait(|_| {})
+        .expect("made by whatever is there");
+    eprintln!("the second website was encoded by {}", report.encoded_by());
+    every_picture_is_there(&folder);
+    let _ = fs::remove_dir_all(&folder);
 }
 
 #[test]

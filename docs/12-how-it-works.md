@@ -95,6 +95,13 @@ corners. That is a few kilobytes of JSON per step.
 The canvas draws these outlines itself (with tiny-skia). This is why the canvas can be
 clicked and dragged: Suit knows which outline is which object.
 
+A picture is painted by all the cores of the processor, up to eight: it is cut from
+edge to edge into strips that take about as long as each other, so that two lines of
+text are shared out among the cores and the empty rows around them cost nothing. Every
+curve is first turned into straight pieces a twentieth of a pixel from it at most.
+tiny-skia paints straight edges exactly, and curves only to a quarter of a pixel, and
+differently where a curve leaves the surface: the strips would not fit together.
+
 ### Keeping it fast
 
 Starting Python and importing Manim takes a while, and running a whole deck takes longer
@@ -157,7 +164,32 @@ in the cache and runs `render.py` there with the same Python as the preview. Tha
 loads the deck's `Deck` class and has manim-slides render it as `manim-slides render`
 would, with two additions: it reports how far the scene has got after every animation,
 and it stops between two animations when Suit asks, so Manim never leaves half a video in
-its cache. When the render is done it copies each slide's video and rewind video with
+its cache.
+
+The script also takes the encoding of the videos into its own hands, because half of a
+Manim render is spent there. Manim hands every picture to its encoder as a copy made
+byte by byte, which at full HD takes longer than encoding it: the script hands over the
+picture itself. Manim encodes one animation after the other: the script lets it draw the
+next while the last are being encoded. And where a graphics card can encode (NVIDIA,
+AMD on Windows, Intel), the card does it. Opening a card's encoder takes half a second,
+and Manim makes a video file of every animation, so one encoder is kept for the whole
+render: each animation's file begins with a picture that stands alone and with the
+stream's settings, and can be played and joined like any other. The card is given
+Manim's pictures as they are and turns their colours into video's itself. What a card
+cannot do is tried when the export starts, with a few pictures that are read back; and
+should its encoder fail later, the script ends with a status of its own and Suit runs
+it again for the processor. Videos encoded in different ways cannot be joined into one
+slide, so the script notes in its folder how the videos there were encoded, and makes
+them all again when that changes. Every video says how its colours are to be read
+(BT.601, narrow range), which Manim leaves unsaid; a browser that is not told takes a
+full-HD video for BT.709 and shows every colour a little off.
+
+The rewind videos are made by the script too, in place of manim-slides, which decodes
+four seconds at a time in as many processes as the processor has cores. The script
+decodes a second at a time, from one picture that stands alone to the next, last second
+first, and encodes its pictures in the opposite order with the same encoder, on threads.
+
+When the render is done it copies each slide's video and rewind video with
 their index moved to the front (`faststart`), so a browser can start playing before the
 whole file has arrived, and names each after what is in it, so that a host may let
 browsers keep it for good. Suit then writes the page, the player and `deck.js` around

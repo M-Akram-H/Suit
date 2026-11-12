@@ -45,6 +45,9 @@ const REPLY: char = '\u{1e}';
 /// force. One animation of a full-HD deck can take a while.
 const GRACE: Duration = Duration::from_secs(20);
 
+/// The status the render script ends with when a graphics card's encoder let it down.
+const CARD_FAILED: i32 = 4;
+
 /// The folder, inside the website's, where the new website is put together before it
 /// takes the place of the old one.
 const STAGING: &str = ".suit-new";
@@ -74,6 +77,9 @@ pub struct Request {
     pub notes: bool,
     /// A PDF of the slides to download from the page, if wanted, and which pages it has.
     pub pdf: Option<Pages>,
+    /// Whether the processor encodes the videos even where a graphics card could. A
+    /// graphics card (NVIDIA, AMD, Intel) is used where one is found that does it.
+    pub processor_only: bool,
     /// What Manim showed after every step, if the caller has it for the deck as it is;
     /// otherwise it is asked for when the PDF needs it.
     pub snapshots: Option<Snapshots>,
@@ -97,6 +103,26 @@ pub struct Report {
     pub bytes: u64,
     pub slides: usize,
     pub pdf: bool,
+    /// What encoded the videos: `software` for the processor, or a graphics card's
+    /// encoder, `nvenc` (NVIDIA), `amf` (AMD) or `qsv` (Intel).
+    pub encoder: String,
+}
+
+impl Report {
+    /// What encoded the videos, in words.
+    pub fn encoded_by(&self) -> &'static str {
+        encoded_by(&self.encoder)
+    }
+}
+
+/// What an encoder of the render script is called in a sentence.
+fn encoded_by(encoder: &str) -> &'static str {
+    match encoder {
+        "nvenc" => "the NVIDIA graphics card",
+        "amf" => "the AMD graphics card",
+        "qsv" => "the Intel graphics chip",
+        _ => "the processor",
+    }
 }
 
 /// A website being made on a thread of its own.
@@ -301,6 +327,7 @@ fn make(
         height,
         notes,
         pdf: pdf_pages,
+        processor_only,
         snapshots,
         sidecar,
     } = request;
@@ -374,6 +401,7 @@ fn make(
         stop_file: &stop_file,
         notes,
         pdf_pages,
+        processor_only,
         snapshots: snapshots.as_ref(),
         sidecar: &sidecar,
         progress,
@@ -400,6 +428,7 @@ struct RenderPlan<'a> {
     stop_file: &'a Path,
     notes: bool,
     pdf_pages: Option<Pages>,
+    processor_only: bool,
     snapshots: Option<&'a Snapshots>,
     sidecar: &'a Sidecar,
     progress: &'a Mutex<Progress>,
@@ -415,7 +444,7 @@ fn render_and_place(plan: RenderPlan) -> Result<Report, String> {
         staging,
         ..
     } = plan;
-    render(&plan)?;
+    let encoder = render(&plan)?;
 
     say(plan.progress, "Writing the website", None);
     let manifest = staging.join("manifest.json");
@@ -538,11 +567,38 @@ fn render_and_place(plan: RenderPlan) -> Result<Report, String> {
         bytes: size(folder),
         slides: manifest.slides.len(),
         pdf: pdf_name.is_some(),
+        encoder,
     })
 }
 
-/// Runs the render script until it is done, is stopped, or fails.
-fn render(plan: &RenderPlan) -> Result<(), String> {
+/// How a run of the render script ended, short of failing.
+enum Ended {
+    /// With every video made, by this encoder.
+    By(String),
+    /// A graphics card's encoder gave up in the middle.
+    CardFailed,
+}
+
+/// Renders the slides, and says what encoded them. A graphics card encodes the videos
+/// where there is one that can; if its encoder fails on the way, which a driver may do
+/// at any moment, the render is done again by the processor.
+fn render(plan: &RenderPlan) -> Result<String, String> {
+    let wanted = match plan.processor_only {
+        true => "software",
+        false => "auto",
+    };
+    match render_with(plan, wanted)? {
+        Ended::By(encoder) => Ok(encoder),
+        Ended::CardFailed => match render_with(plan, "software")? {
+            Ended::By(encoder) => Ok(encoder),
+            Ended::CardFailed => Err("Manim stopped: the videos could not be encoded.".into()),
+        },
+    }
+}
+
+/// Runs the render script until it is done, is stopped, or fails. `encoder` is what it
+/// is to encode with: `auto`, or `software` for the processor.
+fn render_with(plan: &RenderPlan, encoder: &str) -> Result<Ended, String> {
     let log = plan.work.join("render.log");
     let errors =
         fs::File::create(&log).map_err(|e| format!("cannot write {}: {e}", log.display()))?;
@@ -553,6 +609,7 @@ fn render(plan: &RenderPlan) -> Result<(), String> {
         .arg(plan.python)
         .arg(plan.staging)
         .arg(plan.stop_file)
+        .env("SUIT_ENCODER", encoder)
         .current_dir(plan.work)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
@@ -593,16 +650,25 @@ fn render(plan: &RenderPlan) -> Result<(), String> {
     let part = |n: &str| n.parse::<f32>().ok().map(|n| n / slides.max(1) as f32);
     let mut asked_to_stop: Option<Instant> = None;
     let mut done = false;
-    say(plan.progress, "Rendering the slides", Some(0.0));
+    let mut used = String::from("software");
+    let mut rendering = "Rendering the slides";
+    say(plan.progress, rendering, Some(0.0));
     loop {
         match said.recv_timeout(Duration::from_millis(50)) {
             Ok(line) => {
                 let (what, rest) = line.split_once(' ').unwrap_or((line.as_str(), ""));
                 match what {
+                    "encoder" => {
+                        used = rest.trim().to_owned();
+                        if used != "software" {
+                            rendering = "Rendering the slides with the graphics card";
+                            say(plan.progress, rendering, Some(0.0));
+                        }
+                    }
                     "at" => {
                         let at = rest.parse::<f64>().unwrap_or(0.0);
                         let fraction = (at / total.max(1e-9)).clamp(0.0, 1.0) as f32;
-                        say(plan.progress, "Rendering the slides", Some(fraction));
+                        say(plan.progress, rendering, Some(fraction));
                     }
                     "reverse" => say(plan.progress, "Making the rewind videos", part(rest)),
                     "stream" => say(
@@ -639,7 +705,16 @@ fn render(plan: &RenderPlan) -> Result<(), String> {
         return Err("Stopped.".to_owned());
     }
     if status.success() && done {
-        return Ok(());
+        return Ok(Ended::By(used));
+    }
+    if status.code() == Some(CARD_FAILED) && encoder != "software" {
+        // What it made so far was encoded the card's way, and the script takes it away.
+        say(
+            plan.progress,
+            "The graphics card stopped encoding; starting again without it",
+            None,
+        );
+        return Ok(Ended::CardFailed);
     }
     let said = fs::read_to_string(&log).unwrap_or_default();
     let failure = Failure::Broken(format!("Manim stopped: {}", last_words(&said)));

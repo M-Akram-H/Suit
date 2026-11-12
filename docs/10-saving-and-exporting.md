@@ -78,11 +78,13 @@ disk.
 | **Size of the videos** | The deck's own size, or 1280×720 or 854×480. Smaller videos render sooner, make a smaller folder and load faster on a phone; the deck's size looks sharpest on a big screen. |
 | **Add a PDF of the slides to download** | The page gets a download button for the PDF, with a page for every slide or every step. On unless you untick it. |
 | **Put my notes on it, shown with N** | The slides' notes go with them, and N or a button shows them. Off unless you tick it, because anyone who opens the website can read them. |
+| **Encode the videos with the graphics card, if it can** | Lets an NVIDIA, AMD or Intel graphics card turn Manim's pictures into video, which it does several times faster than the processor ([below](#how-long-it-takes)). On unless you untick it; where there is no such card, or its encoder fails, the processor does it. |
 
 **Export** starts Manim, and the top bar shows how far it has got: *Rendering the
 slides*, then *Making the rewind videos*, then *Getting the videos ready for the web*.
-Rendering takes as long as a manim-slides render of the deck: the sample deck, 22
-seconds of slides, takes about a minute at full HD. You can go on editing meanwhile; the
+While a graphics card encodes the videos, the bar says *Rendering the slides with the
+graphics card*. The sample deck, 22 seconds of slides, takes about 25 seconds at full HD
+on a laptop. You can go on editing meanwhile; the
 website is of the deck as it was when you pressed Export. **Stop** in the bar stops
 Manim and leaves the folder as it was. When the website is written, the bar says where
 and how big it is, and **Watch it** opens it in your browser.
@@ -90,6 +92,42 @@ and how big it is, and **Watch it** opens it in your browser.
 Exporting the same deck again is quicker: Manim keeps the animations it rendered (in
 Suit's cache folder, for a day) and uses them again where nothing about them changed.
 The sample deck takes half as long the second time.
+
+### How long it takes
+
+A render has two halves: Manim draws every picture, and the pictures are encoded as
+video. Suit makes both as short as they can be made without changing a picture:
+
+- **A graphics card encodes the videos**, where there is one that can: NVIDIA's (NVENC),
+  AMD's on Windows (AMF) or Intel's (Quick Sync). Suit tries each when the export starts,
+  with a few pictures of the slides' size that it reads back and looks at, and uses the
+  first that gets them right. If the card's encoder fails in the middle of a render,
+  which a driver can do at any moment, Suit starts again on the processor and says so.
+- **The processor encodes them otherwise**, on all its cores, while Manim is already
+  drawing the next animation.
+- **The rewind videos** are made by Suit, a second of video at a time, with the same
+  encoder.
+
+Drawing is Manim's own work: it runs on one core of the processor, and no graphics card
+can take it over. Once the encoding is fast, the drawing is most of what is left, so a
+card shortens a full-HD render only a little further; it counts for more the larger the
+videos are.
+
+| The sample deck at full HD (1320 pictures, and as many rewound) | Time |
+|---|---|
+| Suit 0.1 | 52 s |
+| With the processor only | 25 s |
+| With an NVIDIA GeForce GTX 1660 Ti | 23 s |
+
+Measured on a laptop with a Ryzen 7 3750H, with the command line tool, which also asks
+Manim for the PDF's pages; in the window that is already there. NVIDIA's encoder is the
+one Suit was tried with. AMD's and Intel's are set up the same way and checked the same
+way before they are used, but **have not been tried on such a card yet**; and on Linux
+an AMD or Intel card is not used, because the video library Manim comes with has no
+encoder for them there.
+
+The videos are the same either way to the eye: the same size and frame rate, the quality
+Manim's own setting gives or a little better, and files a tenth to a fifth larger.
 
 ### What is in the folder
 
@@ -157,7 +195,7 @@ steps; in short:
   from a branch*.
 
 Vercel's free plan takes up to 100 MB per upload from its command line. Manim's flat
-pictures make small videos: the sample deck, 22 seconds of slides, comes to 1.3 MB at full
+pictures make small videos: the sample deck, 22 seconds of slides, comes to 1.5 MB at full
 HD with its rewind videos, and 0.7 MB at 854×480. It takes a long deck, or one with a lot
 of movement, to reach 100 MB. Suit says so when a website is bigger than that; export
 with smaller videos to bring it down.
@@ -232,7 +270,7 @@ run as `cargo run -p suit-cli -- …`; in Docker as `docker compose run --rm sui
 | `suit-cli timeline talk.suit.json` | Lists every slide and step with its length and its frames |
 | `suit-cli export talk.suit.json -o talk.py` | Writes the Python file. `--height 270` renders smaller, for speed; `--class-name Talk` names the class. |
 | `suit-cli pdf talk.suit.json` | Writes `talk.pdf` next to the deck, a page for every slide; `--every-step` for a page for every step, `-o` for another name. Needs Manim. |
-| `suit-cli website talk.suit.json` | Writes the website to `talk-website` next to the deck, printing how far it has got. `--height 720` for smaller videos, `--notes` to put the notes on it, `--no-pdf` to leave the PDF out, `--every-step` for its pages, `-o` for another folder. Needs Manim. |
+| `suit-cli website talk.suit.json` | Writes the website to `talk-website` next to the deck, printing how far it has got. `--height 720` for smaller videos, `--notes` to put the notes on it, `--no-pdf` to leave the PDF out, `--every-step` for its pages, `--no-graphics-card` to encode with the processor, `-o` for another folder. It says at the end what encoded the videos. Needs Manim. |
 | `suit-cli sample -o sample.suit.json` | Writes the sample deck |
 | `suit-cli signature` | Prints the catalogue of objects, actions and animations as JSON |
 | `suit-cli probe talk.suit.json` | Writes the script Suit runs in Manim to see the scene after every step. For the curious and for debugging. |

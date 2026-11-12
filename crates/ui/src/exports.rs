@@ -24,6 +24,8 @@ pub struct WebsiteForm {
     pub notes: bool,
     pub pdf: bool,
     pub pages: Pages,
+    /// Whether a graphics card may encode the videos.
+    pub graphics_card: bool,
 }
 
 impl Default for WebsiteForm {
@@ -33,6 +35,7 @@ impl Default for WebsiteForm {
             notes: false,
             pdf: true,
             pages: Pages::Slides,
+            graphics_card: true,
         }
     }
 }
@@ -176,6 +179,15 @@ impl SuitApp {
             }
             ui.checkbox(&mut form.notes, "Put my notes on it, shown with N")
                 .on_hover_text("Anyone who opens the website can read them.");
+            ui.checkbox(
+                &mut form.graphics_card,
+                "Encode the videos with the graphics card, if it can",
+            )
+            .on_hover_text(
+                "An NVIDIA, AMD or Intel graphics card turns the pictures into video \
+                 several times faster than the processor. Suit tries it first, and uses \
+                 the processor where there is none or it fails.",
+            );
             ui.add_space(6.0);
             match (&folder, &blocked) {
                 (_, Some(problem)) => {
@@ -207,6 +219,7 @@ impl SuitApp {
             height: form.height,
             notes: form.notes,
             pdf: form.pdf.then_some(form.pages),
+            processor_only: !form.graphics_card,
         };
         match self.session.website(folder, choices, sidecar) {
             Ok(request) => {

@@ -85,6 +85,9 @@ enum Cmd {
         /// Leave out the PDF to download
         #[arg(long)]
         no_pdf: bool,
+        /// Encode the videos with the processor even where a graphics card could
+        #[arg(long)]
+        no_graphics_card: bool,
         /// The PDF has a page for every step instead of one per slide
         #[arg(long)]
         every_step: bool,
@@ -166,6 +169,7 @@ fn run(command: Cmd) -> Result<ExitCode, Box<dyn Error>> {
             height,
             notes,
             no_pdf,
+            no_graphics_card,
             every_step,
         } => {
             let session = manim_session(&deck)?;
@@ -177,6 +181,7 @@ fn run(command: Cmd) -> Result<ExitCode, Box<dyn Error>> {
                 height,
                 notes,
                 pdf: (!no_pdf).then(|| pages(every_step)),
+                processor_only: no_graphics_card,
             };
             let sidecar = Sidecar::locate(&deck_folder(&deck));
             let job = Job::start(session.website(folder, choices, sidecar)?);
@@ -186,10 +191,11 @@ fn run(command: Cmd) -> Result<ExitCode, Box<dyn Error>> {
             })?;
             let megabytes = report.bytes as f64 / 1e6;
             eprintln!(
-                "Wrote {} slides to {} ({megabytes:.1} MB). Open index.html in it to watch them; \
-                 its README.md says how to put them online.",
+                "Wrote {} slides to {} ({megabytes:.1} MB), their videos encoded by {}. Open \
+                 index.html in it to watch them; its README.md says how to put them online.",
                 report.slides,
-                report.folder.display()
+                report.folder.display(),
+                report.encoded_by()
             );
             if megabytes > 100.0 {
                 eprintln!(
