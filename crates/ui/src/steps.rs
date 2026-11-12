@@ -329,6 +329,43 @@ impl SuitApp {
                         self.start_grouping();
                         ui.close();
                     }
+                    ui.separator();
+                    if ui
+                        .add_enabled(
+                            !self.session.on_the_slide().is_empty(),
+                            egui::Button::new("Clear the slide"),
+                        )
+                        .on_hover_text(
+                            "Fade out everything that is on the slide here, all at once: \
+                             the way to begin a slide that is not to build on the last",
+                        )
+                        .on_disabled_hover_text("Nothing is on the slide here.")
+                        .clicked()
+                    {
+                        self.session.clear_slide();
+                        ui.close();
+                    }
+                    ui.separator();
+                    if ui
+                        .add_enabled(self.session.step.is_some(), egui::Button::new("Copy step"))
+                        .on_hover_text("Take a copy of the selected step, to paste (Ctrl+C)")
+                        .clicked()
+                    {
+                        self.copy_step(ui.ctx());
+                        ui.close();
+                    }
+                    if ui
+                        .add_enabled(self.clipboard.is_some(), egui::Button::new("Paste step"))
+                        .on_hover_text(
+                            "Put the step that was copied after the selected one (Ctrl+V). \
+                             An object it makes is made anew, under a name of its own.",
+                        )
+                        .on_disabled_hover_text("No step has been copied yet.")
+                        .clicked()
+                    {
+                        self.paste_step();
+                        ui.close();
+                    }
                 })
                 .response;
             more.widget_info(|| {

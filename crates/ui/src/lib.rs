@@ -12,6 +12,7 @@ mod files;
 mod present;
 mod problems;
 mod properties;
+mod settings;
 mod slides;
 mod stage;
 mod steps;
@@ -23,11 +24,11 @@ use std::{
 };
 
 use eframe::egui;
-use suit_core::VarId;
+use suit_core::{Command, VarId};
 use suit_engine::{PresentOptions, Session};
 use suit_render::Sidecar;
 
-use crate::{bar::Dialog, canvas::Cached, present::Presenting, stage::Stage};
+use crate::{bar::Dialog, canvas::Cached, present::Presenting, settings::Recent, stage::Stage};
 
 pub struct SuitApp {
     pub session: Session,
@@ -69,6 +70,10 @@ pub struct SuitApp {
     website: Option<suit_engine::Job>,
     /// The folder of the website made last, to be looked at.
     made_website: Option<PathBuf>,
+    /// The step that was copied, to be pasted.
+    clipboard: Option<Command>,
+    /// The decks opened lately, if they are remembered (they are not in the tests).
+    recent: Option<Recent>,
 }
 
 impl SuitApp {
@@ -96,6 +101,23 @@ impl SuitApp {
             settled: 0,
             website: None,
             made_website: None,
+            clipboard: None,
+            recent: None,
+        }
+    }
+
+    /// Remembers the decks that are opened and saved in `file`, and offers them under
+    /// File → Open recent.
+    pub fn remembering_decks_in(mut self, file: PathBuf) -> SuitApp {
+        self.recent = Some(Recent::kept_in(file));
+        self.note_recent();
+        self
+    }
+
+    /// Puts the open deck's file at the head of the decks opened lately.
+    pub(crate) fn note_recent(&mut self) {
+        if let (Some(recent), Some(path)) = (&mut self.recent, &self.session.path) {
+            recent.note(path);
         }
     }
 
@@ -129,6 +151,9 @@ impl SuitApp {
         self.attach_preview(ctx);
         self.picked = None;
         self.stage = Stage::default();
+        // A step copied from the deck before means that deck's objects.
+        self.clipboard = None;
+        self.note_recent();
     }
 
     fn attach_preview(&mut self, ctx: &egui::Context) {
@@ -204,6 +229,7 @@ impl SuitApp {
         if ctx.text_edit_focused() || self.dialog.is_some() || self.grouping.is_some() {
             return;
         }
+        self.copy_and_paste(ctx);
         let pressed = |key| ctx.input(|input| input.key_pressed(key));
         if pressed(Key::ArrowDown) {
             self.session.step_selection(true);
@@ -229,6 +255,50 @@ impl SuitApp {
         }
         if pressed(Key::F5) {
             self.start_presenting(ctx);
+        }
+    }
+
+    /// Ctrl+C, Ctrl+X and Ctrl+V, which the system hands over as "copy", "cut" and
+    /// "paste": of the selected step.
+    fn copy_and_paste(&mut self, ctx: &egui::Context) {
+        use egui::Event;
+        let (copy, cut, paste) = ctx.input(|input| {
+            let asked = |wanted: fn(&Event) -> bool| input.events.iter().any(wanted);
+            (
+                asked(|event| matches!(event, Event::Copy)),
+                asked(|event| matches!(event, Event::Cut)),
+                asked(|event| matches!(event, Event::Paste(_))),
+            )
+        });
+        if copy || cut {
+            self.copy_step(ctx);
+        }
+        if cut && self.clipboard.is_some() {
+            self.session.delete_step();
+        }
+        if paste {
+            self.paste_step();
+        }
+    }
+
+    /// Takes a copy of the selected step, to be pasted. The step as text goes to the
+    /// system's clipboard, for pasting into anything else.
+    pub(crate) fn copy_step(&mut self, ctx: &egui::Context) {
+        let Some(command) = self.session.copy_step() else {
+            return;
+        };
+        let pretty = suit_codegen::pretty::Pretty {
+            deck: &self.session.deck,
+            sig: &self.session.sig,
+        };
+        ctx.copy_text(pretty.command(&command));
+        self.clipboard = Some(command);
+    }
+
+    /// Puts the step that was copied after the selected one.
+    pub(crate) fn paste_step(&mut self) {
+        if let Some(command) = self.clipboard.clone() {
+            self.session.paste_step(&command);
         }
     }
 

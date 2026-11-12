@@ -43,6 +43,8 @@ enum Target {
     Step(NodeId),
     Slide(SlideId),
     Name(VarId),
+    /// The deck's own settings.
+    Config,
 }
 
 /// The deck and selection at one point in the history.

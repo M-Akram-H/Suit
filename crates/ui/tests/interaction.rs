@@ -1635,3 +1635,168 @@ fn the_windows_carry_the_logo() {
     );
     assert_eq!(alpha(128, 128), 255);
 }
+
+#[test]
+fn a_step_is_copied_cut_and_pasted() {
+    let mut window = open(Session::blank());
+    press(&mut window, "Circle");
+    press(&mut window, "New circle (Circle)");
+    // With the keys, which the system hands over as "copy" and "paste".
+    window.event(egui::Event::Copy);
+    window.run_ok();
+    window.event(egui::Event::Paste("anything".to_owned()));
+    window.run_ok();
+    assert_eq!(
+        headlines(&window),
+        [
+            "New circle (Circle)",
+            "New circle 2 (Circle)",
+            "Create circle"
+        ]
+    );
+    assert_eq!(window.state().session.step, Some(1));
+
+    // From the menu, and a step that only uses an object uses the same one.
+    press(&mut window, "Create circle");
+    menu(&mut window, "More steps", "Copy step");
+    press(&mut window, "Pause");
+    menu(&mut window, "More steps", "Paste step");
+    assert_eq!(headlines(&window)[3..], ["Pause 1 s", "Create circle"]);
+
+    // Cut takes the step away and keeps it to paste.
+    window.event(egui::Event::Cut);
+    window.run_ok();
+    assert_eq!(headlines(&window).len(), 4);
+    press(&mut window, "New circle (Circle)");
+    window.event(egui::Event::Paste(String::new()));
+    window.run_ok();
+    assert_eq!(headlines(&window)[1], "Create circle");
+
+    // While a text is typed into, the keys are the text's.
+    press(&mut window, "Text");
+    let before = headlines(&window);
+    window.event(egui::Event::Paste("pasted words".to_owned()));
+    window.run_ok();
+    assert_eq!(headlines(&window).len(), before.len());
+}
+
+#[test]
+fn a_slide_is_cleared_and_duplicated() {
+    let mut window = open(Session::blank());
+    press(&mut window, "Circle");
+    press(&mut window, "Square");
+    menu(&mut window, "More steps", "Clear the slide");
+    assert_eq!(
+        headlines(&window).last().unwrap(),
+        "FadeOut circle + FadeOut square"
+    );
+    assert_eq!(window.state().session.checked.diagnostics, []);
+
+    // The slide's own settings have the button that copies it.
+    press(&mut window, "Start of the slide");
+    press(&mut window, "Duplicate this slide");
+    let session = &window.state().session;
+    assert_eq!(session.deck.slides.len(), 2);
+    assert_eq!(session.slide, 1);
+    assert_eq!(session.deck.slides[1].title, "Slide 1 copy");
+    assert_eq!(headlines(&window)[0], "New circle 2 (Circle)");
+    assert_eq!(session.checked.diagnostics, []);
+}
+
+#[test]
+fn the_decks_settings_are_changed_in_their_window() {
+    let mut window = open(Session::blank());
+    menu(&mut window, "File", "Deck settings…");
+    assert!(
+        window
+            .query_by_label_contains("always 8 units high")
+            .is_some()
+    );
+    window.get_by_label_contains("1440×1080").click();
+    window.run_ok();
+    assert!(window.query_by_label_contains("10.67 units").is_some());
+    window
+        .get_by_role_and_label(Role::RadioButton, "30")
+        .click();
+    window.run_ok();
+    press(&mut window, "White");
+    assert_eq!(
+        window.state().session.deck.config,
+        DeckConfig::default(),
+        "nothing changes before Apply"
+    );
+    press(&mut window, "Apply");
+    let config = &window.state().session.deck.config;
+    assert_eq!((config.width, config.height, config.fps), (1440, 1080, 30));
+    assert_eq!(config.background, suit_core::Rgba::WHITE);
+    assert!(
+        window
+            .query_by_label_contains("1440×1080 at 30 fps")
+            .is_some()
+    );
+    assert!(
+        window.query_by_label("Deck settings").is_none(),
+        "the window has closed"
+    );
+
+    // Cancel leaves the deck as it is, and Undo takes the change back.
+    menu(&mut window, "File", "Deck settings…");
+    window.get_by_label_contains("3840×2160").click();
+    window.run_ok();
+    press(&mut window, "Cancel");
+    assert_eq!(window.state().session.deck.config.width, 1440);
+    press(&mut window, "Undo");
+    assert_eq!(window.state().session.deck.config, DeckConfig::default());
+}
+
+#[test]
+fn decks_opened_lately_are_offered_again() {
+    let folder = scratch("lately");
+    let mut first = Session::blank();
+    first.save_as(&folder.join("first.suit.json")).unwrap();
+    let mut second = Session::blank();
+    second.add_object("Circle").unwrap();
+    second.save_as(&folder.join("second.suit.json")).unwrap();
+    let list = folder.join("recent.json");
+
+    // Each deck that is opened goes to the head of the list, which is kept in a file.
+    for session in [first, second] {
+        let app = SuitApp::new(session, None).remembering_decks_in(list.clone());
+        drop(app);
+    }
+    let kept: Vec<PathBuf> = serde_json::from_str(&fs::read_to_string(&list).unwrap()).unwrap();
+    assert_eq!(
+        kept,
+        [
+            folder.join("second.suit.json"),
+            folder.join("first.suit.json")
+        ]
+    );
+
+    let mut window = Harness::builder()
+        .with_size(egui::vec2(1480.0, 920.0))
+        .with_max_steps(40)
+        .build_ui_state(
+            |ui, app: &mut SuitApp| app.show(ui),
+            SuitApp::new(Session::blank(), None).remembering_decks_in(list.clone()),
+        );
+    window.run_ok();
+    press(&mut window, "File");
+    window.get_by_label_contains("Open recent").click();
+    window.run_ok();
+    press(&mut window, "second.suit.json");
+    assert_eq!(
+        window.state().session.path.as_deref(),
+        Some(folder.join("second.suit.json").as_path())
+    );
+    assert_eq!(headlines(&window).len(), 2);
+
+    // A deck that is gone is not offered.
+    fs::remove_file(folder.join("first.suit.json")).unwrap();
+    press(&mut window, "File");
+    window.get_by_label_contains("Open recent").click();
+    window.run_ok();
+    let offered = |name: &str| window.query_by_role_and_label(Role::Button, name).is_some();
+    assert!(offered("second.suit.json"));
+    assert!(!offered("first.suit.json"));
+}

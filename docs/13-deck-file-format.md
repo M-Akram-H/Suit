@@ -37,8 +37,8 @@ fit under Problems, but a file that is not valid JSON, or not this shape, does n
 | `names` | The name of every variable, by its number |
 | `next_id` | The next unused number. Every node and variable gets one, and none is used twice. |
 
-These six settings of `config` are the ones that are not in the window yet. To change
-them, close the deck, edit the file, and open it again.
+These settings are changed with **File → Deck settings…**
+([chapter 10](10-saving-and-exporting.md#size-frame-rate-and-background)).
 
 ## A slide
 

@@ -235,6 +235,7 @@ predicts, what the canvas shows, and what manim-slides renders.
 | Undo history, selection, recordings | In memory, for the session |
 | Manim's typeset texts and formulas, the scripts in flight | `~/.cache/suit` (or `$XDG_CACHE_HOME/suit`). Safe to delete. |
 | What Manim rendered for a website, so that exporting it again is quicker | `render-…` folders in the same place, one per website folder, removed after a day unused |
+| The decks opened lately | `recent.json` in `~/.local/share/suit` (or `$XDG_DATA_HOME/suit`; on Windows `%LOCALAPPDATA%\Suit`): a list of file names. Safe to delete. |
 | Settings | None are kept: Suit has no settings file. |
 
 Next: [13. The deck file](13-deck-file-format.md)

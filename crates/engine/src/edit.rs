@@ -1,12 +1,16 @@
 //! Every way the deck can change. Each public method here is one undo step.
 
-use std::{collections::BTreeSet, path::Path, time::Instant};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    path::Path,
+    time::Instant,
+};
 
-use suit_check::ObjectState;
 use suit_check::check;
+use suit_check::{ObjectState, State};
 use suit_core::{
-    Anim, Arg, Blueprint, Call, Command, Deck, Expr, Node, NodeId, Object, Place, Slide,
-    SlideConfig, SlideContent, SlideId, UNBOUND, VarId,
+    Anim, Arg, Blueprint, Call, Command, Deck, DeckConfig, Expr, Node, NodeId, Object, Place,
+    Presence, Slide, SlideConfig, SlideContent, SlideId, UNBOUND, VarId,
 };
 use suit_sig::{AnimParamType, ROOT_KIND, Role, Type, VGROUP_KIND};
 
@@ -122,6 +126,51 @@ impl Session {
         });
     }
 
+    /// Puts a copy of the selected slide after it and selects the copy. The copy makes
+    /// objects of its own, named after the ones the slide makes; what the slide only
+    /// uses, the copy uses too.
+    pub fn duplicate_slide(&mut self) {
+        let Some(original) = self.deck.slides.get(self.slide).cloned() else {
+            return;
+        };
+        self.change("Duplicate slide", None, |session| {
+            let deck = &mut session.deck;
+            let content = match &original.content {
+                SlideContent::Blueprint(blueprint) => {
+                    let mut made = BTreeMap::new();
+                    let mut body = Vec::with_capacity(blueprint.body.len());
+                    for step in &blueprint.body {
+                        let command = deck.copy_of(&step.item, &mut made, &name_of_a_copy);
+                        body.push(deck.adopt(command));
+                    }
+                    SlideContent::Blueprint(Blueprint { body })
+                }
+                media @ SlideContent::Media { .. } => media.clone(),
+            };
+            let copy = Slide {
+                id: SlideId(deck.fresh_id()),
+                title: format!("{} copy", original.title),
+                config: original.config.clone(),
+                content,
+            };
+            let at = (session.slide + 1).min(deck.slides.len());
+            deck.slides.insert(at, copy);
+            (session.slide, session.step) = (at, None);
+        });
+    }
+
+    /// Changes the deck's own settings: its size, its frame rate, its background, the
+    /// hold after every slide.
+    pub fn edit_config(&mut self, edit: impl FnOnce(&mut DeckConfig)) {
+        self.change(
+            "Change the deck's settings",
+            Some(Target::Config),
+            |session| {
+                edit(&mut session.deck.config);
+            },
+        );
+    }
+
     /// Deletes the selected slide. A deck keeps at least one.
     pub fn delete_slide(&mut self) {
         if self.deck.slides.len() < 2 {
@@ -183,6 +232,52 @@ impl Session {
         self.change("Add step", None, |session| session.insert(vec![command]))
     }
 
+    /// What the selected step does, to be pasted somewhere.
+    pub fn copy_step(&self) -> Option<Command> {
+        self.selected().map(|node| node.item.clone())
+    }
+
+    /// Puts a copy of `command` after the selected step and selects it. An object or a
+    /// value the command makes is made anew, under a name of its own.
+    pub fn paste_step(&mut self, command: &Command) -> Option<NodeId> {
+        self.body()?;
+        self.change("Paste step", None, |session| {
+            let copy = session
+                .deck
+                .copy_of(command, &mut BTreeMap::new(), &name_of_a_copy);
+            session.insert(vec![copy])
+        })
+    }
+
+    /// The objects that a step put here would have to take away to leave the slide
+    /// empty: those on the slide at the selected point. A group stands for its members.
+    pub fn on_the_slide(&self) -> Vec<VarId> {
+        let grouped = self.grouped();
+        self.objects()
+            .iter()
+            .filter(|object| object.state == State::Is(Presence::On))
+            .map(|object| object.var)
+            .filter(|var| !grouped.contains(var))
+            .collect()
+    }
+
+    /// Adds a step after the selected one that fades out everything on the slide, all
+    /// at once, and selects it. `None` if nothing is on the slide there.
+    pub fn clear_slide(&mut self) -> Option<NodeId> {
+        self.body()?;
+        let leaving = self.on_the_slide();
+        if leaving.is_empty() {
+            return None;
+        }
+        let anims = leaving
+            .iter()
+            .map(|var| Node::unset(Anim::prim("FadeOut").arg("mobject", &Place::var(*var))))
+            .collect();
+        self.change("Clear the slide", None, |session| {
+            session.insert(vec![Command::Play { anims }])
+        })
+    }
+
     pub fn delete_step(&mut self) {
         let Some(step) = self.step else { return };
         self.change("Delete step", None, |session| {
@@ -231,11 +326,7 @@ impl Session {
 
     /// A name nothing else has: `circle`, then `circle 2`, `circle 3`, …
     fn unused_name(&self, base: &str) -> String {
-        let taken = |name: &str| self.deck.names.values().any(|used| used == name);
-        std::iter::once(base.to_owned())
-            .chain((2..).map(|n| format!("{base} {n}")))
-            .find(|name| !taken(name))
-            .expect("there are always more numbers")
+        unused_name_in(&self.deck, base)
     }
 
     /// Makes a new object after the selected step and brings it onto the slide with the
@@ -630,4 +721,25 @@ fn starting_arguments(ctor: &str, about: Option<&Place>) -> Option<Vec<(&'static
         }
         _ => Vec::new(),
     })
+}
+
+/// A name nothing in `deck` has: `circle`, then `circle 2`, `circle 3`, …
+fn unused_name_in(deck: &Deck, base: &str) -> String {
+    let taken = |name: &str| deck.names.values().any(|used| used == name);
+    std::iter::once(base.to_owned())
+        .chain((2..).map(|n| format!("{base} {n}")))
+        .find(|name| !taken(name))
+        .expect("there are always more numbers")
+}
+
+/// What a copy of the thing called `name` is called: the same without the number it
+/// ends in, and with the first number that is free. A copy of `circle` is `circle 2`,
+/// and so is a copy of `circle 2` if that name were free; it is `circle 3`.
+fn name_of_a_copy(deck: &Deck, name: &str) -> String {
+    let numbered = name.trim_end_matches(|c: char| c.is_ascii_digit());
+    let base = match numbered.strip_suffix(' ') {
+        Some(base) if numbered.len() < name.len() && !base.is_empty() => base,
+        _ => name,
+    };
+    unused_name_in(deck, base)
 }

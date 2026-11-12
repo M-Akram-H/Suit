@@ -193,13 +193,27 @@ impl SuitApp {
         }
         ui.add_space(8.0);
         let only = session.deck.slides.len() < 2;
-        let delete = ui
-            .add_enabled(!only, egui::Button::new("Delete this slide"))
-            .clicked();
+        let (mut duplicate, mut delete) = (false, false);
+        ui.horizontal(|ui| {
+            duplicate = ui
+                .button("Duplicate this slide")
+                .on_hover_text(
+                    "Put a copy of this slide after it. The copy makes objects of its own, \
+                     named after this slide's.",
+                )
+                .clicked();
+            delete = ui
+                .add_enabled(!only, egui::Button::new("Delete this slide"))
+                .clicked();
+        });
 
         if title != slide.title || config != slide.config {
             self.session
                 .edit_slide(|slide| (slide.title, slide.config) = (title, config));
+        }
+        if duplicate {
+            self.session.duplicate_slide();
+            self.picked = None;
         }
         if delete {
             self.session.delete_slide();

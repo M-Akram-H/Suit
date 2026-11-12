@@ -16,6 +16,7 @@ impl SuitApp {
             if ui.button("Add slide").clicked() {
                 self.session.add_slide();
             }
+
             let (first, last) = (
                 self.session.slide == 0,
                 self.session.slide + 1 >= self.session.deck.slides.len(),

@@ -132,8 +132,8 @@ That is how Manim animates a changed *rotate*. Use the **Rotate** animation
 ([chapter 6](06-steps-and-animations.md#animating-a-change)).
 
 **A slide starts with the objects of the slide before.**
-Slides share one scene. Begin a slide with FadeOut steps for what should go
-([chapter 9](09-slides-and-presenting.md#slides)).
+Slides share one scene. Begin a slide with **More → Clear the slide**, or with FadeOut
+steps for what should go ([chapter 9](09-slides-and-presenting.md#slides)).
 
 ## Speed
 

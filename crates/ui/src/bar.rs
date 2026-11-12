@@ -9,6 +9,7 @@ use crate::{
     SuitApp,
     exports::{self, PdfForm, WebsiteForm},
     files::{Answer, Browser, Purpose},
+    settings::DeckForm,
     style,
 };
 
@@ -32,6 +33,8 @@ pub enum Dialog {
     Pdf(PdfForm),
     /// Asking how to make a website of the deck.
     Website(WebsiteForm),
+    /// Changing the deck's own settings.
+    Deck(DeckForm),
 }
 
 /// What was about to happen when unsaved changes got in the way.
@@ -39,6 +42,8 @@ pub enum Dialog {
 pub enum AfterDiscard {
     New,
     Open,
+    /// Open one of the decks opened lately: its place in that list.
+    Recent(usize),
     Sample,
     Quit,
 }
@@ -59,6 +64,27 @@ impl SuitApp {
                 if ui.button("Open…").clicked() {
                     self.leave(AfterDiscard::Open, ui.ctx());
                 }
+                let lately: Vec<PathBuf> = self
+                    .recent
+                    .iter()
+                    .flat_map(|recent| recent.decks())
+                    .map(PathBuf::from)
+                    .collect();
+                ui.add_enabled_ui(!lately.is_empty(), |ui| {
+                    ui.menu_button("Open recent", |ui| {
+                        for (place, deck) in lately.iter().enumerate() {
+                            let name = deck.file_name().unwrap_or_default().to_string_lossy();
+                            if ui
+                                .button(name)
+                                .on_hover_text(deck.display().to_string())
+                                .clicked()
+                            {
+                                self.leave(AfterDiscard::Recent(place), ui.ctx());
+                                ui.close();
+                            }
+                        }
+                    });
+                });
                 if ui.button("Open the sample deck").clicked() {
                     self.leave(AfterDiscard::Sample, ui.ctx());
                 }
@@ -70,6 +96,16 @@ impl SuitApp {
                     self.ask_where_to_save(None);
                 }
                 ui.separator();
+                if ui
+                    .button("Deck settings…")
+                    .on_hover_text(
+                        "The size of the picture, how many pictures a second, the \
+                         background, and the hold at the end of a slide",
+                    )
+                    .clicked()
+                {
+                    self.dialog = Some(Dialog::Deck(DeckForm::of(&self.session.deck.config)));
+                }
                 let elsewhere = self.session.pictures_elsewhere().len();
                 if ui
                     .add_enabled(elsewhere > 0, egui::Button::new("Gather pictures"))
@@ -284,6 +320,7 @@ impl SuitApp {
             Ok(()) => "Saved.".to_owned(),
             Err(problem) => problem,
         });
+        self.note_recent();
     }
 
     fn ask_where_to_save(&mut self, then: Option<AfterDiscard>) {
@@ -322,6 +359,22 @@ impl SuitApp {
             AfterDiscard::Open => {
                 let browser = Browser::new(Purpose::OpenDeck, &self.deck_folder());
                 self.dialog = Some(Dialog::Open(browser));
+            }
+            AfterDiscard::Recent(place) => {
+                let lately = self.recent.as_ref().map(|recent| recent.decks());
+                let Some(deck) = lately.and_then(|decks| decks.get(place).map(PathBuf::from))
+                else {
+                    return;
+                };
+                match Session::open(&deck) {
+                    Ok(session) => self.open(session, ctx),
+                    Err(reason) => {
+                        if let Some(recent) = &mut self.recent {
+                            recent.forget(&deck);
+                        }
+                        self.notice = Some(reason);
+                    }
+                }
             }
             AfterDiscard::Quit => {
                 self.leaving = true;
@@ -396,6 +449,7 @@ impl SuitApp {
                 Answer::Chosen(path) => match self.session.save_as(&path) {
                     Ok(()) => {
                         self.notice = Some("Saved.".to_owned());
+                        self.note_recent();
                         if let Some(then) = then {
                             self.proceed(then, ctx);
                         }
@@ -414,6 +468,11 @@ impl SuitApp {
             Dialog::Website(mut form) => {
                 if let exports::Answer::Pending = self.website_form(ctx, &mut form) {
                     self.dialog = Some(Dialog::Website(form));
+                }
+            }
+            Dialog::Deck(mut form) => {
+                if let exports::Answer::Pending = self.deck_form(ctx, &mut form) {
+                    self.dialog = Some(Dialog::Deck(form));
                 }
             }
             Dialog::Picture(mut browser) => match browser.show(ctx) {

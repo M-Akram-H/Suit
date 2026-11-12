@@ -8,8 +8,8 @@ last picture until you move on.
 - **Add slide** puts a new slide after the selected one.
 - **↑** and **↓** above the list move the selected slide.
 - A new slide begins with everything the slide before it left on the scene. Nothing is
-  cleared automatically, as in a Manim scene. Begin a slide with FadeOut steps for what
-  should go.
+  cleared automatically, as in a Manim scene. **More → Clear the slide**, above the
+  steps, adds the step that fades all of it out; or fade out only what should go.
 
 Because a slide builds on the ones before it, moving a slide can leave it without an
 object it uses. Problems says so at once.
@@ -25,6 +25,7 @@ Select a slide and no step (click the slide, or *Start of the slide*). Propertie
 | **Move on by itself** | When the slide has played, the next one starts without a key. |
 | **notes** | What you want to say. Shown in the notes window while presenting, and written into the export. |
 | *On the slide when it starts / ends* | Which objects the slide finds, and which it leaves. For reading, not for changing. |
+| **Duplicate this slide** | Puts a copy of the slide after it. The copy makes objects of its own, named after this slide's (`circle 2` for `circle`); what the slide only uses, such as an object from a slide before, the copy uses too. Since the copy starts with what this slide left on the scene, it usually wants a **Clear the slide** first. |
 | **Delete this slide** | |
 
 A looping slide should end the way it starts, or it will visibly jump on every round.

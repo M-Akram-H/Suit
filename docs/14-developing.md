@@ -64,7 +64,7 @@ docker/              what the Docker image needs besides the programs
 cargo test --workspace
 ```
 
-runs the tests that need no Manim: about 130, in a second or two. They cover the checker
+runs the tests that need no Manim: about 140, in a second or two. They cover the checker
 rule by rule, the export text, the formula language, every kind of edit with undo, the
 pages of a PDF, and the window driven by simulated clicks and keys.
 

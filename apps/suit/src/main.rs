@@ -100,6 +100,10 @@ fn app(launch: Launch) -> Result<SuitApp, String> {
     let app = SuitApp::new(session, Some(Sidecar::locate(near)))
         .with_screenshot(launch.screenshot)
         .with_presentation(launch.options, launch.notes);
+    let app = match suit_render::own_folder() {
+        Some(own) => app.remembering_decks_in(own.join("recent.json")),
+        None => app,
+    };
     Ok(match launch.present {
         true => app.presenting_at_once(),
         false => app,

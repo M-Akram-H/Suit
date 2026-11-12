@@ -8,7 +8,7 @@ use crate::{
     Place, Rgba, Slide, SlideConfig, SlideContent, SlideId, Sym, Time, Updater, VarId,
 };
 
-const UNSET: NodeId = NodeId(0);
+pub(crate) const UNSET: NodeId = NodeId(0);
 
 /// Stands for a variable that does not exist yet: the parameter of a function, or the time
 /// step of an updater, in a tree that is still being built. Inserting the tree into a deck

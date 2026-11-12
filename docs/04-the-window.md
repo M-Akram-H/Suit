@@ -11,7 +11,7 @@ The borders between them can be dragged.
 | Item | What it does |
 |---|---|
 | **Suit** *file name* | The open deck. A dot after the name means there are unsaved changes. |
-| **File** | New deck, Open…, Open the sample deck, Save, Save as…, Gather pictures, Export PDF…, Export website…, Export Python ([chapter 10](10-saving-and-exporting.md)). |
+| **File** | New deck, Open…, Open recent, Open the sample deck, Save, Save as…, Deck settings…, Gather pictures, Export PDF…, Export website…, Export Python ([chapter 10](10-saving-and-exporting.md)). |
 | **Undo**, **Redo** | Every change to the deck can be undone. Hover to see what would be undone. |
 | **Present** | Shows the deck full screen from the selected slide ([chapter 9](09-slides-and-presenting.md)). |
 | **▾** next to Present | How a presentation runs, whether your notes get a window, and whether slides are made ready to play while you edit. |
@@ -77,7 +77,7 @@ The buttons above the list act on the object that is picked, or on the selected 
 | **Change** | Changes the object instantly, between two frames. |
 | **Show**, **Hide** | Puts the object on the slide, or takes it off, without an animation. |
 | **Pause** | Holds still for a moment. |
-| **More** | Keep doing…, Stop keeping on, Duplicate, Python code, Group… |
+| **More** | Keep doing…, Stop keeping on, Duplicate, Python code, Group…, Clear the slide, Copy step, Paste step |
 | **↑**, **↓** | Move the selected step. |
 | **Delete** | Deletes the selected step. |
 
@@ -112,6 +112,8 @@ problem to go to its step. [Chapter 11](11-problems.md) explains each kind.
 | ↑ / ↓ | Select the step above or below |
 | Page Up / Page Down | Select the previous or next slide |
 | Delete or Backspace | Delete the selected step |
+| Ctrl+C, Ctrl+X | Copy the selected step; cut it |
+| Ctrl+V | Paste the step after the selected one |
 | Space | Play the slide, pause, carry on |
 | Esc | Stop playing |
 | F5 | Present |

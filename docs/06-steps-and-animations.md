@@ -156,6 +156,29 @@ Suit cannot read Python, so two things are yours to look after:
 removes it. Moving a step to before the step that makes its object, or deleting the step
 that makes an object others use, shows up at once in Problems.
 
+## Copying a step
+
+**More → Copy step**, or Ctrl+C, takes a copy of the selected step. **More → Paste
+step**, or Ctrl+V, puts it after the step that is selected then, on this slide or on
+another. Ctrl+X cuts: it copies the step and deletes it.
+
+- A step that **makes** an object or a named value, pasted, makes a new one: a copy of
+  the step that makes `circle` makes `circle 2`, with the same settings.
+- A step that **uses** an object, pasted, uses the same object: a copy of *FadeIn
+  circle* fades in `circle` again. If that makes no sense where it was pasted, Problems
+  says so.
+
+The copy is kept until another step is copied or another deck is opened. The
+step's text goes to the system's clipboard as well, the way **As text** shows it, so it
+can be pasted into a note or a message.
+
+## Clearing the slide
+
+**More → Clear the slide** adds one step that fades out everything that is on the slide
+at that point, all at once. A group goes as one. It is how a slide begins that is not to
+build on the one before ([chapter 9](09-slides-and-presenting.md#slides)); change the
+step afterwards like any other, to keep an object or to take things away differently.
+
 ## Every animation
 
 | Animation | Usual length | What it does to its object |

@@ -10,6 +10,7 @@ describes what is inside.
 |---|---|
 | **New deck** | An empty deck with one slide |
 | **Open…** | Opens a deck. Suit's own file browser walks through folders; only decks are listed. |
+| **Open recent** | The eight decks opened or saved last, newest first. One that is no longer where it was is left out. |
 | **Open the sample deck** | The deck Suit starts with, as a fresh unsaved copy |
 | **Save** (Ctrl+S) | Saves to the deck's file, asking for one the first time |
 | **Save as…** | Saves under another name or in another folder |
@@ -291,8 +292,22 @@ tests check them against the number of frames Manim really renders.
 
 ## Size, frame rate and background
 
-A deck is 1920×1080 at 60 frames per second on black. These are not yet in the window:
-they are the first lines of the deck file, and can be changed there with a text editor
-([chapter 13](13-deck-file-format.md#the-deck)).
+A new deck is 1920×1080 at 60 frames per second on black. **File → Deck settings…**
+changes that:
+
+| Setting | Meaning |
+|---|---|
+| **Size of the picture** | 1920×1080, 1280×720 or 3840×2160 (16:9), 1920×1200 (16:10), 1440×1080 (4:3), 1080×1080 (square), 1080×1920 (upright), or any size typed in. A side is made even, because video has no odd sizes. |
+| **Pictures a second** | 60, 50, 30, 25 or 24, or any number. Fewer render sooner; 60 moves most smoothly. |
+| **Background** | Any colour. Manim's objects are white unless they are given a colour, so on a light background give them one. |
+| **At the end of a slide, hold for** | The short hold after every slide, so that it rests on the picture after its last animation has finished; 0 for none. **Looping slides too** gives it to looping slides as well. |
+
+The slide is always 8 units high, whatever its size in pixels: a deck made at full HD
+looks the same at 4K, only sharper. Its width follows from its shape, and the window
+says what it comes to: 14.22 units at 16:9, 10.67 at 4:3. What was placed near the left
+and right edges of a wide deck is outside a narrower one.
+
+**Apply** changes the deck, as one step that **Undo** takes back, and Manim runs all
+the slides again. **Cancel**, or Esc, leaves the deck as it is.
 
 Next: [11. Problems](11-problems.md)

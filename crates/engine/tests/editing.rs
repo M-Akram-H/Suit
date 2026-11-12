@@ -473,3 +473,135 @@ fn a_tangent_touches_a_graph_and_goes_along_it() {
     );
     assert_eq!(session.checked.diagnostics, []);
 }
+
+#[test]
+fn a_pasted_step_makes_an_object_of_its_own() {
+    let mut session = Session::blank();
+    let circle = session.add_object("Circle").unwrap();
+    session.select(0, Some(0));
+    let making = session.copy_step().unwrap();
+    session.select(0, Some(1));
+    let entrance = session.copy_step().unwrap();
+
+    // The step that makes the circle, pasted, makes a second circle.
+    session.paste_step(&making).unwrap();
+    assert_eq!(
+        headlines(&session),
+        [
+            "New circle (Circle)",
+            "Create circle",
+            "New circle 2 (Circle)"
+        ]
+    );
+    assert_eq!(session.step, Some(2), "the pasted step is selected");
+    assert_eq!(codes(&session), [] as [&str; 0]);
+    let ids: Vec<_> = session.steps().iter().flat_map(|node| node.ids()).collect();
+    let unique: std::collections::BTreeSet<_> = ids.iter().collect();
+    assert_eq!(ids.len(), unique.len(), "no id is used twice");
+
+    // A step that only uses the circle, pasted, uses the same circle: which is on the
+    // slide already, and the checker says so.
+    session.paste_step(&entrance).unwrap();
+    assert_eq!(headlines(&session)[3], "Create circle");
+    assert_eq!(codes(&session), ["presence"]);
+    session.undo();
+    assert_eq!(headlines(&session).len(), 3);
+
+    // A copy of a copy takes the next free number, not a number after the number.
+    session.select(0, Some(2));
+    let second = session.copy_step().unwrap();
+    session.paste_step(&second).unwrap();
+    assert_eq!(headlines(&session)[3], "New circle 3 (Circle)");
+    assert_eq!(session.name(circle), "circle");
+}
+
+#[test]
+fn a_duplicated_slide_makes_its_objects_anew_and_uses_them() {
+    let mut session = Session::blank();
+    session.add_object("Circle").unwrap();
+    session.add_object("Text").unwrap();
+    let before = headlines(&session);
+    session.edit_slide(|slide| slide.title = "Shapes".to_owned());
+    session.duplicate_slide();
+
+    assert_eq!(session.deck.slides.len(), 2);
+    assert_eq!((session.slide, session.step), (1, None));
+    assert_eq!(session.deck.slides[1].title, "Shapes copy");
+    assert_eq!(
+        headlines(&session),
+        [
+            "New circle 2 (Circle)",
+            "Create circle 2",
+            "New text 2 (Text)",
+            "Write text 2"
+        ],
+        "the copy's steps make and use the copy's own objects"
+    );
+    assert_eq!(codes(&session), [] as [&str; 0]);
+    session.select(0, None);
+    assert_eq!(headlines(&session), before, "the slide itself is as it was");
+    let ids: Vec<_> = (0..2)
+        .flat_map(|slide| session.steps_of(slide).iter().flat_map(|node| node.ids()))
+        .collect();
+    let unique: std::collections::BTreeSet<_> = ids.iter().collect();
+    assert_eq!(ids.len(), unique.len(), "no id is used twice");
+
+    session.undo();
+    assert_eq!(session.deck.slides.len(), 1);
+}
+
+#[test]
+fn clearing_the_slide_fades_out_what_is_on_it() {
+    let mut session = Session::blank();
+    assert_eq!(session.clear_slide(), None, "nothing is on an empty slide");
+    let circle = session.add_object("Circle").unwrap();
+    let text = session.add_object("Text").unwrap();
+    // A third object that was made and never brought in is not on the slide.
+    session.add_object("Square").unwrap();
+    session.delete_step();
+    assert_eq!(session.on_the_slide(), [circle, text]);
+
+    session.clear_slide().unwrap();
+    assert_eq!(
+        headlines(&session).last().unwrap(),
+        "FadeOut circle + FadeOut text"
+    );
+    assert_eq!(codes(&session), [] as [&str; 0]);
+    assert!(session.on_the_slide().is_empty());
+    assert_eq!(
+        session.clear_slide(),
+        None,
+        "and then there is nothing left"
+    );
+
+    // A group goes as one.
+    let mut session = Session::blank();
+    let circle = session.add_object("Circle").unwrap();
+    let square = session.add_object("Square").unwrap();
+    let group = session.add_group(&[circle, square]).unwrap();
+    assert_eq!(session.on_the_slide(), [group]);
+    session.clear_slide().unwrap();
+    assert_eq!(codes(&session), [] as [&str; 0]);
+}
+
+#[test]
+fn the_decks_settings_are_changed_and_taken_back() {
+    let mut session = Session::blank();
+    session.add_object("Circle").unwrap();
+    let frames = session.checked.slides[0].frames;
+    session.edit_config(|config| {
+        (config.width, config.height, config.fps) = (1280, 720, 30);
+    });
+    assert_eq!(session.deck.config.fps, 30);
+    assert_eq!(
+        session.checked.slides[0].frames * 2,
+        frames,
+        "half the frames a second is half the frames"
+    );
+    assert!(session.is_dirty());
+    session.undo();
+    assert_eq!(
+        (session.deck.config.width, session.deck.config.fps),
+        (1920, 60)
+    );
+}
