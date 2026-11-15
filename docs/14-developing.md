@@ -23,10 +23,14 @@ python3 -m venv .venv
 `docker/constraints.txt` lists every package of an environment in which all tests pass,
 for an exact copy: `pip install -r requirements.txt -c docker/constraints.txt`.
 
-Suit looks for its Python in this order: the `SUIT_PYTHON` environment variable; a
-`.venv` next to the deck or in a folder above it; a `.venv` above the working directory;
-the environment an installed Suit sets up for its user (`~/.local/share/suit/venv`, on
-Windows `%LOCALAPPDATA%\Suit\venv`); and finally `python3` (on Windows `python`).
+Suit looks for its Python in this order: the `SUIT_PYTHON` environment variable; the
+Python that came with an installed Suit (`python\python.exe` next to `suit.exe` on
+Windows, `/usr/lib64/suit/python` for `/usr/bin/suit`); a `.venv` next to the deck or in a
+folder above it; a `.venv` above the working directory; the environment Suit 0.1's set-up
+made (`~/.local/share/suit/venv`, on Windows `%LOCALAPPDATA%\Suit\venv`); and finally
+`python3` (on Windows `python`). A LaTeX that came with Suit (`TinyTeX\bin\windows` next
+to `suit.exe`) is put first on the `PATH` of the Python it starts. A Suit built from its
+source has neither, and uses the `.venv`.
 
 ## Running
 
@@ -153,31 +157,53 @@ Changes that are only about the window need no change to the specification.
 
 ## Building the installers
 
-Both are built on Linux and land in `out/dist/`. Neither holds Manim: each brings a
-set-up step that installs it for one user (`packaging/linux/suit-setup`,
-`packaging/windows/setup-manim.ps1`).
+Both are built on Linux and land in `out/dist/`. Each brings everything Suit needs: a
+Python of Suit's own ([python-build-standalone](https://github.com/astral-sh/python-build-standalone),
+3.12) with exactly the packages of `docker/constraints.txt` installed into it, and on
+Windows a LaTeX ([TinyTeX](https://yihui.org/tinytex/)'s smallest edition, with the four
+packages Manim's formulas need besides). `packaging/bundle.py` downloads them, checks each
+download against a checksum written in it (the LaTeX packages against TeX Live's own
+list), and keeps them in `target/bundle/downloads`, so that only the first build needs
+the internet. To move to newer versions, change the versions and checksums at the top of
+that file. `packaging/THIRD-PARTY.md`, which both installers carry, lists what comes
+with Suit and under which licences.
 
 **The Fedora package** is built in a Fedora container, so that it is linked against
-Fedora's own libraries. It needs Docker and nothing else:
+Fedora's own libraries. It needs Docker and Python, and nothing else:
 
 ```bash
 packaging/linux/build-rpm.sh              # for Fedora 44
 FEDORA=43 packaging/linux/build-rpm.sh    # for another version
 ```
 
-`packaging/linux/suit.spec` says what the package contains and requires. Its LaTeX
-requirements are the smallest set with which Manim's usual formulas typeset; the test
-for a change to them is to install the package in a clean `fedora` container and run
-`suit-setup` there.
+In the container, Manim is installed into the Python with `pip`, which compiles its two
+parts written in C, pycairo and ManimPango, against Fedora's Cairo and Pango. Then
+`bundle.py finish` takes out what Manim does not use (Tk, the packages' tests, the
+commands pip wrote, which name the folder the Python was in at the time) and compiles
+the rest, because Python cannot write its compiled files under `/usr`.
+
+`packaging/linux/suit.spec` says what the package contains and requires. It tells `rpm`
+to leave the Python in `/usr/lib64/suit` alone: not to offer anything in it to other
+packages, not to look for what it needs (it brings that itself), and not to strip or
+rewrite it. What it does need from Fedora, the libraries pycairo and ManimPango were
+compiled against, and LaTeX, is required by name. The LaTeX requirements are the
+smallest set with which Manim's usual formulas typeset; the test for a change to them is
+to install the package in a clean `fedora` container and draw a formula there.
 
 **The Windows setup program** is cross-compiled and then packed with
 [NSIS](https://nsis.sourceforge.io):
 
 ```bash
 rustup target add x86_64-pc-windows-gnu
-sudo apt install mingw-w64 nsis           # Fedora: mingw64-gcc mingw32-nsis
+sudo apt install mingw-w64 nsis python3-venv   # Fedora: mingw64-gcc mingw32-nsis
 packaging/windows/build-windows.sh
 ```
+
+The Python for Windows is not run to make it: the packages' wheels for Windows are
+unpacked into it by `pip install --target --platform win_amd64`. TinyTeX for Windows
+comes as a 7-Zip archive, which `bundle.py` reads with py7zr, in a Python environment of
+its own in `target/bundle/tools`; the LaTeX packages are added by unpacking TeX Live's
+archives of them, and the list of files LaTeX looks things up in is written anew.
 
 `packaging/windows/suit.nsi` is the setup program's script. `apps/suit/build.rs` puts
 the icon into `suit.exe`. The program can be tried under Wine; give Wine a prefix of its
@@ -187,6 +213,11 @@ own and switch off `winemenubuilder`, or it writes shortcuts into your real desk
 export WINEPREFIX=/tmp/suit-wine WINEDLLOVERRIDES=winemenubuilder.exe=d
 WGPU_BACKEND=vulkan wine target/windows/stage/suit.exe
 ```
+
+Under Wine 9 the bundled Python runs, and the bundled LaTeX typesets Manim's formulas;
+but NumPy calls `crealf` in Windows' C library, which Wine 9 does not have, so Manim
+cannot draw there. Output of a Windows program under Wine is best piped (`| cat`): sent
+to a file, Python finds no usable standard output.
 
 Neither installer is signed. Windows therefore warns before running the setup program.
 

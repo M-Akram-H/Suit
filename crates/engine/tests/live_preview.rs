@@ -255,15 +255,27 @@ fn manim_makes_every_object_as_it_is_first_added() {
     let mut session = Session::blank().with_preview(sidecar, || {});
     session.record_ahead_of_time(false);
     let kinds: Vec<String> = session.sig.ctors.keys().map(|c| c.to_string()).collect();
+    // What the others are made around: an object, axes, a graph, and two lines that meet.
     session.add_object("Circle").unwrap();
+    session.add_object("Axes").unwrap();
+    session.add_object("Plot").unwrap();
+    session.add_object("Line").unwrap();
+    let arrow = session.add_object("Arrow").unwrap();
+    session.insert_step(suit_core::Command::Apply {
+        target: suit_core::Place::var(arrow),
+        call: suit_core::Call::new("rotate").arg("angle", 1.0),
+    });
     for ctor in kinds.iter().filter(|ctor| *ctor != "ImageMobject") {
-        let var = session.add_object(ctor).expect(ctor);
+        // With the turned arrow picked, as a person picks the line to mark an angle at;
+        // what cannot be made around an arrow is made around the newest that suits.
+        let var = session.add_object_about(ctor, Some(arrow)).expect(ctor);
         settle(&mut session);
         assert_eq!(session.preview, Preview::Ready, "{ctor}");
         assert_eq!(session.checked.diagnostics, [], "{ctor}");
         if ctor != "ValueTracker" {
             let shown = session.snapshot().expect("the step is shown");
-            assert!(shown.boxes[&var].on, "{ctor} is on the slide");
+            let on = shown.boxes.get(&var).is_some_and(|bounds| bounds.on);
+            assert!(on, "{ctor} is on the slide");
         }
     }
     let group = session.add_group(&[session.objects()[0].var, session.objects()[1].var]);

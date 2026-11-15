@@ -31,6 +31,8 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Cmd {
+    /// Say which Python and LaTeX Suit uses, and whether Manim draws a formula with them
+    Doctor,
     /// Write the sample deck
     Sample {
         #[arg(short, long)]
@@ -109,6 +111,7 @@ fn main() -> ExitCode {
 fn run(command: Cmd) -> Result<ExitCode, Box<dyn Error>> {
     let sig = Signature::builtin();
     match command {
+        Cmd::Doctor => return doctor(),
         Cmd::Sample { output } => emit(output, &serde_json::to_string_pretty(&sample::deck())?)?,
         Cmd::Signature => println!("{}", serde_json::to_string_pretty(&sig)?),
         Cmd::Check { deck } => {
@@ -238,6 +241,59 @@ fn manim_session(path: &Path) -> Result<Session, Box<dyn Error>> {
 }
 
 /// The folder the deck is in, where a `.venv` with Manim may be found.
+/// What the Python Suit uses is asked: its version, Manim's and manim-slides', which
+/// `latex` and `dvisvgm` it finds, and whether a formula comes out of them.
+const DOCTOR: &str = r#"
+import shutil, sys, tempfile, time
+print("Python", sys.version.split()[0])
+print("latex  ", shutil.which("latex") or "not found")
+print("dvisvgm", shutil.which("dvisvgm") or "not found", flush=True)
+started = time.time()
+import manim, manim_slides
+print(f"Manim {manim.__version__} and manim-slides {manim_slides.__version__}, imported in {time.time() - started:.1f} s", flush=True)
+manim.config.media_dir = tempfile.mkdtemp(prefix="suit-doctor-")
+manim.logger.setLevel("ERROR")
+text = manim.Text("Suit")
+print(f"A text: {len(text.family_members_with_points())} shapes", flush=True)
+formula = manim.MathTex(r"\int_0^1 x^2\,dx = \frac{1}{3}")
+print(f"A formula: {len(formula.family_members_with_points())} shapes")
+"#;
+
+/// Says which Python and LaTeX Suit uses, and has them draw a text and a formula.
+fn doctor() -> Result<ExitCode, Box<dyn Error>> {
+    let bundled = suit_render::Bundled::here();
+    let sidecar = Sidecar::locate(Path::new("."));
+    let whose = match (std::env::var_os("SUIT_PYTHON"), &bundled.python) {
+        (Some(_), _) => "named in SUIT_PYTHON",
+        (None, Some(own)) if own == sidecar.python() => "the one that came with Suit",
+        _ => "found on this computer",
+    };
+    println!("Suit {}", env!("CARGO_PKG_VERSION"));
+    println!("Python: {} ({whose})", sidecar.python().display());
+    match sidecar.tex() {
+        Some(tex) => println!("LaTeX: {} (the one that came with Suit)", tex.display()),
+        None => println!("LaTeX: whatever the system has (below)"),
+    }
+    println!();
+    let status = sidecar
+        .command()
+        .args(["-u", "-X", "utf8", "-c", DOCTOR])
+        .status()
+        .map_err(|e| format!("{} does not start: {e}", sidecar.python().display()))?;
+    println!();
+    match status.success() {
+        true => println!("Suit can draw with this Python."),
+        false => println!(
+            "This Python cannot draw for Suit: what it said is above. An installed Suit \
+             brings its own; install it again, or name a Python with Manim in SUIT_PYTHON."
+        ),
+    }
+    Ok(match status.success() {
+        true => ExitCode::SUCCESS,
+        false => ExitCode::FAILURE,
+    })
+}
+
 fn deck_folder(deck: &Path) -> PathBuf {
     let folder = deck.parent().unwrap_or(Path::new("."));
     match folder.as_os_str().is_empty() {

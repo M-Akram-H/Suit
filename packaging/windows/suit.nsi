@@ -1,16 +1,17 @@
 ; Suit's setup program for Windows, made with NSIS (https://nsis.sourceforge.io):
 ;
-;   makensis -DVERSION=0.1.0 -DBIN=<folder with suit.exe> -DROOT=<the source> -DOUT=<file> suit.nsi
+;   makensis -DVERSION=0.2.0 -DBIN=<folder> -DROOT=<the source> -DOUT=<file> -DSIZE=<KB> suit.nsi
 ;
-; It installs for the person who runs it, into their own folders, and so needs no
-; administrator. build-windows.sh runs it.
+; <folder> holds suit.exe and suit-cli.exe, and the Python and the LaTeX Suit brings with
+; it, in python\ and TinyTeX\ (packaging/bundle.py puts those together). It installs for
+; the person who runs it, into their own folders, and so needs no administrator.
+; build-windows.sh runs it.
 
 Unicode True
 !include "MUI2.nsh"
 
 !define NAME "Suit"
 !define PUBLISHER "Mohamed Akram Hlali"
-!define WEBSITE "https://github.com/M-Akram-H/Suit"
 !define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${NAME}"
 
 Name "${NAME}"
@@ -19,6 +20,7 @@ InstallDir "$LOCALAPPDATA\Programs\${NAME}"
 InstallDirRegKey HKCU "Software\${NAME}" "InstallDir"
 RequestExecutionLevel user
 SetCompressor /SOLID lzma
+SetCompressorDictSize 64
 
 VIProductVersion "${VERSION}.0"
 VIAddVersionKey "ProductName" "${NAME}"
@@ -31,12 +33,9 @@ VIAddVersionKey "LegalCopyright" "Copyright (c) 2026 ${PUBLISHER}"
 !define MUI_ICON "${ROOT}/packaging/windows/suit.ico"
 !define MUI_UNICON "${ROOT}/packaging/windows/suit.ico"
 !define MUI_ABORTWARNING
-!define MUI_WELCOMEPAGE_TEXT "Suit is a visual editor for Manim slides: animated mathematical presentations, made by clicking instead of writing Python.$\r$\n$\r$\nSuit draws with Manim, which is installed separately, for your user account, right after this setup. That needs Python 3.12 and an internet connection.$\r$\n$\r$\nClick Next to continue."
-!define MUI_FINISHPAGE_RUN
-!define MUI_FINISHPAGE_RUN_TEXT "Set up Manim now (needed once, takes a few minutes)"
-!define MUI_FINISHPAGE_RUN_FUNCTION SetUpManim
-!define MUI_FINISHPAGE_LINK "Suit's manual"
-!define MUI_FINISHPAGE_LINK_LOCATION "${WEBSITE}/blob/main/docs/README.md"
+!define MUI_WELCOMEPAGE_TEXT "Suit is a visual editor for Manim slides: animated mathematical presentations, made by clicking instead of writing Python.$\r$\n$\r$\nEverything Suit needs comes with it: a Python of its own with Manim in it, and LaTeX for formulas. They are put in Suit's folder, for Suit alone; nothing else on this computer is changed, and nothing has to be downloaded afterwards.$\r$\n$\r$\nClick Next to continue."
+!define MUI_FINISHPAGE_RUN "$INSTDIR\suit.exe"
+!define MUI_FINISHPAGE_RUN_TEXT "Start Suit"
 
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_LICENSE "${ROOT}/LICENSE"
@@ -49,24 +48,26 @@ VIAddVersionKey "LegalCopyright" "Copyright (c) 2026 ${PUBLISHER}"
 
 !insertmacro MUI_LANGUAGE "English"
 
-; PowerShell is asked to run this one script whatever the computer's rule about scripts
-; is; the rule itself is left as it was.
-!define RUN_SETUP '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File "$INSTDIR\setup-manim.ps1"'
-
-Function SetUpManim
-    Exec '${RUN_SETUP}'
-FunctionEnd
-
 Section "Suit" SecSuit
     SectionIn RO
     SetOutPath "$INSTDIR"
+
+    ; What Suit 0.1 put here and no longer uses, and an older Python and LaTeX, which
+    ; are replaced as a whole rather than mixed with the new ones.
+    Delete "$INSTDIR\setup-manim.ps1"
+    Delete "$INSTDIR\requirements.txt"
+    Delete "$INSTDIR\constraints.txt"
+    Delete "$SMPROGRAMS\${NAME}\Set up Manim for Suit.lnk"
+    RMDir /r "$INSTDIR\python"
+    RMDir /r "$INSTDIR\TinyTeX"
+
     File "${BIN}/suit.exe"
     File "${BIN}/suit-cli.exe"
     File "${ROOT}/packaging/windows/suit.ico"
-    File "${ROOT}/packaging/windows/setup-manim.ps1"
-    File "${ROOT}/requirements.txt"
-    File "/oname=constraints.txt" "${ROOT}/docker/constraints.txt"
     File "/oname=LICENSE.txt" "${ROOT}/LICENSE"
+    File "/oname=THIRD-PARTY.txt" "${ROOT}/packaging/THIRD-PARTY.md"
+    File /r "${BIN}/python"
+    File /r "${BIN}/TinyTeX"
     SetOutPath "$INSTDIR\examples"
     File "${ROOT}/examples/*.suit.json"
     SetOutPath "$INSTDIR"
@@ -76,9 +77,6 @@ Section "Suit" SecSuit
 
     CreateDirectory "$SMPROGRAMS\${NAME}"
     CreateShortcut "$SMPROGRAMS\${NAME}\${NAME}.lnk" "$INSTDIR\suit.exe" "" "$INSTDIR\suit.ico"
-    CreateShortcut "$SMPROGRAMS\${NAME}\Set up Manim for Suit.lnk" \
-        "$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" \
-        '-NoProfile -ExecutionPolicy Bypass -File "$INSTDIR\setup-manim.ps1"' "$INSTDIR\suit.ico"
     CreateShortcut "$SMPROGRAMS\${NAME}\Example decks.lnk" "$INSTDIR\examples"
     CreateShortcut "$SMPROGRAMS\${NAME}\Uninstall Suit.lnk" "$INSTDIR\uninstall.exe"
     CreateShortcut "$DESKTOP\${NAME}.lnk" "$INSTDIR\suit.exe" "" "$INSTDIR\suit.ico"
@@ -87,26 +85,37 @@ Section "Suit" SecSuit
     WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayName" "${NAME}"
     WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayVersion" "${VERSION}"
     WriteRegStr HKCU "${UNINSTALL_KEY}" "Publisher" "${PUBLISHER}"
-    WriteRegStr HKCU "${UNINSTALL_KEY}" "URLInfoAbout" "${WEBSITE}"
     WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayIcon" "$INSTDIR\suit.ico"
     WriteRegStr HKCU "${UNINSTALL_KEY}" "InstallLocation" "$INSTDIR"
     WriteRegStr HKCU "${UNINSTALL_KEY}" "UninstallString" '"$INSTDIR\uninstall.exe"'
     WriteRegStr HKCU "${UNINSTALL_KEY}" "QuietUninstallString" '"$INSTDIR\uninstall.exe" /S'
     WriteRegDWORD HKCU "${UNINSTALL_KEY}" "NoModify" 1
     WriteRegDWORD HKCU "${UNINSTALL_KEY}" "NoRepair" 1
-    WriteRegDWORD HKCU "${UNINSTALL_KEY}" "EstimatedSize" 30000
+    WriteRegDWORD HKCU "${UNINSTALL_KEY}" "EstimatedSize" ${SIZE}
+
+    ; Suit 0.1 had Manim installed separately, into a Python environment of its own. It
+    ; is not used any more, and is several hundred megabytes: it goes if that is wanted.
+    IfSilent kept
+    IfFileExists "$LOCALAPPDATA\${NAME}\venv\Scripts\python.exe" 0 kept
+    MessageBox MB_YESNO|MB_ICONQUESTION "Suit now brings Manim with it. Remove the Manim that was set up for an earlier Suit?$\r$\n$\r$\n$LOCALAPPDATA\${NAME}\venv" IDNO kept
+    RMDir /r "$LOCALAPPDATA\${NAME}\venv"
+    kept:
 SectionEnd
 
 Section "Uninstall"
     Delete "$INSTDIR\suit.exe"
     Delete "$INSTDIR\suit-cli.exe"
     Delete "$INSTDIR\suit.ico"
+    Delete "$INSTDIR\LICENSE.txt"
+    Delete "$INSTDIR\THIRD-PARTY.txt"
+    RMDir /r "$INSTDIR\python"
+    RMDir /r "$INSTDIR\TinyTeX"
+    Delete "$INSTDIR\examples\*.suit.json"
+    RMDir "$INSTDIR\examples"
+    ; What Suit 0.1 left, should it be there still.
     Delete "$INSTDIR\setup-manim.ps1"
     Delete "$INSTDIR\requirements.txt"
     Delete "$INSTDIR\constraints.txt"
-    Delete "$INSTDIR\LICENSE.txt"
-    Delete "$INSTDIR\examples\*.suit.json"
-    RMDir "$INSTDIR\examples"
     Delete "$INSTDIR\uninstall.exe"
     RMDir "$INSTDIR"
 
@@ -117,11 +126,11 @@ Section "Uninstall"
     DeleteRegKey HKCU "${UNINSTALL_KEY}"
     DeleteRegKey HKCU "Software\${NAME}"
 
-    ; Manim, and what it has typeset, are the person's own and several hundred megabytes:
-    ; they go only if that is wanted. A silent uninstall leaves them.
+    ; What Manim has typeset, and the decks opened lately, are the person's own: they go
+    ; only if that is wanted. A silent uninstall leaves them.
     IfSilent done
     IfFileExists "$LOCALAPPDATA\${NAME}\*.*" 0 done
-    MessageBox MB_YESNO|MB_ICONQUESTION "Also remove the Manim that was set up for Suit, and its cache?$\r$\n$\r$\n$LOCALAPPDATA\${NAME}" IDNO done
+    MessageBox MB_YESNO|MB_ICONQUESTION "Also remove what Suit keeps for you: what Manim has typeset, and the list of decks opened lately?$\r$\n$\r$\n$LOCALAPPDATA\${NAME}" IDNO done
     RMDir /r "$LOCALAPPDATA\${NAME}"
     done:
 SectionEnd

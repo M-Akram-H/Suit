@@ -198,6 +198,62 @@ impl Snapshots {
 pub struct Sidecar {
     python: PathBuf,
     work: PathBuf,
+    /// Where the programs of a LaTeX that came with Suit are, to be found before any other.
+    tex: Option<PathBuf>,
+    /// Whether `python` is the one that came with Suit, which is to see nothing of what the
+    /// environment says of other Pythons.
+    own_python: bool,
+}
+
+/// What an installed Suit brings with it: a Python with Manim and everything Manim needs,
+/// and a LaTeX for its formulas. Neither is installed for the whole computer, and nothing
+/// else uses them.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Bundled {
+    pub python: Option<PathBuf>,
+    /// The folder with `latex` and `dvisvgm` in it.
+    pub tex: Option<PathBuf>,
+}
+
+impl Bundled {
+    /// What came with the program that is running.
+    pub fn here() -> Bundled {
+        let programs = env::current_exe()
+            .ok()
+            .and_then(|exe| exe.canonicalize().ok().or(Some(exe)))
+            .and_then(|exe| exe.parent().map(Path::to_path_buf));
+        programs.map_or_else(Bundled::default, |programs| {
+            Bundled::next_to(&programs, cfg!(windows))
+        })
+    }
+
+    /// What came with a program in `programs`. On Windows Suit's setup puts it in the
+    /// program's own folder; a Linux package puts it under `lib64/suit` (or `lib/suit`)
+    /// beside the `bin` the program is in; a folder of its own has it next to the program.
+    pub fn next_to(programs: &Path, windows: bool) -> Bundled {
+        let homes = [
+            programs.to_path_buf(),
+            programs.join("../lib64/suit"),
+            programs.join("../lib/suit"),
+        ];
+        let (python, tex) = match windows {
+            true => ("python/python.exe", "TinyTeX/bin/windows"),
+            false => ("python/bin/python3", "TinyTeX/bin/x86_64-linux"),
+        };
+        // The folder is written out in full, but not what is in it: a Python is often a
+        // link to another, which runs as another Python where it is.
+        let found = |inside: &str, is: fn(&Path) -> bool| {
+            homes
+                .iter()
+                .filter_map(|home| home.canonicalize().ok())
+                .map(|home| plain(home).join(inside))
+                .find(|path| is(path))
+        };
+        Bundled {
+            python: found(python, Path::is_file),
+            tex: found(tex, Path::is_dir),
+        }
+    }
 }
 
 /// Why a run produced nothing.
@@ -340,11 +396,18 @@ fn without_the_long_form(path: PathBuf) -> PathBuf {
 }
 
 impl Sidecar {
-    /// Looks for a Python that has Manim: `$SUIT_PYTHON`; then a `.venv` in `near` or any
-    /// directory above it (or above the working directory), which is how Suit is run from
-    /// its source; then the one Suit's own set-up made for this person; then any Python.
+    /// Looks for a Python that has Manim: `$SUIT_PYTHON`; then the one that came with Suit;
+    /// then a `.venv` in `near` or any directory above it (or above the working directory),
+    /// which is how Suit is run from its source; then the one Suit 0.1's set-up made for
+    /// this person; then any Python. A LaTeX that came with Suit is used before any other.
     pub fn locate(near: &Path) -> Sidecar {
+        Sidecar::locate_with(near, Bundled::here())
+    }
+
+    /// The same, with `bundled` for what came with Suit.
+    pub fn locate_with(near: &Path, bundled: Bundled) -> Sidecar {
         let from_env = env::var_os("SUIT_PYTHON").map(PathBuf::from);
+        let own_python = from_env.is_none() && bundled.python.is_some();
         let starts = [Some(near.to_path_buf()), env::current_dir().ok()];
         let from_venv = starts.into_iter().flatten().find_map(|start| {
             let start = plain(start.canonicalize().unwrap_or(start));
@@ -357,6 +420,7 @@ impl Sidecar {
             .map(|own| own.join("venv").join(IN_ENVIRONMENT))
             .filter(|python| python.is_file());
         let python = from_env
+            .or(bundled.python)
             .or(from_venv)
             .or(set_up)
             .unwrap_or_else(|| PathBuf::from(ANY_PYTHON));
@@ -372,17 +436,53 @@ impl Sidecar {
         Sidecar {
             python,
             work: cache,
+            tex: bundled.tex,
+            own_python,
         }
+    }
+
+    /// A command that runs this Python, with the LaTeX that came with Suit found first, a
+    /// Python that came with Suit seeing nothing of other Pythons, and on Windows no
+    /// window of its own.
+    pub fn command(&self) -> Command {
+        let mut command = Command::new(&self.python);
+        if let Some(tex) = &self.tex {
+            let path = env::var_os("PATH").unwrap_or_default();
+            let first = std::iter::once(tex.clone()).chain(env::split_paths(&path));
+            if let Ok(joined) = env::join_paths(first) {
+                command.env("PATH", joined);
+            }
+        }
+        if self.own_python {
+            command
+                .env_remove("PYTHONHOME")
+                .env_remove("PYTHONPATH")
+                .env_remove("PYTHONSTARTUP");
+        }
+        // A program with a window of its own would otherwise have Windows open a black
+        // one next to it for every Python it starts.
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            const NO_WINDOW: u32 = 0x0800_0000;
+            command.creation_flags(NO_WINDOW);
+        }
+        command
+    }
+
+    /// Where the programs of the LaTeX that came with Suit are, if one did.
+    pub fn tex(&self) -> Option<&Path> {
+        self.tex.as_deref()
     }
 
     /// What to do where there is no Manim to run, said for the system this is.
     fn how_to_get_manim() -> &'static str {
         if cfg!(windows) {
-            "Choose “Set up Manim for Suit” in the Start menu, or name a Python that has \
-             it in SUIT_PYTHON."
+            "Suit's setup brings Manim with it: install Suit again, or name a Python that \
+             has Manim in SUIT_PYTHON."
         } else {
-            "Run suit-setup in a terminal (or, from Suit's source, start it with run.sh), \
-             or name a Python that has it in SUIT_PYTHON."
+            "Suit's package brings Manim with it: install it again (or, from Suit's source, \
+             start Suit with run.sh), or name a Python that has Manim in SUIT_PYTHON."
         }
     }
 
@@ -474,7 +574,7 @@ impl Sidecar {
         }
         let errors =
             fs::File::create(&log).map_err(|e| format!("cannot write {}: {e}", log.display()))?;
-        let mut python = Command::new(&self.python);
+        let mut python = self.command();
         // Unbuffered, so that answers arrive when they are given; and reading and writing
         // UTF-8 whatever the system's own habit is, or a name with an accent in a path
         // would arrive as something else on Windows.
@@ -486,14 +586,6 @@ impl Sidecar {
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(errors);
-        // A program with a window of its own would otherwise have Windows open a black
-        // one next to it for every Python it starts.
-        #[cfg(windows)]
-        {
-            use std::os::windows::process::CommandExt;
-            const NO_WINDOW: u32 = 0x0800_0000;
-            python.creation_flags(NO_WINDOW);
-        }
         let mut child = python.spawn().map_err(|e| match e.kind() {
             std::io::ErrorKind::NotFound => format!(
                 "There is no Python here to run Manim with ({} was not found). {}",
@@ -707,6 +799,63 @@ impl Prober {
 #[cfg(test)]
 mod places {
     use super::*;
+
+    #[test]
+    fn what_came_with_suit_is_found_where_each_installer_puts_it() {
+        let root = env::temp_dir().join(format!("suit-bundled-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        let file = |path: &str| {
+            let path = root.join(path);
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(&path, "").unwrap();
+        };
+        let found = |programs: &str, windows: bool| {
+            let found = Bundled::next_to(&root.join(programs), windows);
+            let inside = |path: Option<PathBuf>| {
+                let root = root.canonicalize().unwrap();
+                path.map(|path| path.strip_prefix(&root).unwrap().to_path_buf())
+            };
+            (inside(found.python), inside(found.tex))
+        };
+        // Windows: next to suit.exe.
+        file("windows/suit.exe");
+        file("windows/python/python.exe");
+        file("windows/TinyTeX/bin/windows/latex.exe");
+        assert_eq!(
+            found("windows", true),
+            (
+                Some(PathBuf::from("windows/python/python.exe")),
+                Some(PathBuf::from("windows/TinyTeX/bin/windows"))
+            )
+        );
+        // A Fedora package: /usr/bin/suit, and /usr/lib64/suit; the LaTeX is the system's.
+        file("usr/bin/suit");
+        file("usr/lib64/suit/python/bin/python3");
+        assert_eq!(
+            found("usr/bin", false),
+            (
+                Some(PathBuf::from("usr/lib64/suit/python/bin/python3")),
+                None
+            )
+        );
+        // Nothing came with a Suit built from its source.
+        file("target/debug/suit");
+        assert_eq!(found("target/debug", false), (None, None));
+
+        // What came with it is used before a .venv, and the LaTeX is put first.
+        let bundled = Bundled::next_to(&root.join("windows"), true);
+        let sidecar = Sidecar::locate_with(&root, bundled.clone());
+        if env::var_os("SUIT_PYTHON").is_none() {
+            assert_eq!(Some(sidecar.python().to_path_buf()), bundled.python);
+            let command = sidecar.command();
+            let path = command.get_envs().find(|(name, _)| *name == "PATH");
+            let first = path
+                .and_then(|(_, value)| value)
+                .and_then(|value| env::split_paths(value).next());
+            assert_eq!(first, bundled.tex);
+        }
+        let _ = fs::remove_dir_all(&root);
+    }
 
     #[test]
     fn an_installed_suit_keeps_its_own_things_where_the_system_says() {

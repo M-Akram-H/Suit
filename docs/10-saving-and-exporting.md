@@ -273,6 +273,7 @@ run as `cargo run -p suit-cli -- …`; in Docker as `docker compose run --rm sui
 | `suit-cli pdf talk.suit.json` | Writes `talk.pdf` next to the deck, a page for every slide; `--every-step` for a page for every step, `-o` for another name. Needs Manim. |
 | `suit-cli website talk.suit.json` | Writes the website to `talk-website` next to the deck, printing how far it has got. `--height 720` for smaller videos, `--notes` to put the notes on it, `--no-pdf` to leave the PDF out, `--every-step` for its pages, `--no-graphics-card` to encode with the processor, `-o` for another folder. It says at the end what encoded the videos. Needs Manim. |
 | `suit-cli sample -o sample.suit.json` | Writes the sample deck |
+| `suit-cli doctor` | Says which Python and which LaTeX Suit uses, and has them draw a text and a formula: what to run when the canvas stays empty. |
 | `suit-cli signature` | Prints the catalogue of objects, actions and animations as JSON |
 | `suit-cli probe talk.suit.json` | Writes the script Suit runs in Manim to see the scene after every step. For the curious and for debugging. |
 

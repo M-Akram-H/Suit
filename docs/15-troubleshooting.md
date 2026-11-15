@@ -65,25 +65,30 @@ sudo chown -R "$USER" decks
 **Windows says *Windows protected your PC*.**
 The setup program is not signed. Choose **More info**, then **Run anyway**.
 
-**The set-up window says Manim could not be installed.**
-What `pip` said is above that line. Mostly it is the internet connection: run
-**Set up Manim for Suit** again. On Fedora, if it could not build `pycairo` or
-`manimpango`, the packages it needs were removed: `sudo dnf reinstall suit` brings them
-back.
+**After installing Suit 0.2 over Suit 0.1.**
+Suit 0.1 had Manim installed separately, into `%LOCALAPPDATA%\Suit\venv` on Windows and
+`~/.local/share/suit/venv` on Fedora. Suit 0.2 brings its own and no longer uses that one.
+The Windows setup offers to remove it; on Fedora, remove it with
+`rm -rf ~/.local/share/suit/venv`.
 
 **Suit does not open on Windows, and a note opens instead.**
 Suit tried three ways of drawing its window and none started, which is mostly a graphics
 driver that is missing or too old. The note says what the system reported.
 
-**The first formula takes minutes on Windows.**
-MiKTeX is downloading the LaTeX packages it needs. Later formulas are quick.
+**A formula needs a LaTeX package Suit did not bring.**
+The top bar names the file LaTeX could not find. On Fedora, install it with
+`sudo dnf install 'tex(name.sty)'`. On Windows, the TinyTeX that came with Suit has its
+own package manager: in a command window, run
+`"%LOCALAPPDATA%\Programs\Suit\TinyTeX\bin\windows\tlmgr.bat" install name`.
 
 ## The canvas stays empty
 
 **The top bar says *Preview stopped: … has no Manim*, or *There is no Python here*.**
-Suit has not found a Python with Manim. With an installed Suit, run the set-up step:
-`suit-setup` on Fedora, **Set up Manim for Suit** in the Start menu on Windows. From the
-source, start Suit with `./run.sh`, which looks for the right Python and says what is
+Suit has not found a Python with Manim. `suit-cli doctor` (on Windows
+`"%LOCALAPPDATA%\Programs\Suit\suit-cli.exe" doctor`) says which Python it uses and what
+that Python says when asked to draw. An installed Suit brings its own: if it is missing,
+part of the installation was removed; install Suit again. If `SUIT_PYTHON` is
+set, it is used before Suit's own: unset it. From the source, start Suit with `./run.sh`, which looks for the right Python and says what is
 missing. In any case a Python that has Manim can be named in `SUIT_PYTHON`. If `run.sh`
 reports that the `.venv` was made for another Python version, the `.venv` was created on
 another system or before an upgrade: delete it and make it again

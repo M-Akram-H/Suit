@@ -40,7 +40,8 @@ This has three consequences worth knowing:
   change may have moved, are brought up to date after that (*Updating the slides after
   this one…*). Slides before the one you
   changed are not run again.
-- **Manim has to be installed.** With [Docker](02-installing.md) it comes in the box.
+- **Suit needs Manim.** The installers and [Docker](02-installing.md) bring it with Suit,
+  in a Python of Suit's own; run from its source, Suit uses a Python you set up.
 
 Suit adds what Manim cannot do, which is to look at a deck *before* running it. A checker
 reads the steps and reports mistakes that Manim would only show as a wrong picture, or not

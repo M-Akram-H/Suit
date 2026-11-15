@@ -53,25 +53,24 @@ There are three ways:
 ### With an installer
 
 The installers are on the [Releases page](https://github.com/M-Akram-H/Suit/releases).
-They install Suit itself. Manim, which Suit draws with, is then set up for your user
-account in one more step, which downloads about 300 MB.
+Each brings everything Suit needs: a Python of Suit's own with Manim in it, for Suit
+alone, and LaTeX for formulas. Nothing is downloaded afterwards, and no other Python on
+the computer is used or changed.
 
-**Windows 10 or 11**: `Suit-0.1.0-Setup.exe`
+**Windows 10 or 11**: `Suit-0.2.0-Setup.exe`
 
 1. Run it. If Windows says *Windows protected your PC*, choose **More info** and then
    **Run anyway**: the installer is not signed.
-2. On its last page, leave **Set up Manim now** ticked. A window installs Manim, and
-   offers to install Python and LaTeX if they are missing.
-3. Start **Suit** from the Start menu.
+2. Start **Suit** from the last page, the Start menu or the desktop.
 
-**Fedora**: `suit-0.1.0-1.fc44.x86_64.rpm`
+**Fedora**: `suit-0.2.0-1.fc44.x86_64.rpm`
 
 ```bash
-sudo dnf install ./suit-0.1.0-1.fc44.x86_64.rpm
-suit-setup
+sudo dnf install ./suit-0.2.0-1.fc44.x86_64.rpm
 ```
 
-Then start **Suit** from the applications overview.
+`dnf` adds the LaTeX packages from Fedora's own. Then start **Suit** from the
+applications overview.
 
 [Installing](docs/02-installing.md) says what each step does and where things go.
 

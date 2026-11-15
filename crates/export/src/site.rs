@@ -11,7 +11,7 @@ use std::{
     hash::{Hash, Hasher},
     io::{BufRead, BufReader},
     path::{Path, PathBuf},
-    process::{Child, Command, Stdio},
+    process::{Child, Stdio},
     sync::{
         Arc, Mutex,
         atomic::{AtomicBool, Ordering},
@@ -602,7 +602,7 @@ fn render_with(plan: &RenderPlan, encoder: &str) -> Result<Ended, String> {
     let log = plan.work.join("render.log");
     let errors =
         fs::File::create(&log).map_err(|e| format!("cannot write {}: {e}", log.display()))?;
-    let mut python = Command::new(plan.sidecar.python());
+    let mut python = plan.sidecar.command();
     python
         .args(["-u", "-X", "utf8"])
         .arg(plan.script)
@@ -614,12 +614,6 @@ fn render_with(plan: &RenderPlan, encoder: &str) -> Result<Ended, String> {
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(errors);
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        const NO_WINDOW: u32 = 0x0800_0000;
-        python.creation_flags(NO_WINDOW);
-    }
     let mut child = python.spawn().map_err(|e| {
         let failure = Failure::Broken(format!(
             "There is no Python here to run Manim with ({}): {e}",
