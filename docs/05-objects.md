@@ -43,10 +43,38 @@ can be typed at once.
 | **Curve** | A curve traced by a point that depends on `t` |
 | **Number that can change** | A number that is not seen, for other things to follow ([chapter 6](06-steps-and-animations.md#keep-doing)) |
 | **Named value** | A number with a name, for formulas to use ([chapter 8](08-formulas.md)) |
+| **Vector** | An arrow from the middle of the slide to a point, as vectors are drawn in linear algebra |
+| **Angle between lines…**, **Right angle between lines…** | The arc that marks the angle where two lines meet, and the square corner that marks a right angle |
+| **Area under a graph…** | The region between a graph of a function and the level where its rule is 0, over a stretch of x. It has the graph's colour, half see-through. |
+| **Labels for axes…** | *x* and *y* at the ends of a pair of axes, typeset by LaTeX, as any letters you like |
+| **Matrix** | A matrix in square brackets, its entries typeset by LaTeX |
+| **Table** | A table of plain text, with lines between the entries |
+| **Bar chart** | Bars over a pair of axes, one for every value, each with a name under it |
+| **Bulleted list** | A list typeset by LaTeX, with a dot before every item |
+| **Title** | A title at the top of the slide, with a line under it |
 
-*Brace under…*, *Frame around…* and *Tangent to a graph* are made around another object:
-the one that is picked if it suits, otherwise the newest one that does. If there is none,
-Suit says so.
+*Brace under…*, *Frame around…*, *Tangent to a graph*, *Area under a graph…* and *Labels
+for axes…* are made around another object: the one that is picked if it suits, otherwise
+the newest one that does. An angle is made between two lines (an arrow is a line too): the
+one that is picked and the newest other, or the two newest. If there is none, Suit says so.
+
+### Matrices and tables
+
+A matrix and a table are given their **rows**, one line of text each. The entries of a row
+are separated by `&`, as in LaTeX, or by `|` or `,`; without any of those, by spaces. So
+the rows `1 & 2` and `3 & 4` make the matrix with 1 and 2 on top. A row that is shorter
+than the others is filled up with empty entries. **Add setting → rows** adds a row.
+
+In a matrix every entry is typeset by LaTeX: `\frac{1}{2}`, `\lambda`, `a_{11}`. In a table
+they are plain text. Colours given to either go to every entry.
+
+### Angles
+
+The arc of an angle is drawn where the two lines meet, between the first line and the
+second, counter-clockwise; **other angle** takes the one on the other side. Two lines
+that stop short of each other are taken as going on, and the mark is where they would
+meet. Two lines that are parallel never meet, and nothing is drawn: a new line and a new
+arrow lie on top of each other, so turn or drag one of them first.
 
 ## Settings
 
@@ -143,10 +171,15 @@ colour settings above, except Axes and NumberPlane.
 
 | Object | Settings of its own |
 |---|---|
+| Angle | line 1, line 2, radius, other angle, dot |
 | Arc | radius, start angle, angle, arc center |
+| Area | graph, x range |
 | Arrow, DoubleArrow | start, end, buff |
 | Axes | x range, y range, x length, y length, tips |
+| AxisLabels (labels for axes) | axes, x label, y label |
+| BarChart | values, bar names, y range, x length, y length, bar width, bar fill opacity |
 | Brace | object, direction, buff |
+| BulletedList | items, buff, font size |
 | Circle | radius |
 | DashedLine | start, end, buff, dash length, dashed ratio |
 | DecimalNumber | number, decimals, include sign, font size |
@@ -158,6 +191,7 @@ colour settings above, except Axes and NumberPlane.
 | Line | start, end, buff, path arc |
 | MarkupText | text, font size, font |
 | MathTex, Tex | formula, font size |
+| Matrix | rows, v buff, h buff |
 | NumberLine | x range, length, include numbers, include ticks, include tip |
 | NumberPlane (grid) | x range, y range, x length, y length |
 | ParametricFunction (curve) | function, t range |
@@ -165,15 +199,22 @@ colour settings above, except Axes and NumberPlane.
 | Polygon | vertices |
 | Rectangle | width, height |
 | RegularPolygon | n |
+| RightAngle | line 1, line 2, length |
 | RoundedRectangle | corner radius, width, height |
 | Square | side length |
 | Star | n, outer radius, inner radius |
 | SurroundingRectangle (frame) | objects, buff, corner radius |
+| Table | rows, include outer lines, v buff, h buff |
 | Tangent | graph, at x, length, mark the point |
 | Text | text, font size, font, weight, slant, line spacing |
+| Title | text, include underline, match underline width to text, font size |
 | Triangle | |
 | ValueTracker | value |
+| Vector | direction, buff |
 
-The names are Manim's, so Manim's own documentation says what each setting does.
+The names are Manim's, so Manim's own documentation says what each setting does. Four
+are Suit's own, written into the export of any deck that uses them, so that it needs
+nothing but Manim: `Plot`, `Tangent`, `Area` and `AxisLabels`. `Matrix` and `Table` are
+Manim's, and the export adds the way of giving them their rows as text.
 
 Next: [6. Steps and animations](06-steps-and-animations.md)

@@ -47,7 +47,9 @@ exec(
     "import numpy as np\nfrom manim import *\n"
     + (_here.parent / "crates/codegen/src/plot.py").read_text()
     + "\n\n"
-    + (_here.parent / "crates/codegen/src/tangent.py").read_text(),
+    + (_here.parent / "crates/codegen/src/tangent.py").read_text()
+    + "\n\n"
+    + (_here.parent / "crates/codegen/src/maths.py").read_text(),
     OWN,
 )
 
@@ -113,14 +115,22 @@ def sample(ty):
     return {"str": "ab", "real": 1.0, "int": 1, "bool": True}[ty["base"]]
 
 
+CROSSING = {"line1": (manim.LEFT, manim.RIGHT), "line2": (manim.DOWN, manim.UP)}
+
+
 def made(name, **settings):
     """A new `name`, given what it cannot do without and `settings`."""
     given = []
     for param in sig["ctors"][name]["params"]:
         if param["name"] == "filename_or_array":
             given.append(str(PICTURE))
+        elif param["name"] in CROSSING:
+            # Two lines that an angle is marked between have to meet.
+            given.append(manim.Line(*CROSSING[param["name"]]))
         elif param["pass"] == "variadic" and param["ty"] == {"base": "vec"}:
             given += [manim.UP, manim.LEFT, manim.RIGHT]
+        elif param["pass"] == "list" and param["required"]:
+            settings = {param["name"]: [sample(param["ty"]), sample(param["ty"])], **settings}
         elif param["pass"] == "variadic" or param["required"]:
             given.append(sample(param["ty"]))
     return find(name)(*given, **settings)
@@ -203,8 +213,8 @@ def other(param):
 OUTLINE_WIDTH = 2.0
 
 # Where Manim takes a stroke colour given to a new object as the colour of its letters as
-# well, unless a fill colour is given. It draws no outline there either.
-LETTERS_TAKE_THE_STROKE = {"MathTex", "Tex"}
+# well, unless a fill colour is given. It draws no outline there either: what LaTeX sets.
+LETTERS_TAKE_THE_STROKE = {name for name in sig["ctors"] if below(name, "MathTex")}
 
 for name, ctor in sig["ctors"].items():
     plain = look(made(name))

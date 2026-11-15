@@ -1,6 +1,6 @@
 # Manim Core — abstract syntax, AST, type system and semantics
 
-Draft 0.12 · 2026-10-21 · pinned to **manim 0.21.0** and **manim-slides 5.7.0**
+Draft 0.13 · 2026-11-15 · pinned to **manim 0.21.0** and **manim-slides 5.7.0**
 
 Manim has no syntax of its own: a scene is a Python method that calls a library. What this
 document formalises is the small language *embedded* in those calls — make objects, change
@@ -1203,7 +1203,7 @@ third `PREVIOUS`, a swipe either of the two.
 ## Appendix A — starting catalogue
 
 Enough to make real slides. It lives in `crates/sig/src/builtin.rs`, and `suit-cli signature`
-prints all of it: 37 kinds, 32 of them with a constructor, 22 methods and 17 queries (a name
+prints all of it: 47 kinds, 42 of them with a constructor, 22 methods and 17 queries (a name
 counted once), 31 animations, 45 rate functions, 28 functions and 103 constants.
 `tools/check_catalog.py` checks every kind and its parent, every parameter name, every
 method and query, the defaults of the animations, and every rate function, constant,
@@ -1223,6 +1223,8 @@ Mobject                               no constructor
     VGroup                            no constructor: made by vgroup(p̄) (§3)
       Axes
         NumberPlane
+        BarChart
+      Table                           rows given as text (below)
     Arc
       Circle
         Dot
@@ -1239,6 +1241,7 @@ Mobject                               no constructor
     Line
       Arrow
         DoubleArrow
+        Vector
       DashedLine
       NumberLine
       Tangent                         Suit's own (§2)
@@ -1247,22 +1250,56 @@ Mobject                               no constructor
     MarkupText
     MathTex
       Tex
+        BulletedList
+        Title
+    Matrix                            rows given as text (below)
     DecimalNumber
       Integer
     ParametricFunction
       FunctionGraph
     Plot                              Suit's own (§2)
+    Area                              Suit's own (below)
+    AxisLabels                        Suit's own (below)
+    Angle
+      RightAngle
 ```
 
-The other 32 kinds each have a constructor of their own name. Every one of them takes
+The other 42 kinds each have a constructor of their own name. Every one of them takes
 `color`, which is `Mobject`'s, and those below `VMobject` take its `fill_color`,
-`fill_opacity`, `stroke_color`, `stroke_opacity` and `stroke_width` as well (§2). The two
+`fill_opacity`, `stroke_color`, `stroke_opacity` and `stroke_width` as well (§2). The four
 below `VGroup` take all six and show none of them: they are `unseen` there (§2).
 `ImageMobject` and `ValueTracker` take `color` and show nothing of it either (§2).
 `elem(Mobject) = Mobject` and `elem(VMobject) = VMobject`, inherited the same way. With
 `Plot` and `Tangent` come the method `touch`, the query `slope` and the animation `Glide`
 (`mut`, on a `Tangent`); the catalogue check holds these to their own definitions instead of
 to Manim.
+
+Four more are written for the export, in `crates/codegen/src/maths.py`, and carried by every
+file that uses them; the catalogue check holds them to that file:
+
+```
+Area       : (graph: Plot, x_range: Vec)                         → Area        Area ≤ VMobject
+AxisLabels : (axes: Axes, x_label: Str = "x", y_label: Str = "y") → AxisLabels  AxisLabels ≤ VMobject
+Matrix     : (rows: Str⁺ (list), v_buff: Real, h_buff: Real)      → Matrix      Matrix ≤ VMobject
+Table      : (rows: Str⁺ (list), include_outer_lines: Bool, …)    → Table       Table ≤ VGroup
+```
+
+`Area(g, ⟨a, b, s⟩)` is the closed polygon through `g`'s points at `x = a, a + s, …, b`
+and the points `(b, 0)` and `(a, 0)`, all of them placed by `g` as it stands (where it was
+drawn, then moved and stretched with it), a value the rule lacks taken as 0. It is `g`'s
+colour, with a fill opacity of ½ and no outline unless it is given others.
+`AxisLabels(A, x, y)` is Manim's `A.get_axis_labels(MathTex(x), MathTex(y))`. `Matrix` and
+`Table` are Manim's classes under Manim's names, which also take `rows`: a list of strings,
+each a row, its entries split at `&`, else `|`, else `,`, else white space, and the shorter
+rows filled up with empty entries. A matrix gives what is said of its look to every part,
+as a single shape would show it; Manim's own leaves it on the matrix, where nothing shows
+it. A `Matrix` or `Table` given its table the way Manim's is behaves as Manim's, so code in
+a `raw` command that uses them is unaffected.
+
+Two of the new kinds stand on others in a way the checker cannot see: an `Angle` is drawn
+where its two lines meet once both are extended, and empty if they are parallel; a
+`RightAngle` marks the corner as square whether it is or not. Both are Manim's behaviour
+**[src]**.
 
 **Methods.** On `Mobject`: `shift`, `move_to`, `next_to`, `to_edge`, `to_corner`,
 `align_to`, `set_x`, `set_y`, `scale`, `scale_to_fit_width`, `scale_to_fit_height`, `rotate`,

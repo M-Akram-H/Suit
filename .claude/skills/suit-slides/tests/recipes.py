@@ -125,11 +125,9 @@ s.play(Write(va))
 # 11, 12
 s = deck.slide("Table and matrix")
 s.play(FadeOut(a), FadeOut(b), FadeOut(total), FadeOut(va), FadeOut(plane))
-table = s.new("table", "MathTex",
-              r"\begin{array}{l|r} \textbf{Name} & \textbf{Score} \\ \hline "
-              r"\text{Ada} & 92 \\ \text{Ben} & 85 \end{array}", font_size=44)
-table.then("move_to", 3 * LEFT)
-matrix = s.new("matrix", "MathTex", r"A = \begin{bmatrix} 2 & 1 \\ 1 & 2 \end{bmatrix}", font_size=56)
+table = s.new("table", "Table", rows=["Name | Score", "Ada | 92", "Ben | 85"])
+table.then("scale", 0.7).then("move_to", 3 * LEFT)
+matrix = s.new("matrix", "Matrix", rows=["2 & 1", "1 & 2"])
 matrix.then("move_to", 3 * RIGHT)
 s.play(Write(table), Write(matrix))
 

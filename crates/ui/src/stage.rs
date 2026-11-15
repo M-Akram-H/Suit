@@ -44,7 +44,7 @@ const PALETTE: [(&str, &str); 12] = [
 ];
 
 /// The rest of the catalogue, in a menu.
-const MORE: [(&str, &str); 18] = [
+const MORE: [(&str, &str); 28] = [
     ("Ellipse", "Ellipse"),
     ("Rounded rectangle", "RoundedRectangle"),
     ("Regular polygon", "RegularPolygon"),
@@ -63,12 +63,25 @@ const MORE: [(&str, &str); 18] = [
     ("Tangent to a graph", "Tangent"),
     ("Curve", "ParametricFunction"),
     ("Number that can change", "ValueTracker"),
+    ("Vector", "Vector"),
+    ("Angle between lines…", "Angle"),
+    ("Right angle between lines…", "RightAngle"),
+    ("Area under a graph…", "Area"),
+    ("Labels for axes…", "AxisLabels"),
+    ("Matrix", "Matrix"),
+    ("Table", "Table"),
+    ("Bar chart", "BarChart"),
+    ("Bulleted list", "BulletedList"),
+    ("Title", "Title"),
 ];
 
 /// Whether what `ctor` makes is made to be typed: a text, whose words are its point, or
 /// a graph, whose rule is.
 fn written(ctor: &str) -> bool {
-    matches!(ctor, "Text" | "MarkupText" | "MathTex" | "Tex" | "Plot")
+    matches!(
+        ctor,
+        "Text" | "MarkupText" | "MathTex" | "Tex" | "Plot" | "BulletedList" | "Title" | "Matrix"
+    )
 }
 
 #[derive(Default)]
@@ -146,6 +159,16 @@ impl SuitApp {
                                     self.notice = Some(match ctor {
                                         "Tangent" => "A tangent needs a graph to touch: add a \
                                                       graph of a function first."
+                                            .to_owned(),
+                                        "Area" => "An area is under a graph: add a graph of a \
+                                                   function first."
+                                            .to_owned(),
+                                        "Angle" | "RightAngle" => "An angle is between two \
+                                                                   lines that meet: add them \
+                                                                   first."
+                                            .to_owned(),
+                                        "AxisLabels" => "Labels for axes need axes: add them \
+                                                         first."
                                             .to_owned(),
                                         _ => format!("A {what} needs an object: add one first."),
                                     });

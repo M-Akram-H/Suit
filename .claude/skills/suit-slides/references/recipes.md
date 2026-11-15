@@ -170,27 +170,31 @@ s.play(GrowArrow(total))
 ```
 
 `buff=0` makes the arrow run exactly between its points; without it Manim leaves a gap.
+A vector from the middle of the slide is also `s.new("v", "Vector", (2, 1))` (Suit 0.2).
 On a `NumberPlane` the points are its grid points. A label: `s.new("va", "MathTex",
 r"\vec v", color=YELLOW).then("next_to", a, UP)`.
 
 ## 11. A table
 
 ```python
-table = s.new("table", "MathTex",
-              r"\begin{array}{l|r} \textbf{Name} & \textbf{Score} \\ \hline "
-              r"\text{Ada} & 92 \\ \text{Ben} & 85 \end{array}", font_size=44)
+table = s.new("table", "Table", rows=["Name | Score", "Ada | 92", "Ben | 85"])
+table.then("scale", 0.7)
 s.play(Write(table))
 ```
 
-A table is one formula: its cells cannot be animated separately. For rows that appear
-one by one, make one `MathTex` per row and `arrange` them in a group.
+Each row is one line of text, its entries separated by `|`, `,` or `&` (or else by
+spaces); a short row is filled up. The entries are plain text, with lines between them.
+For entries typeset by LaTeX, write the table as one `MathTex` with an `array`.
 
 ## 12. A matrix
 
 ```python
-matrix = s.new("matrix", "MathTex", r"A = \begin{bmatrix} 2 & 1 \\ 1 & 2 \end{bmatrix}", font_size=56)
-s.play(Write(matrix))
+matrix = s.new("matrix", "Matrix", rows=["2 & 1", "1 & 2"])
+name = s.new("name", "MathTex", "A =").then("next_to", matrix, LEFT)
+s.play(Write(name), Write(matrix))
 ```
+
+Each entry is typeset by LaTeX (`\frac{1}{2}`, `\lambda`). Needs Suit 0.2 or newer.
 
 ## 13. A picture from a file
 

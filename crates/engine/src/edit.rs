@@ -358,6 +358,24 @@ impl Session {
             .or(objects.iter().rev().find(fits))
             .map(|object| object.var);
         let mut args = starting_arguments(ctor, about.map(Place::var).as_ref())?;
+        if matches!(ctor, "Angle" | "RightAngle") {
+            // An angle is between two lines: the one it is about, and the newest other.
+            let other = objects
+                .iter()
+                .rev()
+                .filter(fits)
+                .map(|object| object.var)
+                .find(|var| Some(*var) != about)?;
+            let (first, second) = match self.creation(other) < about.and_then(|a| self.creation(a))
+            {
+                true => (other, about?),
+                false => (about?, other),
+            };
+            args = vec![
+                ("line1", (&Place::var(first)).into()),
+                ("line2", (&Place::var(second)).into()),
+            ];
+        }
         if let (true, Some(graph)) = (ctor == "Tangent", about) {
             // In the middle of the longest stretch the graph is drawn on, if that is
             // known; a tangent put where there is no graph touches nothing.
@@ -657,6 +675,10 @@ fn everyday_name(ctor: &str) -> String {
         "ParametricFunction" => "curve",
         "ValueTracker" => "tracker",
         "SurroundingRectangle" => "frame",
+        "RightAngle" => "right angle",
+        "BulletedList" => "list",
+        "BarChart" => "bar chart",
+        "AxisLabels" => "axis labels",
         _ => return ctor.to_lowercase(),
     };
     name.to_owned()
@@ -666,7 +688,17 @@ fn everyday_name(ctor: &str) -> String {
 fn writes(kind: &str) -> bool {
     matches!(
         kind,
-        "Text" | "MarkupText" | "MathTex" | "Tex" | "DecimalNumber" | "Integer"
+        "Text"
+            | "MarkupText"
+            | "MathTex"
+            | "Tex"
+            | "DecimalNumber"
+            | "Integer"
+            | "BulletedList"
+            | "Title"
+            | "AxisLabels"
+            | "Matrix"
+            | "Table"
     )
 }
 
@@ -710,6 +742,35 @@ fn starting_arguments(ctor: &str, about: Option<&Place>) -> Option<Vec<(&'static
             ("function", Arg::fun(UNBOUND, call("sin"))),
             ("x_range", Expr::vec3(-7.0, 7.0, 0.05).into()),
         ],
+        "Vector" => vec![("direction", point(2.0, 1.0))],
+        // The lines are chosen by the caller, who knows which there are.
+        "Angle" | "RightAngle" => vec![("line1", about?.into())],
+        "BulletedList" => vec![
+            ("items", "First point".into()),
+            ("items", "Second point".into()),
+            ("items", "Third point".into()),
+        ],
+        "Title" => vec![("text_parts", "Title".into())],
+        "BarChart" => {
+            let mut given: Vec<(&'static str, Arg)> = [3.0, 5.0, 2.0, 4.0]
+                .into_iter()
+                .map(|value| ("values", value.into()))
+                .collect();
+            given.extend(["A", "B", "C", "D"].map(|name| ("bar_names", name.into())));
+            given
+        }
+        "Matrix" => vec![("rows", "1 & 2".into()), ("rows", "3 & 4".into())],
+        "Table" => vec![
+            ("rows", "x, x²".into()),
+            ("rows", "1, 1".into()),
+            ("rows", "2, 4".into()),
+            ("rows", "3, 9".into()),
+        ],
+        "Area" => vec![
+            ("graph", about?.into()),
+            ("x_range", Expr::vec3(0.0, 3.0, 0.02).into()),
+        ],
+        "AxisLabels" => vec![("axes", about?.into())],
         "ParametricFunction" => {
             let twice = |fun: &str| Expr::call("*", vec![Expr::Real(2.0), call(fun)]);
             let circle = Expr::Vec3(Box::new([twice("cos"), twice("sin"), Expr::Real(0.0)]));

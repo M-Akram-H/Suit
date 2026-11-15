@@ -1,11 +1,25 @@
 {
   "kinds": {
+    "Angle": {
+      "parent": "VMobject",
+      "elem": null,
+      "params": [],
+      "inside": null,
+      "outline": null
+    },
     "Arc": {
       "parent": "VMobject",
       "elem": null,
       "params": [],
       "inside": null,
       "outline": null
+    },
+    "Area": {
+      "parent": "VMobject",
+      "elem": null,
+      "params": [],
+      "inside": "filled",
+      "outline": "bare"
     },
     "Arrow": {
       "parent": "Line",
@@ -21,12 +35,33 @@
       "inside": "open",
       "outline": null
     },
+    "AxisLabels": {
+      "parent": "VMobject",
+      "elem": null,
+      "params": [],
+      "inside": "filled",
+      "outline": "bare"
+    },
+    "BarChart": {
+      "parent": "Axes",
+      "elem": null,
+      "params": [],
+      "inside": null,
+      "outline": null
+    },
     "Brace": {
       "parent": "VMobject",
       "elem": null,
       "params": [],
       "inside": "filled",
       "outline": "bare"
+    },
+    "BulletedList": {
+      "parent": "Tex",
+      "elem": null,
+      "params": [],
+      "inside": null,
+      "outline": null
     },
     "Circle": {
       "parent": "Arc",
@@ -119,6 +154,13 @@
       "inside": "filled",
       "outline": "bare"
     },
+    "Matrix": {
+      "parent": "VMobject",
+      "elem": null,
+      "params": [],
+      "inside": "filled",
+      "outline": "bare"
+    },
     "Mobject": {
       "parent": null,
       "elem": "Mobject",
@@ -191,6 +233,13 @@
       "inside": null,
       "outline": null
     },
+    "RightAngle": {
+      "parent": "Angle",
+      "elem": null,
+      "params": [],
+      "inside": null,
+      "outline": null
+    },
     "RoundedRectangle": {
       "parent": "Rectangle",
       "elem": null,
@@ -219,6 +268,13 @@
       "inside": null,
       "outline": null
     },
+    "Table": {
+      "parent": "VGroup",
+      "elem": null,
+      "params": [],
+      "inside": "open",
+      "outline": null
+    },
     "Tangent": {
       "parent": "Line",
       "elem": null,
@@ -239,6 +295,13 @@
       "params": [],
       "inside": "filled",
       "outline": "bare"
+    },
+    "Title": {
+      "parent": "Tex",
+      "elem": null,
+      "params": [],
+      "inside": null,
+      "outline": "drawn"
     },
     "Triangle": {
       "parent": "RegularPolygon",
@@ -308,9 +371,61 @@
       "params": [],
       "inside": null,
       "outline": null
+    },
+    "Vector": {
+      "parent": "Arrow",
+      "elem": null,
+      "params": [],
+      "inside": null,
+      "outline": null
     }
   },
   "ctors": {
+    "Angle": {
+      "kind": "Angle",
+      "params": [
+        {
+          "name": "line1",
+          "ty": {
+            "mob": "Line"
+          },
+          "required": true,
+          "pass": "positional"
+        },
+        {
+          "name": "line2",
+          "ty": {
+            "mob": "Line"
+          },
+          "required": true,
+          "pass": "positional"
+        },
+        {
+          "name": "radius",
+          "ty": {
+            "base": "real"
+          },
+          "required": false,
+          "pass": "keyword"
+        },
+        {
+          "name": "other_angle",
+          "ty": {
+            "base": "bool"
+          },
+          "required": false,
+          "pass": "keyword"
+        },
+        {
+          "name": "dot",
+          "ty": {
+            "base": "bool"
+          },
+          "required": false,
+          "pass": "keyword"
+        }
+      ]
+    },
     "Arc": {
       "kind": "Arc",
       "params": [
@@ -340,6 +455,27 @@
         },
         {
           "name": "arc_center",
+          "ty": {
+            "base": "vec"
+          },
+          "required": false,
+          "pass": "keyword"
+        }
+      ]
+    },
+    "Area": {
+      "kind": "Area",
+      "params": [
+        {
+          "name": "graph",
+          "ty": {
+            "mob": "Plot"
+          },
+          "required": true,
+          "pass": "positional"
+        },
+        {
+          "name": "x_range",
           "ty": {
             "base": "vec"
           },
@@ -436,6 +572,96 @@
         }
       ]
     },
+    "AxisLabels": {
+      "kind": "AxisLabels",
+      "params": [
+        {
+          "name": "axes",
+          "ty": {
+            "mob": "Axes"
+          },
+          "required": true,
+          "pass": "positional"
+        },
+        {
+          "name": "x_label",
+          "ty": {
+            "base": "str"
+          },
+          "required": false,
+          "pass": "keyword"
+        },
+        {
+          "name": "y_label",
+          "ty": {
+            "base": "str"
+          },
+          "required": false,
+          "pass": "keyword"
+        }
+      ]
+    },
+    "BarChart": {
+      "kind": "BarChart",
+      "params": [
+        {
+          "name": "values",
+          "ty": {
+            "base": "real"
+          },
+          "required": true,
+          "pass": "list"
+        },
+        {
+          "name": "bar_names",
+          "ty": {
+            "base": "str"
+          },
+          "required": false,
+          "pass": "list"
+        },
+        {
+          "name": "y_range",
+          "ty": {
+            "base": "vec"
+          },
+          "required": false,
+          "pass": "keyword"
+        },
+        {
+          "name": "x_length",
+          "ty": {
+            "base": "real"
+          },
+          "required": false,
+          "pass": "keyword"
+        },
+        {
+          "name": "y_length",
+          "ty": {
+            "base": "real"
+          },
+          "required": false,
+          "pass": "keyword"
+        },
+        {
+          "name": "bar_width",
+          "ty": {
+            "base": "real"
+          },
+          "required": false,
+          "pass": "keyword"
+        },
+        {
+          "name": "bar_fill_opacity",
+          "ty": {
+            "base": "real"
+          },
+          "required": false,
+          "pass": "keyword"
+        }
+      ]
+    },
     "Brace": {
       "kind": "Brace",
       "params": [
@@ -457,6 +683,35 @@
         },
         {
           "name": "buff",
+          "ty": {
+            "base": "real"
+          },
+          "required": false,
+          "pass": "keyword"
+        }
+      ]
+    },
+    "BulletedList": {
+      "kind": "BulletedList",
+      "params": [
+        {
+          "name": "items",
+          "ty": {
+            "base": "str"
+          },
+          "required": false,
+          "pass": "variadic"
+        },
+        {
+          "name": "buff",
+          "ty": {
+            "base": "real"
+          },
+          "required": false,
+          "pass": "keyword"
+        },
+        {
+          "name": "font_size",
           "ty": {
             "base": "real"
           },
@@ -818,6 +1073,35 @@
         }
       ]
     },
+    "Matrix": {
+      "kind": "Matrix",
+      "params": [
+        {
+          "name": "rows",
+          "ty": {
+            "base": "str"
+          },
+          "required": true,
+          "pass": "list"
+        },
+        {
+          "name": "v_buff",
+          "ty": {
+            "base": "real"
+          },
+          "required": false,
+          "pass": "keyword"
+        },
+        {
+          "name": "h_buff",
+          "ty": {
+            "base": "real"
+          },
+          "required": false,
+          "pass": "keyword"
+        }
+      ]
+    },
     "NumberLine": {
       "kind": "NumberLine",
       "params": [
@@ -1011,6 +1295,35 @@
         }
       ]
     },
+    "RightAngle": {
+      "kind": "RightAngle",
+      "params": [
+        {
+          "name": "line1",
+          "ty": {
+            "mob": "Line"
+          },
+          "required": true,
+          "pass": "positional"
+        },
+        {
+          "name": "line2",
+          "ty": {
+            "mob": "Line"
+          },
+          "required": true,
+          "pass": "positional"
+        },
+        {
+          "name": "length",
+          "ty": {
+            "base": "real"
+          },
+          "required": false,
+          "pass": "keyword"
+        }
+      ]
+    },
     "RoundedRectangle": {
       "kind": "RoundedRectangle",
       "params": [
@@ -1103,6 +1416,43 @@
         },
         {
           "name": "corner_radius",
+          "ty": {
+            "base": "real"
+          },
+          "required": false,
+          "pass": "keyword"
+        }
+      ]
+    },
+    "Table": {
+      "kind": "Table",
+      "params": [
+        {
+          "name": "rows",
+          "ty": {
+            "base": "str"
+          },
+          "required": true,
+          "pass": "list"
+        },
+        {
+          "name": "include_outer_lines",
+          "ty": {
+            "base": "bool"
+          },
+          "required": false,
+          "pass": "keyword"
+        },
+        {
+          "name": "v_buff",
+          "ty": {
+            "base": "real"
+          },
+          "required": false,
+          "pass": "keyword"
+        },
+        {
+          "name": "h_buff",
           "ty": {
             "base": "real"
           },
@@ -1222,6 +1572,43 @@
         }
       ]
     },
+    "Title": {
+      "kind": "Title",
+      "params": [
+        {
+          "name": "text_parts",
+          "ty": {
+            "base": "str"
+          },
+          "required": false,
+          "pass": "variadic"
+        },
+        {
+          "name": "include_underline",
+          "ty": {
+            "base": "bool"
+          },
+          "required": false,
+          "pass": "keyword"
+        },
+        {
+          "name": "match_underline_width_to_text",
+          "ty": {
+            "base": "bool"
+          },
+          "required": false,
+          "pass": "keyword"
+        },
+        {
+          "name": "font_size",
+          "ty": {
+            "base": "real"
+          },
+          "required": false,
+          "pass": "keyword"
+        }
+      ]
+    },
     "Triangle": {
       "kind": "Triangle",
       "params": []
@@ -1231,6 +1618,27 @@
       "params": [
         {
           "name": "value",
+          "ty": {
+            "base": "real"
+          },
+          "required": false,
+          "pass": "keyword"
+        }
+      ]
+    },
+    "Vector": {
+      "kind": "Vector",
+      "params": [
+        {
+          "name": "direction",
+          "ty": {
+            "base": "vec"
+          },
+          "required": false,
+          "pass": "positional"
+        },
+        {
+          "name": "buff",
           "ty": {
             "base": "real"
           },

@@ -195,7 +195,7 @@ Suit is at version 0.1. It works, and these are its edges:
   Fedora package. The **Windows** installer is built on Linux and has been tried under
   Wine, where it installs and Suit starts; it has not been run on a real Windows PC yet.
   Docker on macOS, Windows and ARM is untried as well. Reports are welcome.
-- It knows a catalogue of 32 kinds of object and 31 animations, not all of Manim. A
+- It knows a catalogue of 42 kinds of object and 31 animations, not all of Manim. A
   *Python code* step covers the rest.
 - Every edit takes a moment to show, because Manim is asked each time: up to about a
   second for the slide you are on, and longer until the slides after it are up to date.

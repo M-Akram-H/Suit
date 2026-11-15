@@ -74,6 +74,13 @@ const PLOT: &str = include_str!("plot.py");
 /// And `Tangent`, with `Glide`. A tangent is to a `Plot`, so that is there whenever this is.
 const TANGENT: &str = include_str!("tangent.py");
 
+/// And the rest: `Area`, `AxisLabels`, and `Matrix` and `Table` given their rows as text.
+const MATHS: &str = include_str!("maths.py");
+
+/// What `MATHS` defines. The two that are Manim's names are defined only where they are
+/// used, so that an export that does not use them has Manim's own.
+const MATHS_CLASSES: [&str; 4] = ["Area", "AxisLabels", "Matrix", "Table"];
+
 /// What a generated script is for.
 #[derive(Clone, Copy, PartialEq)]
 enum Mode {
@@ -146,6 +153,8 @@ fn probe_script(deck: &Deck, sig: &Signature, checked: &Checked, last: usize, ru
     out.push_str(PLOT);
     out.push_str("\n\n");
     out.push_str(TANGENT);
+    out.push_str("\n\n");
+    out.push_str(MATHS);
     out.push_str(RELAYER);
     // Each slide is a text of its own, so that it can be run by itself, starting from
     // what the slides before it left behind.
@@ -221,6 +230,11 @@ impl Exporter<'_> {
         if self.makes("Tangent") {
             out.push('\n');
             out.push_str(TANGENT);
+            out.push('\n');
+        }
+        if MATHS_CLASSES.iter().any(|class| self.makes(class)) {
+            out.push('\n');
+            out.push_str(MATHS);
             out.push('\n');
         }
         let _ = writeln!(out, "\nclass {}(Slide):", options.class_name);

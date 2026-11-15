@@ -61,6 +61,11 @@ fn list(name: &str, ty: Type) -> Param {
     param(name, ty, false, Pass::List)
 }
 
+/// One or more values of this type, passed together by name.
+fn listed(name: &str, ty: Type) -> Param {
+    param(name, ty, true, Pass::List)
+}
+
 fn rest(name: &str, ty: Type) -> Param {
     param(name, ty, false, Pass::Variadic)
 }
@@ -418,6 +423,98 @@ fn kinds_and_ctors(b: &mut Builder) {
         vec![req("filename_or_array", STR)],
     );
 
+    // An arrow from the middle of the slide: a vector as it is drawn in linear algebra.
+    b.ctor(
+        "Vector",
+        "Arrow",
+        vec![pos("direction", VEC), kw("buff", REAL)],
+    );
+    // The mark of the angle between two lines that meet, and of a right angle.
+    b.ctor(
+        "Angle",
+        VMOBJECT,
+        vec![
+            req("line1", mob("Line")),
+            req("line2", mob("Line")),
+            kw("radius", REAL),
+            kw("other_angle", BOOL),
+            kw("dot", BOOL),
+        ],
+    );
+    b.ctor(
+        "RightAngle",
+        "Angle",
+        vec![
+            req("line1", mob("Line")),
+            req("line2", mob("Line")),
+            kw("length", REAL),
+        ],
+    );
+    // Text set by LaTeX: a list with a dot before every item, and a title at the top of
+    // the slide with a line under it.
+    b.ctor(
+        "BulletedList",
+        "Tex",
+        vec![rest("items", STR), kw("buff", REAL), kw("font_size", REAL)],
+    );
+    b.ctor(
+        "Title",
+        "Tex",
+        vec![
+            rest("text_parts", STR),
+            kw("include_underline", BOOL),
+            kw("match_underline_width_to_text", BOOL),
+            kw("font_size", REAL),
+        ],
+    );
+    // Suit's own (`codegen/src/maths.py`): the region under a graph, and the names of a
+    // pair of axes.
+    b.ctor(
+        "Area",
+        VMOBJECT,
+        vec![req("graph", mob("Plot")), kw("x_range", VEC)],
+    );
+    b.ctor(
+        "AxisLabels",
+        VMOBJECT,
+        vec![
+            req("axes", mob("Axes")),
+            kw("x_label", STR),
+            kw("y_label", STR),
+        ],
+    );
+    // Manim's matrix and table, which Suit's export lets be given their rows as lines of
+    // text: "1 & 2". Their entries are typeset by LaTeX, and are plain text.
+    b.ctor(
+        "Matrix",
+        VMOBJECT,
+        vec![listed("rows", STR), kw("v_buff", REAL), kw("h_buff", REAL)],
+    );
+    b.ctor(
+        "Table",
+        VGROUP_KIND,
+        vec![
+            listed("rows", STR),
+            kw("include_outer_lines", BOOL),
+            kw("v_buff", REAL),
+            kw("h_buff", REAL),
+        ],
+    );
+    // Bars over a pair of axes, one for every value.
+    b.ctor(
+        "BarChart",
+        "Axes",
+        vec![
+            listed("values", REAL),
+            list("bar_names", STR),
+            kw("y_range", VEC),
+            kw("x_length", REAL),
+            kw("y_length", REAL),
+            kw("bar_width", REAL),
+            kw("bar_fill_opacity", REAL),
+        ],
+    );
+
     // Manim fills nothing unless told to: a fill colour alone leaves a shape as it was.
     b.inside(VMOBJECT, Inside::Clear);
     for filled in [
@@ -427,10 +524,13 @@ fn kinds_and_ctors(b: &mut Builder) {
         "MarkupText",
         "MathTex",
         "DecimalNumber",
+        "Area",
+        "AxisLabels",
+        "Matrix",
     ] {
         b.inside(filled, Inside::Filled);
     }
-    for open in ["Line", "ParametricFunction", "Plot", "Axes"] {
+    for open in ["Line", "ParametricFunction", "Plot", "Axes", "Table"] {
         b.inside(open, Inside::Open);
     }
 
@@ -443,9 +543,14 @@ fn kinds_and_ctors(b: &mut Builder) {
         "MarkupText",
         "MathTex",
         "DecimalNumber",
+        "Area",
+        "AxisLabels",
+        "Matrix",
     ] {
         b.outline(bare, Outline::Bare);
     }
+    // A title is letters, which have none, and the line under them, which is one.
+    b.outline("Title", Outline::Drawn);
 }
 
 fn methods(b: &mut Builder) {

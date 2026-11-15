@@ -72,7 +72,8 @@ pages of a PDF, and the window driven by simulated clicks and keys.
 SUIT_PYTHON="$PWD/.venv/bin/python" cargo test --workspace -- --ignored
 ```
 
-runs the 28 that use the real Manim, in two to three minutes: the probe, the
+runs the 29 that use the real Manim, in two to three minutes: the probe, every maths
+object drawn, the
 incremental preview against a run from scratch, recordings against predicted frame
 counts, stopping a Manim that hangs, a website made, made again and stopped, its videos
 counted picture by picture as the processor and as a graphics card encode them, and the

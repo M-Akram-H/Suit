@@ -58,7 +58,7 @@ shows, a looping slide that would jump. [Chapter 11](11-problems.md) lists them.
 
 ## What Suit is not
 
-- It is not all of Manim. Suit knows a *catalogue* of 32 kinds of object and 31
+- It is not all of Manim. Suit knows a *catalogue* of 42 kinds of object and 31
   animations, each checked against Manim. For anything else there is a step that holds
   Python code ([chapter 6](06-steps-and-animations.md#python-code)).
 - It is not a video editor. There is no timeline to cut; a slide is as long as its steps.

@@ -335,9 +335,13 @@ fn every_object_in_the_catalogue_can_be_added() {
     assert!(kinds.len() >= 29);
     for ctor in &kinds {
         let mut session = Session::blank();
-        // Something to put a brace under, and a graph for a tangent to touch.
+        // Something to put a brace under, a graph for a tangent to touch, axes to label,
+        // and two lines to mark the angle between.
         session.add_object("Circle").unwrap();
+        session.add_object("Axes").unwrap();
         session.add_object("Plot").unwrap();
+        session.add_object("Line").unwrap();
+        session.add_object("Arrow").unwrap();
         let added = session.add_object(ctor);
         assert!(added.is_some(), "{ctor} was not added");
         assert_eq!(session.checked.diagnostics, [], "{ctor}");
@@ -604,4 +608,63 @@ fn the_decks_settings_are_changed_and_taken_back() {
         (session.deck.config.width, session.deck.config.fps),
         (1920, 60)
     );
+}
+
+#[test]
+fn the_maths_objects_are_made_ready_to_use() {
+    let mut session = Session::blank();
+    for ctor in [
+        "Vector",
+        "BulletedList",
+        "Title",
+        "BarChart",
+        "Matrix",
+        "Table",
+    ] {
+        session
+            .add_object(ctor)
+            .unwrap_or_else(|| panic!("{ctor} is made"));
+    }
+    assert_eq!(codes(&session), [] as [&str; 0]);
+    let made: Vec<String> = headlines(&session)
+        .into_iter()
+        .filter(|line| line.starts_with("New"))
+        .collect();
+    assert_eq!(
+        made,
+        [
+            "New vector (Vector)",
+            "New list (BulletedList)",
+            "New title (Title)",
+            "New bar chart (BarChart)",
+            "New matrix (Matrix)",
+            "New table (Table)"
+        ]
+    );
+
+    // An area is under a graph, and labels are of axes: without them there is none.
+    let mut session = Session::blank();
+    assert_eq!(session.add_object("Area"), None);
+    assert_eq!(session.add_object("AxisLabels"), None);
+    session.add_object("Axes").unwrap();
+    session.add_object("Plot").unwrap();
+    session.add_object("Area").unwrap();
+    session.add_object("AxisLabels").unwrap();
+    assert_eq!(codes(&session), [] as [&str; 0]);
+
+    // An angle is between two lines: the older is the first.
+    let mut session = Session::blank();
+    session.add_object("Line").unwrap();
+    assert_eq!(session.add_object("Angle"), None, "one line is not enough");
+    session.add_object("Arrow").unwrap();
+    let angle = session.add_object("Angle").unwrap();
+    session.add_object("RightAngle").unwrap();
+    assert_eq!(codes(&session), [] as [&str; 0]);
+    let pretty = suit_codegen::pretty::Pretty {
+        deck: &session.deck,
+        sig: &session.sig,
+    };
+    let (slide, step) = session.creation(angle).unwrap();
+    let making = pretty.command(&session.steps_of(slide)[step].item);
+    assert!(making.contains("Angle(line, arrow"), "{making}");
 }
