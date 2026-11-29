@@ -6,6 +6,7 @@ mod edit;
 mod pictures;
 mod present;
 mod preview;
+pub mod recovery;
 
 use std::{
     collections::{BTreeMap, BTreeSet, HashMap},
@@ -323,7 +324,9 @@ impl Session {
         let mut deck = self.deck.clone();
         pictures::rebase(&mut deck, from, to);
         let text = serde_json::to_string_pretty(&deck).map_err(|e| e.to_string())?;
-        fs::write(path, text).map_err(|e| format!("cannot write {}: {e}", path.display()))?;
+        // Whole or not at all, should the computer stop while it is being written.
+        recovery::write_safely(path, text.as_bytes())
+            .map_err(|e| format!("cannot write {}: {e}", path.display()))?;
         if deck != self.deck {
             let history = self.undo.iter_mut().chain(&mut self.redo);
             for (_, moment) in history {

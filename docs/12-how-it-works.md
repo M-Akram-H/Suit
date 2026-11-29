@@ -237,6 +237,7 @@ predicts, what the canvas shows, and what manim-slides renders.
 | What Manim rendered for a website, so that exporting it again is quicker | `render-…` folders in the same place, one per website folder, removed after a day unused |
 | The Python and Manim an installed Suit runs, and on Windows its LaTeX | In Suit's own folder: `python` and `TinyTeX` next to `suit.exe` on Windows, `/usr/lib64/suit/python` on Fedora. Removed with Suit. |
 | The decks opened lately | `recent.json` in `~/.local/share/suit` (or `$XDG_DATA_HOME/suit`; on Windows `%LOCALAPPDATA%\Suit`): a list of file names. Safe to delete. |
+| Copies of decks with unsaved changes | `recovery` in the same folder: one copy and one lock file per running Suit. The copy goes when the deck is saved or Suit closes properly; a copy whose lock no running Suit holds is offered back ([chapter 10](10-saving-and-exporting.md#after-a-crash-a-power-cut-or-a-computer-turned-off)). |
 | Settings | None are kept: Suit has no settings file. |
 
 Next: [13. The deck file](13-deck-file-format.md)

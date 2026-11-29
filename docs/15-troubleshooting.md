@@ -189,6 +189,18 @@ card alone, untick *Encode the videos with the graphics card* when exporting.
 Export it again with smaller videos. 854×480 makes the sample deck's videos about half
 the size they are at full HD.
 
+## After a crash
+
+**Suit offers to restore a deck I don't want back.**
+Choose **Discard**. Copies are only made of decks with unsaved changes, and only offered
+back when the Suit that made them ended without closing.
+
+**Suit crashed, and nothing was offered when it started again.**
+The deck had no unsaved changes, or Suit was started on another account or with
+`--screenshot`, which keeps no copies. The copies are in the `recovery` folder of
+Suit's own folder ([chapter 12](12-how-it-works.md#where-things-are-kept)), as JSON files
+that hold the deck under `"deck"`; Suit offers each one back for as long as it is there.
+
 ## Starting afresh
 
 Suit keeps nothing but a cache of typeset texts. Deleting it is always safe:

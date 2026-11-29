@@ -392,6 +392,9 @@ impl SuitApp {
             self.dialog = Some(Dialog::Discard {
                 then: AfterDiscard::Quit,
             });
+        } else if asked && let Some(keeper) = self.keeper.take() {
+            // Closing as it should: saved, or its changes thrown away on purpose.
+            keeper.finish();
         }
     }
 

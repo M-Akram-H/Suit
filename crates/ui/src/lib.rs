@@ -12,6 +12,7 @@ mod files;
 mod present;
 mod problems;
 mod properties;
+mod recover;
 mod settings;
 mod slides;
 mod stage;
@@ -25,7 +26,10 @@ use std::{
 
 use eframe::egui;
 use suit_core::{Command, VarId};
-use suit_engine::{PresentOptions, Session};
+use suit_engine::{
+    PresentOptions, Session,
+    recovery::{Keeper, LeftBehind, left_behind},
+};
 use suit_render::Sidecar;
 
 use crate::{bar::Dialog, canvas::Cached, present::Presenting, settings::Recent, stage::Stage};
@@ -74,6 +78,10 @@ pub struct SuitApp {
     clipboard: Option<Command>,
     /// The decks opened lately, if they are remembered (they are not in the tests).
     recent: Option<Recent>,
+    /// What keeps a copy of the deck while it has unsaved changes, if one is kept.
+    keeper: Option<Keeper>,
+    /// What Suits that ended without closing left, still to be offered back.
+    left_behind: Vec<LeftBehind>,
 }
 
 impl SuitApp {
@@ -103,7 +111,24 @@ impl SuitApp {
             made_website: None,
             clipboard: None,
             recent: None,
+            keeper: None,
+            left_behind: Vec::new(),
         }
+    }
+
+    /// Keeps a copy of the deck in `folder` while it has unsaved changes, so that a crash
+    /// or a power cut loses nothing; and offers back what Suits that ended without
+    /// closing left there.
+    pub fn recovering_in(mut self, folder: PathBuf) -> SuitApp {
+        self.left_behind = left_behind(&folder);
+        match Keeper::start(&folder) {
+            Ok(keeper) => self.keeper = Some(keeper),
+            Err(problem) => eprintln!(
+                "suit: no copies of unsaved work can be kept in {}: {problem}",
+                folder.display()
+            ),
+        }
+        self
     }
 
     /// Remembers the decks that are opened and saved in `file`, and offers them under
@@ -175,6 +200,11 @@ impl SuitApp {
             ui.ctx().request_repaint_after(wait);
         }
         self.take_screenshot(ui.ctx());
+        if let Some(keeper) = &mut self.keeper
+            && let Some(wait) = keeper.keep(&self.session)
+        {
+            ui.ctx().request_repaint_after(wait);
+        }
         self.closing(ui.ctx());
         if self.present_at_start && !self.presented_at_start {
             self.presented_at_start = true;
@@ -211,6 +241,7 @@ impl SuitApp {
         egui::CentralPanel::default().show(ui, |ui| self.stage(ui));
         self.dialogs(ui.ctx());
         self.grouping(ui.ctx());
+        self.recover(ui.ctx());
     }
 
     fn keys(&mut self, ctx: &egui::Context) {

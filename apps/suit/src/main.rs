@@ -97,12 +97,16 @@ fn app(launch: Launch) -> Result<SuitApp, String> {
         .as_deref()
         .and_then(Path::parent)
         .unwrap_or(Path::new("."));
+    let picture_only = launch.screenshot.is_some();
     let app = SuitApp::new(session, Some(Sidecar::locate(near)))
         .with_screenshot(launch.screenshot)
         .with_presentation(launch.options, launch.notes);
-    let app = match suit_render::own_folder() {
-        Some(own) => app.remembering_decks_in(own.join("recent.json")),
-        None => app,
+    // A run that only takes a picture of the window is not anyone's work.
+    let app = match (suit_render::own_folder(), picture_only) {
+        (Some(own), false) => app
+            .remembering_decks_in(own.join("recent.json"))
+            .recovering_in(own.join("recovery")),
+        _ => app,
     };
     Ok(match launch.present {
         true => app.presenting_at_once(),

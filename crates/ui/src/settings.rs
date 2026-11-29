@@ -220,7 +220,7 @@ impl Recent {
             let _ = fs::create_dir_all(folder);
         }
         if let Ok(text) = serde_json::to_string_pretty(&self.decks) {
-            let _ = fs::write(&self.file, text);
+            let _ = suit_engine::recovery::write_safely(&self.file, text.as_bytes());
         }
     }
 }

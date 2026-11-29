@@ -1800,3 +1800,51 @@ fn decks_opened_lately_are_offered_again() {
     assert!(offered("second.suit.json"));
     assert!(!offered("first.suit.json"));
 }
+
+#[test]
+fn unsaved_work_left_by_a_crash_is_offered_back() {
+    let folder = scratch("recovery");
+    // A Suit that edits a deck and then ends without closing: its keeper goes, as the
+    // end of a process would take it, and leaves its copy.
+    {
+        let mut keeper = suit_engine::recovery::Keeper::start(&folder).unwrap();
+        let mut lost = Session::blank();
+        lost.save_as(&folder.join("lecture.suit.json")).unwrap();
+        lost.add_object("Circle").unwrap();
+        keeper.write(&lost);
+        let file = keeper.file().to_path_buf();
+        for _ in 0..500 {
+            if file.exists() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+    }
+    let mut window = Harness::builder()
+        .with_size(egui::vec2(1480.0, 920.0))
+        .with_max_steps(40)
+        .build_ui_state(
+            |ui, app: &mut SuitApp| app.show(ui),
+            SuitApp::new(Session::sample(), None).recovering_in(folder.clone()),
+        );
+    window.run_ok();
+    assert!(window.query_by_label("lecture.suit.json").is_some());
+    assert!(window.query_by_label_contains("1 slide").is_some());
+    press(&mut window, "Restore");
+    let session = &window.state().session;
+    assert_eq!(
+        session.path.as_deref(),
+        Some(folder.join("lecture.suit.json").as_path())
+    );
+    assert!(
+        session.is_dirty(),
+        "what was restored still has to be saved"
+    );
+    assert_eq!(headlines(&window), ["New circle (Circle)", "Create circle"]);
+    assert!(
+        window.query_by_label("Restore").is_none(),
+        "the window has gone"
+    );
+    // Nothing more is offered next time: the copy is this Suit's own now.
+    assert!(suit_engine::recovery::left_behind(&folder).is_empty());
+}

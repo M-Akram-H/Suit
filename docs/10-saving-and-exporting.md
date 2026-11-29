@@ -20,6 +20,31 @@ or opening another deck, asks first what to do with them.
 
 Undo and Redo are not saved: they belong to the session.
 
+### After a crash, a power cut, or a computer turned off
+
+Nothing is lost that was done more than a second before. Two things see to that:
+
+- **Saving cannot break a deck.** The deck is written to a new file next to it, which is
+  put on the disk and only then takes the place of the old one. If the computer stops
+  while Suit is saving, the file is the deck as it was before, or as it is now, never
+  half of each.
+- **Unsaved changes are kept.** A moment after every change, Suit writes a copy of the
+  deck into a folder of its own (below). The copy goes as soon as the deck is saved, or
+  when Suit is closed and you choose to throw the changes away.
+
+If Suit ends without closing properly, because it crashed or the computer was turned
+off, the next time it starts it shows **Restore unsaved work**, with every deck that had
+changes: its name, how many slides, when it was last changed, and where its file is.
+
+| Choice | What happens |
+|---|---|
+| **Restore** | The deck opens as it was, with its changes still to be saved. Save it to keep them. |
+| **Discard** | The copy is thrown away for good. |
+| **Decide later** | The copies stay, and Suit asks again next time. |
+
+Two Suits running at the same time keep their copies apart, and neither offers the
+other's: only copies of a Suit that is no longer running are offered back.
+
 ### In Docker
 
 The container sees one folder of your computer: `decks`, next to `docker-compose.yml`,
