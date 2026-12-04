@@ -21,8 +21,7 @@ use crate::{
 
 impl SuitApp {
     pub(crate) fn properties(&mut self, ui: &mut egui::Ui) {
-        ui.add_space(6.0);
-        ui.strong("Properties");
+        crate::theme::heading(ui, "Properties");
         ui.add_space(2.0);
         egui::ScrollArea::vertical()
             .auto_shrink(false)
@@ -51,9 +50,9 @@ impl SuitApp {
         let fps = f64::from(session.deck.config.fps);
 
         ui.label(
-            RichText::new(pretty.headline(&node.item))
+            crate::theme::medium(pretty.headline(&node.item))
                 .size(15.0)
-                .strong(),
+                .color(crate::theme::of(ui).text),
         );
         let note = session
             .checked
@@ -662,7 +661,7 @@ fn unseen_fill(ui: &mut egui::Ui, inside: Option<Inside>, args: &mut Args) {
     };
     let open = inside == Some(Inside::Open);
     ui.horizontal_wrapped(|ui| {
-        ui.colored_label(style::WARNING, "⚠");
+        ui.label(crate::theme::glyph(crate::theme::icon::WARNING_CIRCLE).color(style::WARNING));
         ui.weak(why);
         // The line's own colour cannot be offered where there is one already.
         let offered = !open || !given(args, "color");
@@ -680,7 +679,7 @@ fn unseen_fill(ui: &mut egui::Ui, inside: Option<Inside>, args: &mut Args) {
 /// outline, and offers the width that draws one.
 fn unseen_outline(ui: &mut egui::Ui, args: &mut Args) {
     ui.horizontal_wrapped(|ui| {
-        ui.colored_label(style::WARNING, "⚠");
+        ui.label(crate::theme::glyph(crate::theme::icon::WARNING_CIRCLE).color(style::WARNING));
         ui.weak("There is no outline here: the stroke width is 0.");
         if ui.button("Add stroke width").clicked() {
             args.push(("stroke_width".into(), OUTLINE_WIDTH.into()));
@@ -738,7 +737,7 @@ fn unseen_settings(
 
     let mut asked = Vec::new();
     ui.horizontal_wrapped(|ui| {
-        ui.colored_label(style::WARNING, "⚠");
+        ui.label(crate::theme::glyph(crate::theme::icon::WARNING_CIRCLE).color(style::WARNING));
         ui.weak(why);
         // A fill has no call that would show: the parts are lines. Nor has a colour where
         // there are no vectors to colour.

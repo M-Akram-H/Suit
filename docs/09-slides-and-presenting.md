@@ -52,7 +52,7 @@ once. If the slide is not ready, the canvas says *Manim is playing the slide thr
 and starts when it is. The recordings are kept in memory and only redone for slides that
 changed.
 
-This background work can be turned off under **▾** next to Present
+This background work can be turned off in the tools of **Slideshow**
 (*Get the slides ready to play while I edit*). A slide is then played through when it is
 first asked for.
 
@@ -86,7 +86,7 @@ The keys work from either window. N again puts it away.
 
 ### How a presentation runs
 
-The **▾** next to Present has four choices, all off to begin with. They are the options of
+The tools of **Slideshow**, at the top of the window, have four choices, all off to begin with. They are the options of
 `manim-slides present`:
 
 | Choice | Effect |

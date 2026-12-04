@@ -11,7 +11,39 @@ use crate::{
     files::{Answer, Browser, Purpose},
     settings::DeckForm,
     style,
+    theme::{self, icon},
 };
+
+/// What the window is for at the moment, chosen in the row under the deck's tab: each has
+/// its own row of tools.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Mode {
+    /// Putting objects on slides and saying what happens to them.
+    #[default]
+    Build,
+    /// How the deck is presented.
+    Slideshow,
+    /// The deck as a PDF, a website or Python.
+    Export,
+}
+
+impl Mode {
+    pub fn label(self) -> &'static str {
+        match self {
+            Mode::Build => "Build",
+            Mode::Slideshow => "Slideshow",
+            Mode::Export => "Export",
+        }
+    }
+
+    fn hover(self) -> &'static str {
+        match self {
+            Mode::Build => "Put objects on the slides and say what happens to them",
+            Mode::Slideshow => "How the presentation runs",
+            Mode::Export => "The deck as a PDF, a website to put online, or Python",
+        }
+    }
+}
 
 /// How many seconds Manim is waited for before a way to stop it is offered.
 const PATIENCE: f64 = 4.0;
@@ -49,243 +81,349 @@ pub enum AfterDiscard {
 }
 
 impl SuitApp {
-    pub(crate) fn bar(&mut self, ui: &mut egui::Ui) {
-        ui.add_space(4.0);
+    /// The strip along the very top: Suit, the open deck as a tab, and the theme.
+    pub(crate) fn tabs_row(&mut self, ui: &mut egui::Ui) {
+        let p = theme::of(ui);
         ui.horizontal(|ui| {
-            ui.label(RichText::new("Suit").strong().size(16.0));
-            let unsaved = if self.session.is_dirty() { " •" } else { "" };
-            ui.label(format!("{}{unsaved}", self.session.title()));
-            ui.separator();
-
-            ui.menu_button("File", |ui| {
-                if ui.button("New deck").clicked() {
-                    self.leave(AfterDiscard::New, ui.ctx());
-                }
-                if ui.button("Open…").clicked() {
-                    self.leave(AfterDiscard::Open, ui.ctx());
-                }
-                let lately: Vec<PathBuf> = self
-                    .recent
-                    .iter()
-                    .flat_map(|recent| recent.decks())
-                    .map(PathBuf::from)
-                    .collect();
-                ui.add_enabled_ui(!lately.is_empty(), |ui| {
-                    ui.menu_button("Open recent", |ui| {
-                        for (place, deck) in lately.iter().enumerate() {
-                            let name = deck.file_name().unwrap_or_default().to_string_lossy();
-                            if ui
-                                .button(name)
-                                .on_hover_text(deck.display().to_string())
-                                .clicked()
-                            {
-                                self.leave(AfterDiscard::Recent(place), ui.ctx());
-                                ui.close();
-                            }
+            ui.set_height(34.0);
+            ui.add_space(4.0);
+            ui.label(theme::glyph(icon::PRESENTATION).size(18.0).color(p.accent));
+            ui.label(theme::medium("Suit").size(14.5).color(p.text));
+            ui.add_space(10.0);
+            // The deck, as a tab that sits on the row below it.
+            let unsaved = self.session.is_dirty();
+            let title = self.session.title();
+            egui::Frame::new()
+                .fill(p.panel)
+                .corner_radius(egui::CornerRadius {
+                    nw: 9,
+                    ne: 9,
+                    sw: 0,
+                    se: 0,
+                })
+                .inner_margin(egui::Margin::symmetric(12, 7))
+                .show(ui, |ui| {
+                    ui.horizontal(|ui| {
+                        ui.label(theme::glyph(icon::FILE_TEXT).color(p.accent));
+                        ui.label(RichText::new(&title).color(p.text));
+                        if unsaved {
+                            ui.label(RichText::new("●").size(9.0).color(p.weak))
+                                .on_hover_text("Changes that are not saved yet");
                         }
                     });
                 });
-                if ui.button("Open the sample deck").clicked() {
-                    self.leave(AfterDiscard::Sample, ui.ctx());
+            if theme::tool(ui, icon::PLUS, "New", "Start a new, empty deck").clicked() {
+                self.leave(AfterDiscard::New, ui.ctx());
+            }
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                ui.add_space(6.0);
+                let next = self.theme.next();
+                let shown =
+                    theme::icon_button(ui, self.theme.icon(), "Theme").on_hover_text(format!(
+                        "Now: {}. Click for: {}.",
+                        self.theme.describe(),
+                        next.describe()
+                    ));
+                if shown.clicked() {
+                    self.set_theme(next, ui.ctx());
                 }
-                ui.separator();
-                if ui.button("Save").clicked() {
+            });
+        });
+    }
+
+    /// The row under it: the menu, what the window is for now, the search, and the
+    /// buttons that are always wanted.
+    pub(crate) fn modes_row(&mut self, ui: &mut egui::Ui) {
+        ui.horizontal(|ui| {
+            ui.set_height(36.0);
+            ui.add_space(4.0);
+            theme::menu(ui, icon::LIST, "Menu", |ui| self.file_menu(ui))
+                .response
+                .on_hover_text("Decks, saving, the deck's settings, and exports");
+            ui.add_space(14.0);
+            for mode in [Mode::Build, Mode::Slideshow, Mode::Export] {
+                if theme::tab(ui, mode.label(), self.mode == mode)
+                    .on_hover_text(mode.hover())
+                    .clicked()
+                {
+                    self.mode = mode;
+                }
+                ui.add_space(10.0);
+            }
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                ui.add_space(6.0);
+                if theme::primary(
+                    ui,
+                    icon::PLAY,
+                    "Present",
+                    "Show the slides full screen, starting with this one (F5)",
+                )
+                .clicked()
+                {
+                    self.start_presenting(ui.ctx());
+                }
+                ui.add_space(4.0);
+                if theme::icon_button(ui, icon::FLOPPY_DISK, "Save the deck")
+                    .on_hover_text("Save (Ctrl+S)")
+                    .clicked()
+                {
                     self.save();
                 }
-                if ui.button("Save as…").clicked() {
-                    self.ask_where_to_save(None);
-                }
-                ui.separator();
-                if ui
-                    .button("Deck settings…")
-                    .on_hover_text(
-                        "The size of the picture, how many pictures a second, the \
-                         background, and the hold at the end of a slide",
-                    )
+                let undo = self.session.can_undo().map(str::to_owned);
+                let redo = self.session.can_redo().map(str::to_owned);
+                let hint = |what: &Option<String>, verb: &str| match what {
+                    Some(label) => format!("{verb}: {label}"),
+                    None => format!("Nothing to {}", verb.to_lowercase()),
+                };
+                if theme::icon_button_enabled(ui, redo.is_some(), icon::ARROW_U_UP_RIGHT, "Redo")
+                    .on_hover_text(hint(&redo, "Redo"))
+                    .on_disabled_hover_text(hint(&redo, "Redo"))
                     .clicked()
                 {
-                    self.dialog = Some(Dialog::Deck(DeckForm::of(&self.session.deck.config)));
+                    self.session.redo();
                 }
-                let elsewhere = self.session.pictures_elsewhere().len();
-                if ui
-                    .add_enabled(elsewhere > 0, egui::Button::new("Gather pictures"))
-                    .on_hover_text(
-                        "Copy the pictures that are somewhere else into a folder next to \
-                         the deck, so that the deck's folder has all it needs",
-                    )
-                    .on_disabled_hover_text("Every picture is in the deck's folder already.")
+                if theme::icon_button_enabled(ui, undo.is_some(), icon::ARROW_U_UP_LEFT, "Undo")
+                    .on_hover_text(hint(&undo, "Undo"))
+                    .on_disabled_hover_text(hint(&undo, "Undo"))
                     .clicked()
                 {
-                    self.notice = Some(match self.session.gather_pictures() {
-                        Ok(1) => "Copied 1 picture next to the deck.".to_owned(),
-                        Ok(count) => format!("Copied {count} pictures next to the deck."),
-                        Err(problem) => problem,
-                    });
+                    self.session.undo();
                 }
-                ui.separator();
-                if ui
-                    .button("Export PDF…")
-                    .on_hover_text("The slides as a PDF, to print or to hand out")
-                    .clicked()
-                {
-                    self.dialog = Some(Dialog::Pdf(PdfForm::default()));
-                }
-                if ui
-                    .add_enabled(self.website.is_none(), egui::Button::new("Export website…"))
-                    .on_hover_text(
-                        "The slides as a website, to watch in any browser, on any device, \
-                         and to put online",
-                    )
-                    .on_disabled_hover_text("A website is being made; see the top bar.")
-                    .clicked()
-                {
-                    self.dialog = Some(Dialog::Website(WebsiteForm::default()));
-                }
-                if ui
-                    .button("Export Python")
-                    .on_hover_text("The deck as Manim code for manim-slides, next to the deck")
-                    .clicked()
-                {
-                    self.notice = Some(match self.session.export() {
-                        Ok(path) => format!("Exported to {}", path.display()),
-                        Err(problem) => problem,
-                    });
+                ui.add_space(8.0);
+                let keys = if cfg!(target_os = "macos") {
+                    "⌘K"
+                } else {
+                    "Ctrl K"
+                };
+                let room = (ui.available_width() - 20.0).clamp(160.0, 300.0);
+                if theme::search_pill(ui, room, "Find tools and commands", keys).clicked() {
+                    self.open_palette();
                 }
             });
+        });
+    }
 
-            let undo = self.session.can_undo().map(str::to_owned);
-            let redo = self.session.can_redo().map(str::to_owned);
-            let hint = |what: &Option<String>, verb: &str| match what {
-                Some(label) => format!("{verb}: {label}"),
-                None => format!("Nothing to {}", verb.to_lowercase()),
+    /// The tools of the mode the window is in, under the row of modes.
+    pub(crate) fn ribbon(&mut self, ui: &mut egui::Ui) {
+        ui.horizontal_wrapped(|ui| {
+            ui.set_min_height(34.0);
+            ui.add_space(4.0);
+            match self.mode {
+                Mode::Build => self.add_tools(ui),
+                Mode::Slideshow => self.slideshow_tools(ui),
+                Mode::Export => self.export_tools(ui),
+            }
+        });
+    }
+
+    /// What is in the menu: decks, saving, and the deck's own settings.
+    fn file_menu(&mut self, ui: &mut egui::Ui) {
+        if theme::menu_item(ui, icon::FILE_PLUS, "New deck").clicked() {
+            self.leave(AfterDiscard::New, ui.ctx());
+        }
+        if theme::menu_item(ui, icon::FOLDER_OPEN, "Open…").clicked() {
+            self.leave(AfterDiscard::Open, ui.ctx());
+        }
+        let lately: Vec<PathBuf> = self
+            .recent
+            .iter()
+            .flat_map(|recent| recent.decks())
+            .map(PathBuf::from)
+            .collect();
+        ui.add_enabled_ui(!lately.is_empty(), |ui| {
+            theme::menu(ui, icon::CLOCK_COUNTER_CLOCKWISE, "Open recent", |ui| {
+                for (place, deck) in lately.iter().enumerate() {
+                    let name = deck.file_name().unwrap_or_default().to_string_lossy();
+                    if ui
+                        .button(name)
+                        .on_hover_text(deck.display().to_string())
+                        .clicked()
+                    {
+                        self.leave(AfterDiscard::Recent(place), ui.ctx());
+                        ui.close();
+                    }
+                }
+            });
+        });
+        if theme::menu_item(ui, icon::SPARKLE, "Open the sample deck").clicked() {
+            self.leave(AfterDiscard::Sample, ui.ctx());
+        }
+        ui.separator();
+        if theme::menu_item(ui, icon::FLOPPY_DISK, "Save").clicked() {
+            self.save();
+        }
+        if theme::menu_item(ui, icon::FLOPPY_DISK_BACK, "Save as…").clicked() {
+            self.ask_where_to_save(None);
+        }
+        ui.separator();
+        if theme::menu_item(ui, icon::SLIDERS_HORIZONTAL, "Deck settings…")
+            .on_hover_text(
+                "The size of the picture, how many pictures a second, the background, and \
+                 the hold at the end of a slide",
+            )
+            .clicked()
+        {
+            self.dialog = Some(Dialog::Deck(DeckForm::of(&self.session.deck.config)));
+        }
+        self.gather_button(ui);
+        ui.separator();
+        self.export_buttons(ui, false);
+    }
+
+    fn gather_button(&mut self, ui: &mut egui::Ui) {
+        let elsewhere = self.session.pictures_elsewhere().len();
+        if theme::menu_item_enabled(ui, elsewhere > 0, icon::IMAGES, "Gather pictures")
+            .on_hover_text(
+                "Copy the pictures that are somewhere else into a folder next to the deck, \
+                 so that the deck's folder has all it needs",
+            )
+            .on_disabled_hover_text("Every picture is in the deck's folder already.")
+            .clicked()
+        {
+            self.notice = Some(match self.session.gather_pictures() {
+                Ok(1) => "Copied 1 picture next to the deck.".to_owned(),
+                Ok(count) => format!("Copied {count} pictures next to the deck."),
+                Err(problem) => problem,
+            });
+        }
+    }
+
+    /// The three ways out of Suit: as menu entries, or as the tools of the Export mode.
+    fn export_buttons(&mut self, ui: &mut egui::Ui, as_tools: bool) {
+        let entries = [
+            (
+                icon::FILE_PDF,
+                "Export PDF…",
+                "The slides as a PDF, to print or to hand out",
+            ),
+            (
+                icon::GLOBE,
+                "Export website…",
+                "The slides as a website, to watch in any browser, on any device, and to \
+                 put online",
+            ),
+            (
+                icon::FILE_PY,
+                "Export Python",
+                "The deck as Manim code for manim-slides, next to the deck",
+            ),
+        ];
+        for (index, (glyph, label, hover)) in entries.into_iter().enumerate() {
+            let enabled = index != 1 || self.website.is_none();
+            let response = match as_tools {
+                true => theme::tool_enabled(ui, enabled, glyph, label, hover),
+                false => theme::menu_item_enabled(ui, enabled, glyph, label).on_hover_text(hover),
             };
-            if ui
-                .add_enabled(undo.is_some(), egui::Button::new("Undo"))
-                .on_hover_text(hint(&undo, "Undo"))
-                .clicked()
-            {
-                self.session.undo();
+            let response =
+                response.on_disabled_hover_text("A website is being made; see the bar below.");
+            if !as_tools {
+                theme::name(&response, enabled, label);
             }
-            if ui
-                .add_enabled(redo.is_some(), egui::Button::new("Redo"))
-                .on_hover_text(hint(&redo, "Redo"))
-                .clicked()
-            {
-                self.session.redo();
-            }
-            ui.separator();
-            if ui
-                .button("Present")
-                .on_hover_text("Show the slides full screen, starting with this one (F5)")
-                .clicked()
-            {
-                self.start_presenting(ui.ctx());
-            }
-            // Several choices are made in one go, so a click on one leaves the menu open.
-            let stays_open = egui::containers::menu::MenuConfig::new()
-                .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside);
-            let (how, _) = egui::containers::menu::MenuButton::new("▾")
-                .config(stays_open)
-                .ui(ui, |ui| {
-                    let options = &mut self.present_options;
-                    ui.checkbox(
-                        &mut options.start_paused,
-                        "Wait for a key before the first slide",
-                    );
-                    ui.checkbox(
-                        &mut options.next_ends_loops,
-                        "Let a looping slide finish its round before moving on",
-                    );
-                    ui.checkbox(&mut options.leave_after_last, "Leave after the last slide");
-                    ui.checkbox(
-                        &mut options.run_through,
-                        "Run through without waiting for keys",
-                    );
-                    ui.separator();
-                    ui.checkbox(
-                        &mut self.notes_shown,
-                        "Show my notes in a second window (N)",
-                    );
-                    let mut ahead = self.session.records_ahead_of_time();
-                    let asked = ui
-                        .checkbox(&mut ahead, "Get the slides ready to play while I edit")
-                        .on_hover_text(
-                            "Manim plays every slide through in the background whenever \
-                             the deck rests, so that Play and Present start at once. Off, \
-                             a slide is played through when it is first asked for.",
-                        );
-                    if asked.changed() {
-                        self.session.record_ahead_of_time(ahead);
+            if response.clicked() {
+                match index {
+                    0 => self.dialog = Some(Dialog::Pdf(PdfForm::default())),
+                    1 => self.dialog = Some(Dialog::Website(WebsiteForm::default())),
+                    _ => {
+                        self.notice = Some(match self.session.export() {
+                            Ok(path) => format!("Exported to {}", path.display()),
+                            Err(problem) => problem,
+                        });
                     }
-                });
-            how.widget_info(|| {
-                egui::WidgetInfo::labeled(egui::WidgetType::Button, true, "How to present")
-            });
-            ui.separator();
+                }
+                ui.close();
+            }
+        }
+    }
 
+    fn export_tools(&mut self, ui: &mut egui::Ui) {
+        self.export_buttons(ui, true);
+        ui.separator();
+        let elsewhere = self.session.pictures_elsewhere().len();
+        if theme::tool_enabled(
+            ui,
+            elsewhere > 0,
+            icon::IMAGES,
+            "Gather the pictures",
+            "Copy the pictures that are somewhere else into a folder next to the deck",
+        )
+        .on_disabled_hover_text("Every picture is in the deck's folder already.")
+        .clicked()
+        {
+            self.notice = Some(match self.session.gather_pictures() {
+                Ok(1) => "Copied 1 picture next to the deck.".to_owned(),
+                Ok(count) => format!("Copied {count} pictures next to the deck."),
+                Err(problem) => problem,
+            });
+        }
+    }
+
+    /// How a presentation runs, as the tools of the Slideshow mode.
+    fn slideshow_tools(&mut self, ui: &mut egui::Ui) {
+        if theme::tool(
+            ui,
+            icon::SKIP_BACK,
+            "From the start",
+            "Present from the first slide",
+        )
+        .clicked()
+        {
+            self.session.select(0, None);
+            self.start_presenting(ui.ctx());
+        }
+        ui.separator();
+        let options = &mut self.present_options;
+        ui.checkbox(
+            &mut options.start_paused,
+            "Wait for a key before the first slide",
+        );
+        ui.checkbox(
+            &mut options.next_ends_loops,
+            "Let a looping slide finish its round before moving on",
+        );
+        ui.checkbox(&mut options.leave_after_last, "Leave after the last slide");
+        ui.checkbox(
+            &mut options.run_through,
+            "Run through without waiting for keys",
+        );
+        ui.separator();
+        ui.checkbox(
+            &mut self.notes_shown,
+            "Show my notes in a second window (N)",
+        );
+        let mut ahead = self.session.records_ahead_of_time();
+        let asked = ui
+            .checkbox(&mut ahead, "Get the slides ready to play while I edit")
+            .on_hover_text(
+                "Manim plays every slide through in the background whenever the deck rests, \
+                 so that Play and Present start at once. Off, a slide is played through \
+                 when it is first asked for.",
+            );
+        if asked.changed() {
+            self.session.record_ahead_of_time(ahead);
+        }
+    }
+
+    /// The bar along the bottom: what Manim is doing, what was done last, the problems,
+    /// and the deck's size.
+    pub(crate) fn status_bar(&mut self, ui: &mut egui::Ui) {
+        let p = theme::of(ui);
+        ui.horizontal(|ui| {
+            ui.set_height(28.0);
+            ui.add_space(4.0);
             self.website_progress(ui);
-            let now = ui.input(|input| input.time);
-            let running = self.session.preview == Preview::Running;
-            let since = *self.asking_since.get_or_insert(now);
-            if !running {
-                self.asking_since = None;
-            }
-            match &self.session.preview {
-                Preview::Running => {
-                    ui.spinner();
-                    // The slide on the canvas is done first; the ones after it may have
-                    // moved with it, and are done next.
-                    ui.weak(match self.session.catching_up_after() {
-                        true => "Updating the slides after this one…",
-                        false => "Asking Manim…",
-                    });
-                    // What takes this long may never finish; nobody should have to wait
-                    // it out or close the window.
-                    if now - since > PATIENCE {
-                        if ui
-                            .small_button("Stop")
-                            .on_hover_text("Stop Manim. The canvas keeps what it last showed.")
-                            .clicked()
-                        {
-                            self.session.stop_preview();
-                        }
-                    } else {
-                        ui.ctx()
-                            .request_repaint_after(std::time::Duration::from_millis(500));
-                    }
-                }
-                Preview::Failed(reason) => {
-                    // The bar has room for a sentence. All of it is under Problems, and
-                    // comes up here when the pointer rests on it.
-                    let first = reason.split_inclusive(". ").next().unwrap_or(reason);
-                    ui.colored_label(
-                        style::WARNING,
-                        format!("Preview stopped: {}", first.trim_end()),
-                    )
-                    .on_hover_text(reason);
-                    if ui.small_button("Try again").clicked() {
-                        self.session.refresh_preview();
-                    }
-                }
-                Preview::Stopped => {
-                    ui.colored_label(style::WARNING, "Preview stopped.");
-                    if ui.small_button("Try again").clicked() {
-                        self.session.refresh_preview();
-                    }
-                }
-                Preview::Ready => {}
-            }
+            self.preview_status(ui);
             if let Some(notice) = &self.notice {
                 // A long one is cut short rather than run into what is on the right; all of
                 // it shows when the pointer rests on it.
-                let room = (ui.available_width() - 330.0).max(120.0);
+                let room = (ui.available_width() - 420.0).max(120.0);
                 ui.scope(|ui| {
                     ui.set_max_width(room);
-                    let label = egui::Label::new(RichText::new(notice).weak()).truncate();
+                    let label = egui::Label::new(RichText::new(notice).color(p.weak)).truncate();
                     ui.add(label).on_hover_text(notice);
                 });
             }
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                ui.add_space(6.0);
                 let config = &self.session.deck.config;
                 let frames: u32 = self
                     .session
@@ -298,16 +436,108 @@ impl SuitApp {
                     1 => "1 slide".to_owned(),
                     count => format!("{count} slides"),
                 };
-                ui.weak(format!(
-                    "{slides} · {} · {}×{} at {} fps",
-                    style::seconds(f64::from(frames) / f64::from(config.fps)),
-                    config.width,
-                    config.height,
-                    config.fps
-                ));
+                ui.label(
+                    RichText::new(format!(
+                        "{slides} · {} · {}×{} at {} fps",
+                        style::seconds(f64::from(frames) / f64::from(config.fps)),
+                        config.width,
+                        config.height,
+                        config.fps
+                    ))
+                    .color(p.weak),
+                );
+                ui.add_space(8.0);
+                self.problems_badge(ui);
             });
         });
-        ui.add_space(4.0);
+    }
+
+    /// What the preview is doing, when it is doing something or could not.
+    fn preview_status(&mut self, ui: &mut egui::Ui) {
+        let p = theme::of(ui);
+        let now = ui.input(|input| input.time);
+        let running = self.session.preview == Preview::Running;
+        let since = *self.asking_since.get_or_insert(now);
+        if !running {
+            self.asking_since = None;
+        }
+        match &self.session.preview {
+            Preview::Running => {
+                ui.spinner();
+                // The slide on the canvas is done first; the ones after it may have moved
+                // with it, and are done next.
+                ui.label(
+                    RichText::new(match self.session.catching_up_after() {
+                        true => "Updating the slides after this one…",
+                        false => "Asking Manim…",
+                    })
+                    .color(p.weak),
+                );
+                // What takes this long may never finish; nobody should have to wait it
+                // out or close the window.
+                if now - since > PATIENCE {
+                    if ui
+                        .small_button("Stop")
+                        .on_hover_text("Stop Manim. The canvas keeps what it last showed.")
+                        .clicked()
+                    {
+                        self.session.stop_preview();
+                    }
+                } else {
+                    ui.ctx()
+                        .request_repaint_after(std::time::Duration::from_millis(500));
+                }
+            }
+            Preview::Failed(reason) => {
+                // The bar has room for a sentence. All of it is under Problems, and on
+                // hover.
+                let short: String = reason.chars().take(90).collect();
+                let more = if reason.chars().count() > 90 {
+                    "…"
+                } else {
+                    ""
+                };
+                ui.label(theme::glyph(icon::WARNING).color(p.warning));
+                ui.colored_label(p.warning, format!("Preview stopped: {short}{more}"))
+                    .on_hover_text(reason.as_str());
+                if ui.small_button("Try again").clicked() {
+                    self.session.refresh_preview();
+                }
+            }
+            Preview::Stopped => {
+                ui.colored_label(p.warning, "Preview stopped.");
+                if ui.small_button("Try again").clicked() {
+                    self.session.refresh_preview();
+                }
+            }
+            Preview::Ready => {}
+        }
+    }
+
+    /// How many problems there are, as a button that shows or hides the list of them.
+    fn problems_badge(&mut self, ui: &mut egui::Ui) {
+        let p = theme::of(ui);
+        let count = self.problem_count();
+        let (glyph, words, color) = match count {
+            0 => (icon::CHECK_CIRCLE, "Ready to export".to_owned(), p.success),
+            1 => (icon::WARNING_CIRCLE, "1 problem".to_owned(), p.warning),
+            n => (icon::WARNING_CIRCLE, format!("{n} problems"), p.warning),
+        };
+        let shown = self.problems_shown();
+        let text = (
+            theme::glyph(glyph).color(color),
+            RichText::new(&words).color(color),
+        );
+        let button = ui
+            .add(egui::Button::new(text).frame(false).selected(shown))
+            .on_hover_text(match shown {
+                true => "Hide the list of problems",
+                false => "Show the list of problems",
+            });
+        theme::name(&button, true, &words);
+        if button.clicked() {
+            self.problems_open = Some(!shown);
+        }
     }
 
     /// Saves to the deck's file, asking for one if it has none.
@@ -323,7 +553,7 @@ impl SuitApp {
         self.note_recent();
     }
 
-    fn ask_where_to_save(&mut self, then: Option<AfterDiscard>) {
+    pub(crate) fn ask_where_to_save(&mut self, then: Option<AfterDiscard>) {
         let browser = Browser::new(Purpose::SaveDeck, &self.suggested_path());
         self.dialog = Some(Dialog::SaveAs { browser, then });
     }

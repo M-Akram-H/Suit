@@ -34,7 +34,13 @@ fn open(session: Session) -> Window {
     window
 }
 
+/// Clicks the button called `button`, first bringing it into view as a person scrolls to
+/// what is below the edge of a panel.
 fn press(window: &mut Window, button: &str) {
+    window
+        .get_by_role_and_label(Role::Button, button)
+        .scroll_to_me();
+    window.run_ok();
     window.get_by_role_and_label(Role::Button, button).click();
     window.run_ok();
 }
@@ -710,7 +716,7 @@ fn a_deck_is_saved_and_opened_by_walking_through_folders() {
     assert!(window.state().session.is_dirty());
 
     // Saving under another name, one folder down.
-    menu(&mut window, "File", "Save as…");
+    menu(&mut window, "Menu", "Save as…");
     assert!(
         window.query_by_label("notes.txt").is_none(),
         "only decks and folders are listed"
@@ -728,7 +734,7 @@ fn a_deck_is_saved_and_opened_by_walking_through_folders() {
 
     // Saving over a file takes saying so twice.
     press(&mut window, "Square");
-    menu(&mut window, "File", "Save as…");
+    menu(&mut window, "Menu", "Save as…");
     press(&mut window, "Save");
     assert!(window.query_by_label_contains("already there").is_some());
     assert!(window.state().session.is_dirty(), "nothing was written yet");
@@ -736,7 +742,7 @@ fn a_deck_is_saved_and_opened_by_walking_through_folders() {
     assert!(!window.state().session.is_dirty());
 
     // Back up to the first deck, by walking there.
-    menu(&mut window, "File", "Open…");
+    menu(&mut window, "Menu", "Open…");
     press(&mut window, "↑ Up");
     window.get_by_label("first.suit.json").click();
     window.run_ok();
@@ -753,7 +759,7 @@ fn a_deck_is_saved_and_opened_by_walking_through_folders() {
 
     // A file that is not a deck is refused where it is chosen.
     fs::write(folder.join("broken.suit.json"), "{").unwrap();
-    menu(&mut window, "File", "Open…");
+    menu(&mut window, "Menu", "Open…");
     window.get_by_label("broken.suit.json").click();
     window.run_ok();
     press(&mut window, "Open");
@@ -848,12 +854,12 @@ fn the_notes_say_what_to_say_and_what_comes_next() {
 }
 
 #[test]
-fn how_a_presentation_runs_is_chosen_next_to_the_button() {
+fn how_a_presentation_runs_is_chosen_in_the_slideshow_tools() {
     let mut session = Session::blank();
     session.add_object("Circle");
     session.install_recording(recording(30));
     let mut window = open(session);
-    press(&mut window, "How to present");
+    press(&mut window, "Slideshow");
     for choice in [
         "Wait for a key before the first slide",
         "Leave after the last slide",
@@ -884,6 +890,10 @@ fn rewrite(window: &mut Window, shown: &str, text: &str) {
         let says = By::new().role(Role::TextInput).value(shown);
         window.get(says).rect().center()
     };
+    window
+        .get(By::new().role(Role::TextInput).value(shown))
+        .scroll_to_me();
+    window.run_ok();
     let at = field(window);
     window.hover_at(at);
     window.drag_at(at);
@@ -975,7 +985,7 @@ fn a_graph_is_made_and_its_rule_rewritten() {
             .is_some()
     );
     assert!(window.query_by_label("found: x = 0").is_some());
-    assert!(window.query_by_label_contains("ready to export").is_some());
+    assert!(window.query_by_label_contains("Ready to export").is_some());
 
     // The box may be below the edge of the panel, so it is pressed without being pointed at.
     window.get_by_label("Show asymptotes").click_accesskit();
@@ -1006,7 +1016,7 @@ fn a_graph_is_made_and_its_rule_rewritten() {
 
     // Told to draw where the rule has no value, the editor says so, in so many words.
     found(&mut window, [-7.0, 7.0], true);
-    assert!(window.query_by_label("Problems (1)").is_some());
+    assert!(window.query_by_label("1 problem").is_some());
     assert!(
         window
             .query_by_label("The function “log(x)” is not defined on all of [-7, 7].")
@@ -1251,7 +1261,7 @@ fn pictures_are_named_from_where_the_deck_is() {
 
     // Gathering copies what is elsewhere next to the deck; then the folder has it all.
     let mut window = open(session);
-    menu(&mut window, "File", "Gather pictures");
+    menu(&mut window, "Menu", "Gather pictures");
     assert!(
         window
             .query_by_label("Copied 1 picture next to the deck.")
@@ -1706,7 +1716,7 @@ fn a_slide_is_cleared_and_duplicated() {
 #[test]
 fn the_decks_settings_are_changed_in_their_window() {
     let mut window = open(Session::blank());
-    menu(&mut window, "File", "Deck settings…");
+    menu(&mut window, "Menu", "Deck settings…");
     assert!(
         window
             .query_by_label_contains("always 8 units high")
@@ -1740,7 +1750,7 @@ fn the_decks_settings_are_changed_in_their_window() {
     );
 
     // Cancel leaves the deck as it is, and Undo takes the change back.
-    menu(&mut window, "File", "Deck settings…");
+    menu(&mut window, "Menu", "Deck settings…");
     window.get_by_label_contains("3840×2160").click();
     window.run_ok();
     press(&mut window, "Cancel");
@@ -1781,7 +1791,7 @@ fn decks_opened_lately_are_offered_again() {
             SuitApp::new(Session::blank(), None).remembering_decks_in(list.clone()),
         );
     window.run_ok();
-    press(&mut window, "File");
+    press(&mut window, "Menu");
     window.get_by_label_contains("Open recent").click();
     window.run_ok();
     press(&mut window, "second.suit.json");
@@ -1793,7 +1803,7 @@ fn decks_opened_lately_are_offered_again() {
 
     // A deck that is gone is not offered.
     fs::remove_file(folder.join("first.suit.json")).unwrap();
-    press(&mut window, "File");
+    press(&mut window, "Menu");
     window.get_by_label_contains("Open recent").click();
     window.run_ok();
     let offered = |name: &str| window.query_by_role_and_label(Role::Button, name).is_some();

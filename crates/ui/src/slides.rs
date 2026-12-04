@@ -5,15 +5,22 @@ use eframe::egui::{self, Align2, Color32, FontId, Rect, Sense, Stroke, StrokeKin
 use crate::{
     SuitApp,
     canvas::{Cached, Frame, rasterize},
-    style::{self, ACCENT, UV},
+    style::{self, UV},
+    theme::{self, icon},
 };
 
 impl SuitApp {
     pub(crate) fn slides(&mut self, ui: &mut egui::Ui) {
-        ui.add_space(6.0);
-        ui.strong("Slides");
+        theme::heading(ui, "Slides");
         ui.horizontal(|ui| {
-            if ui.button("Add slide").clicked() {
+            if theme::tool(
+                ui,
+                icon::PLUS,
+                "Add slide",
+                "Put a new slide after this one",
+            )
+            .clicked()
+            {
                 self.session.add_slide();
             }
 
@@ -54,15 +61,12 @@ impl SuitApp {
                         selected,
                         &format!("Slide {}: {}", index + 1, slide.title),
                     );
+                    let p = theme::of(ui);
                     let painter = ui.painter_at(rect);
                     if selected {
-                        painter.rect_filled(
-                            rect,
-                            6.0,
-                            ui.visuals().selection.bg_fill.gamma_multiply(0.45),
-                        );
+                        painter.rect_filled(rect, 10.0, p.accent_bg);
                     } else if response.hovered() {
-                        painter.rect_filled(rect, 6.0, ui.visuals().widgets.hovered.weak_bg_fill);
+                        painter.rect_filled(rect, 10.0, p.hover);
                     }
 
                     // The picture is what the slide rests on once it has played.
@@ -82,32 +86,45 @@ impl SuitApp {
                     );
                     painter.image(texture, picture_rect, UV, Color32::WHITE);
                     let outline = match selected {
-                        true => Stroke::new(1.5, ACCENT),
-                        false => {
-                            Stroke::new(1.0, ui.visuals().widgets.noninteractive.bg_stroke.color)
-                        }
+                        true => Stroke::new(2.0, p.accent),
+                        false => Stroke::new(1.0, p.border),
                     };
-                    painter.rect_stroke(picture_rect, 2.0, outline, StrokeKind::Outside);
+                    painter.rect_stroke(picture_rect, 6.0, outline, StrokeKind::Outside);
 
                     let baseline = picture_rect.bottom() + 14.0;
-                    let mut caption = format!("{}  {}", index + 1, slide.title);
-                    if slide.config.looping {
-                        caption.push_str("  ⟳");
-                    }
-                    let text = ui.visuals().text_color();
-                    painter.text(
+                    let (number, text) = match selected {
+                        true => (p.accent_text, p.accent_text),
+                        false => (p.weak, p.text),
+                    };
+                    let shown = painter.text(
                         pos2(rect.left() + 8.0, baseline),
                         Align2::LEFT_CENTER,
-                        caption,
-                        FontId::proportional(13.0),
+                        (index + 1).to_string(),
+                        FontId::proportional(12.0),
+                        number,
+                    );
+                    let title = painter.text(
+                        pos2(shown.right() + 7.0, baseline),
+                        Align2::LEFT_CENTER,
+                        &slide.title,
+                        FontId::new(13.0, egui::FontFamily::Name(theme::MEDIUM.into())),
                         text,
                     );
+                    if slide.config.looping {
+                        painter.text(
+                            pos2(title.right() + 6.0, baseline),
+                            Align2::LEFT_CENTER,
+                            icon::REPEAT,
+                            FontId::new(13.0, egui::FontFamily::Name(theme::ICONS.into())),
+                            p.weak,
+                        );
+                    }
                     let length = session
                         .checked
                         .slides
                         .get(index)
                         .map_or(0, |report| report.frames + report.gap_frames);
-                    let weak = ui.visuals().weak_text_color();
+                    let weak = p.weak;
                     let right = painter.text(
                         pos2(rect.right() - 8.0, baseline),
                         Align2::RIGHT_CENTER,
@@ -120,8 +137,8 @@ impl SuitApp {
                         painter.text(
                             pos2(right.left() - 6.0, baseline),
                             Align2::RIGHT_CENTER,
-                            "⚠",
-                            FontId::proportional(13.0),
+                            icon::WARNING_CIRCLE,
+                            FontId::new(14.0, egui::FontFamily::Name(theme::ICONS.into())),
                             color,
                         );
                     }

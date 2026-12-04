@@ -12,7 +12,8 @@ use crate::{
     canvas::{Cached, Frame, rasterize},
     editors,
     files::{Browser, Purpose},
-    style::{ACCENT, UV, WARNING},
+    style::UV,
+    theme::{self, icon},
 };
 
 /// What the picture of the stage shows: preview generation, slide, step, pixel size, how
@@ -27,24 +28,25 @@ type StageKey = (
     Option<usize>,
 );
 
-/// What can be put on a slide from the bar above the canvas: the label, and the object.
-const PALETTE: [(&str, &str); 12] = [
-    ("Text", "Text"),
-    ("Formula", "MathTex"),
-    ("Circle", "Circle"),
-    ("Square", "Square"),
-    ("Rectangle", "Rectangle"),
-    ("Triangle", "Triangle"),
-    ("Star", "Star"),
-    ("Dot", "Dot"),
-    ("Line", "Line"),
-    ("Arrow", "Arrow"),
-    ("Axes", "Axes"),
-    ("Number line", "NumberLine"),
+/// What can be put on a slide from the row of tools above the canvas: the label, the
+/// object, and its icon.
+pub(crate) const PALETTE: [(&str, &str, &str); 12] = [
+    ("Text", "Text", icon::TEXT_T),
+    ("Formula", "MathTex", icon::SIGMA),
+    ("Circle", "Circle", icon::CIRCLE),
+    ("Square", "Square", icon::SQUARE),
+    ("Rectangle", "Rectangle", icon::RECTANGLE),
+    ("Triangle", "Triangle", icon::TRIANGLE),
+    ("Star", "Star", icon::STAR),
+    ("Dot", "Dot", icon::DOT_OUTLINE),
+    ("Line", "Line", icon::LINE_SEGMENT),
+    ("Arrow", "Arrow", icon::ARROW_UP_RIGHT),
+    ("Axes", "Axes", icon::CHART_LINE),
+    ("Number line", "NumberLine", icon::RULER),
 ];
 
 /// The rest of the catalogue, in a menu.
-const MORE: [(&str, &str); 28] = [
+pub(crate) const MORE: [(&str, &str); 28] = [
     ("Ellipse", "Ellipse"),
     ("Rounded rectangle", "RoundedRectangle"),
     ("Regular polygon", "RegularPolygon"),
@@ -77,7 +79,7 @@ const MORE: [(&str, &str); 28] = [
 
 /// Whether what `ctor` makes is made to be typed: a text, whose words are its point, or
 /// a graph, whose rule is.
-fn written(ctor: &str) -> bool {
+pub(crate) fn written(ctor: &str) -> bool {
     matches!(
         ctor,
         "Text" | "MarkupText" | "MathTex" | "Tex" | "Plot" | "BulletedList" | "Title" | "Matrix"
@@ -117,83 +119,85 @@ struct Dropped {
 }
 
 impl SuitApp {
-    pub(crate) fn stage(&mut self, ui: &mut egui::Ui) {
-        ui.add_space(4.0);
-        ui.horizontal_wrapped(|ui| {
-            ui.weak("Add");
-            for (label, ctor) in PALETTE {
-                if ui
-                    .button(label)
-                    .on_hover_text(format!("Put a {} on the slide", label.to_lowercase()))
-                    .clicked()
-                {
-                    self.picked = self.session.add_object(ctor);
-                    // What a text says is the first thing anyone wants to change.
-                    if written(ctor) {
-                        editors::type_into_the_text(ui.ctx());
-                    }
+    /// Puts a new object of the kind `ctor` on the slide, around the picked object where it
+    /// is made around one, and has the keyboard go to its words where it has any. Says so
+    /// when it needs another object and there is none.
+    pub(crate) fn add_named(&mut self, ctx: &egui::Context, label: &str, ctor: &str) {
+        match self.session.add_object_about(ctor, self.picked) {
+            Some(var) => {
+                self.picked = Some(var);
+                // What a text says is the first thing anyone wants to change.
+                if written(ctor) {
+                    editors::type_into_the_text(ctx);
                 }
             }
+            None => {
+                let what = label.trim_end_matches('…').to_lowercase();
+                self.notice = Some(match ctor {
+                    "Tangent" => {
+                        "A tangent needs a graph to touch: add a graph of a function first."
+                            .to_owned()
+                    }
+                    "Area" => {
+                        "An area is under a graph: add a graph of a function first.".to_owned()
+                    }
+                    "Angle" | "RightAngle" => {
+                        "An angle is between two lines that meet: add them first.".to_owned()
+                    }
+                    "AxisLabels" => "Labels for axes need axes: add them first.".to_owned(),
+                    _ => format!("A {what} needs an object: add one first."),
+                });
+            }
+        }
+    }
+
+    /// Opens the file browser for a picture to put on the slide.
+    pub(crate) fn choose_picture(&mut self) {
+        let browser = Browser::new(Purpose::Picture, &self.deck_folder());
+        self.dialog = Some(Dialog::Picture(browser));
+    }
+
+    /// The tools of the Build mode: everything that can be put on a slide.
+    pub(crate) fn add_tools(&mut self, ui: &mut egui::Ui) {
+        for (label, ctor, glyph) in PALETTE {
+            let hover = format!("Put a {} on the slide", label.to_lowercase());
+            if theme::tool(ui, glyph, label, &hover).clicked() {
+                self.add_named(ui.ctx(), label, ctor);
+            }
+        }
+        if theme::tool(
+            ui,
+            icon::IMAGE,
+            "Picture",
+            "Put a picture from a file on the slide",
+        )
+        .clicked()
+        {
+            self.choose_picture();
+        }
+        let more = theme::menu(ui, icon::DOTS_THREE_CIRCLE, "More", |ui| {
+            for (label, ctor) in MORE {
+                if ui.button(label).clicked() {
+                    self.add_named(ui.ctx(), label, ctor);
+                    ui.close();
+                }
+            }
+            ui.separator();
             if ui
-                .button("Picture")
-                .on_hover_text("Put a picture from a file on the slide")
+                .button("Named value")
+                .on_hover_text("A number with a name, for formulas to use")
                 .clicked()
             {
-                let browser = Browser::new(Purpose::Picture, &self.deck_folder());
-                self.dialog = Some(Dialog::Picture(browser));
+                self.session.add_value();
+                ui.close();
             }
-            let more = ui
-                .menu_button("More", |ui| {
-                    for (label, ctor) in MORE {
-                        if ui.button(label).clicked() {
-                            // Some go around another object: the picked one, or the newest.
-                            match self.session.add_object_about(ctor, self.picked) {
-                                Some(var) => {
-                                    self.picked = Some(var);
-                                    if written(ctor) {
-                                        editors::type_into_the_text(ui.ctx());
-                                    }
-                                }
-                                None => {
-                                    let what = label.trim_end_matches('…').to_lowercase();
-                                    self.notice = Some(match ctor {
-                                        "Tangent" => "A tangent needs a graph to touch: add a \
-                                                      graph of a function first."
-                                            .to_owned(),
-                                        "Area" => "An area is under a graph: add a graph of a \
-                                                   function first."
-                                            .to_owned(),
-                                        "Angle" | "RightAngle" => "An angle is between two \
-                                                                   lines that meet: add them \
-                                                                   first."
-                                            .to_owned(),
-                                        "AxisLabels" => "Labels for axes need axes: add them \
-                                                         first."
-                                            .to_owned(),
-                                        _ => format!("A {what} needs an object: add one first."),
-                                    });
-                                }
-                            }
-                            ui.close();
-                        }
-                    }
-                    ui.separator();
-                    if ui
-                        .button("Named value")
-                        .on_hover_text("A number with a name, for formulas to use")
-                        .clicked()
-                    {
-                        self.session.add_value();
-                        ui.close();
-                    }
-                })
-                .response
-                .on_hover_text("The rest of what can be put on a slide");
-            more.widget_info(|| {
-                egui::WidgetInfo::labeled(egui::WidgetType::Button, true, "More objects")
-            });
-        });
-        ui.add_space(2.0);
+        })
+        .response
+        .on_hover_text("The rest of what can be put on a slide");
+        theme::name(&more, true, "More objects");
+    }
+
+    pub(crate) fn stage(&mut self, ui: &mut egui::Ui) {
         // What was picked along with an object goes when another object is picked.
         if self.picked_with != self.picked {
             self.picked_too.clear();
@@ -284,9 +288,9 @@ impl SuitApp {
                 // Not one slide was shown: it is Manim that is the matter, not the step.
                 (Preview::Failed(_), _) if nothing_at_all => {
                     "Manim is not running, so there is nothing to show here.\n\
-                     The bar at the top says why."
+                     The bar at the bottom says why."
                 }
-                (_, true) => "An empty slide. Pick something from the bar above to put on it.",
+                (_, true) => "An empty slide. Pick something from the tools above to put on it.",
                 _ => "Manim did not get as far as this step.",
             };
             painter.text(
@@ -308,14 +312,14 @@ impl SuitApp {
                 rect.left_top() + vec2(10.0, 8.0),
                 Align2::LEFT_TOP,
                 "Manim stopped before this, so the picture is an earlier one. \
-                 The bar at the top says why.",
+                 The bar at the bottom says why.",
                 FontId::proportional(13.0),
-                WARNING,
+                theme::ON_SLIDE_PICKED,
             );
         }
 
         if session.steps().is_empty() {
-            let hint = "An empty slide. Pick something from the bar above to put on it.";
+            let hint = "An empty slide. Pick something from the tools above to put on it.";
             painter.text(
                 rect.center(),
                 Align2::CENTER_CENTER,
@@ -358,13 +362,13 @@ impl SuitApp {
             );
         };
         for var in &touched {
-            outline(*var, ACCENT);
+            outline(*var, theme::ON_SLIDE_CHOSEN);
         }
         if let Some(var) = self.picked.filter(|var| !touched.contains(var)) {
-            outline(var, WARNING);
+            outline(var, theme::ON_SLIDE_PICKED);
         }
         for var in &self.picked_too {
-            outline(*var, WARNING);
+            outline(*var, theme::ON_SLIDE_PICKED);
         }
 
         // Picking and dragging. What is outlined can be grabbed by its outline, which is
@@ -551,17 +555,48 @@ impl SuitApp {
 
     /// Play and pause, and a slider through the frames, under the canvas.
     fn transport(&mut self, ui: &mut egui::Ui) {
-        ui.add_space(3.0);
+        ui.add_space(4.0);
         ui.horizontal(|ui| {
-            let label = if self.is_playing() { "Pause" } else { "Play" };
+            ui.add_space(6.0);
+            let (slide, slides) = (self.session.slide, self.session.deck.slides.len());
+            if theme::icon_button_enabled(ui, slide > 0, icon::CARET_LEFT, "Previous slide")
+                .clicked()
+            {
+                self.session.select(slide - 1, None);
+            }
+            ui.label(
+                egui::RichText::new(format!("{} of {slides}", slide + 1)).color(theme::of(ui).weak),
+            );
+            if theme::icon_button_enabled(ui, slide + 1 < slides, icon::CARET_RIGHT, "Next slide")
+                .clicked()
+            {
+                self.session.select(slide + 1, None);
+            }
+            ui.add_space(6.0);
+            let (glyph, label) = match self.is_playing() {
+                true => (icon::PAUSE, "Pause"),
+                false => (icon::PLAY, "Play"),
+            };
             let has_steps = !self.session.steps().is_empty();
-            let play = ui
-                .add_enabled(has_steps, egui::Button::new(label))
-                .on_hover_text("Play this slide the way Manim animates it (Space)");
+            let play = theme::tool_enabled(
+                ui,
+                has_steps,
+                glyph,
+                label,
+                "Play this slide the way Manim animates it (Space)",
+            );
             if play.clicked() {
                 self.toggle_playing();
             }
-            if self.stage.playback.is_some() && ui.button("Back to editing").clicked() {
+            if self.stage.playback.is_some()
+                && theme::tool(
+                    ui,
+                    icon::ARROW_LEFT,
+                    "Back to editing",
+                    "Stop playing and go back to the steps (Esc)",
+                )
+                .clicked()
+            {
                 self.stop_playing();
             }
             if !self.picked_too.is_empty()
@@ -577,7 +612,10 @@ impl SuitApp {
                 ui.weak("Manim is playing the slide through…");
             }
             if let Some(problem) = self.session.recording_problem() {
-                ui.colored_label(WARNING, format!("Could not play the slide: {problem}"));
+                ui.colored_label(
+                    theme::of(ui).warning,
+                    format!("Could not play the slide: {problem}"),
+                );
             }
             let fps = f64::from(self.session.deck.config.fps);
             if let (Some(playback), Some(clip)) = (&mut self.stage.playback, self.session.clip()) {

@@ -224,3 +224,45 @@ impl Recent {
         }
     }
 }
+
+/// The person's own choices, kept from one run of Suit to the next.
+pub struct Preferences {
+    file: PathBuf,
+    kept: Kept,
+}
+
+#[derive(Default, serde::Serialize, serde::Deserialize)]
+struct Kept {
+    #[serde(default)]
+    theme: crate::theme::Choice,
+}
+
+impl Preferences {
+    /// Reads the choices kept in `file`. A file that is not there, or cannot be read, is
+    /// no choices made yet.
+    pub fn kept_in(file: PathBuf) -> Preferences {
+        let kept = fs::read_to_string(&file)
+            .ok()
+            .and_then(|text| serde_json::from_str(&text).ok())
+            .unwrap_or_default();
+        Preferences { file, kept }
+    }
+
+    pub fn theme(&self) -> crate::theme::Choice {
+        self.kept.theme
+    }
+
+    pub fn set_theme(&mut self, theme: crate::theme::Choice) {
+        self.kept.theme = theme;
+        self.write();
+    }
+
+    fn write(&self) {
+        if let Some(folder) = self.file.parent() {
+            let _ = fs::create_dir_all(folder);
+        }
+        if let Ok(text) = serde_json::to_string_pretty(&self.kept) {
+            let _ = suit_engine::recovery::write_safely(&self.file, text.as_bytes());
+        }
+    }
+}

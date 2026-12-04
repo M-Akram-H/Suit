@@ -31,6 +31,8 @@ struct Launch {
     options: PresentOptions,
     /// Show the notes in a second window while presenting.
     notes: bool,
+    /// Draw the window in this theme rather than the one chosen last.
+    theme: Option<suit_ui::theme::Choice>,
 }
 
 const USAGE: &str = "\
@@ -40,6 +42,7 @@ usage: suit [DECK.suit.json | --new] [options]
   --screenshot FILE.png     save a picture of the window once the preview is ready, and quit
   --present                 present the deck straight away, from the selected slide
   --notes                   show the notes in a second window while presenting
+  --theme light|dark|system draw the window in this theme (and keep it)
 
 How a presentation runs (as in manim-slides present):
   --start-paused            wait for a key before the first slide
@@ -53,6 +56,15 @@ fn launch() -> Result<Launch, String> {
     while let Some(arg) = args.next() {
         match arg.as_str() {
             "--new" => launch.blank = true,
+            "--theme" => {
+                use suit_ui::theme::Choice;
+                launch.theme = Some(match args.next().as_deref() {
+                    Some("light") => Choice::Light,
+                    Some("dark") => Choice::Dark,
+                    Some("system") => Choice::System,
+                    _ => return Err("--theme needs light, dark or system".to_owned()),
+                });
+            }
             "--screenshot" => {
                 let path = args.next().ok_or("--screenshot needs a file name")?;
                 launch.screenshot = Some(PathBuf::from(path));
@@ -105,8 +117,13 @@ fn app(launch: Launch) -> Result<SuitApp, String> {
     let app = match (suit_render::own_folder(), picture_only) {
         (Some(own), false) => app
             .remembering_decks_in(own.join("recent.json"))
+            .keeping_preferences_in(own.join("settings.json"))
             .recovering_in(own.join("recovery")),
         _ => app,
+    };
+    let app = match launch.theme {
+        Some(theme) => app.with_theme(theme),
+        None => app,
     };
     Ok(match launch.present {
         true => app.presenting_at_once(),

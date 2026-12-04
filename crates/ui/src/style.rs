@@ -3,12 +3,9 @@
 use eframe::egui::{self, Color32, Rect, pos2};
 use suit_check::{Diagnostic, Severity};
 
-pub const ERROR: Color32 = Color32::from_rgb(0xf0, 0x6a, 0x6a);
-pub const WARNING: Color32 = Color32::from_rgb(0xe8, 0xb8, 0x4a);
-pub const ACCENT: Color32 = Color32::from_rgb(0x58, 0xc4, 0xdd);
-
-/// Height of a row in a list.
-pub const ROW: f32 = 26.0;
+/// Colours that read on the light theme and on the dark one alike.
+pub const ERROR: Color32 = Color32::from_rgb(0xE5, 0x48, 0x4D);
+pub const WARNING: Color32 = Color32::from_rgb(0xD4, 0x89, 0x0F);
 
 /// The whole of a texture.
 pub const UV: Rect = Rect {
@@ -42,10 +39,11 @@ pub fn worst<'d>(diagnostics: impl Iterator<Item = &'d Diagnostic>) -> Option<Co
 }
 
 pub fn diagnostic(ui: &mut egui::Ui, problem: &Diagnostic) {
-    ui.colored_label(
-        severity_color(problem.severity),
-        format!("⚠ {}", problem.message),
-    );
+    ui.horizontal_wrapped(|ui| {
+        let color = severity_color(problem.severity);
+        ui.label(crate::theme::glyph(crate::theme::icon::WARNING_CIRCLE).color(color));
+        ui.colored_label(color, &problem.message);
+    });
     if let Some(help) = &problem.help {
         ui.weak(help);
     }
@@ -61,8 +59,17 @@ pub fn as_button(response: &egui::Response, selected: bool, label: &str) {
 /// A button that shows only an arrow but says what it does: in its tooltip, and to
 /// assistive technology and tests. Returns whether it was clicked.
 pub fn arrow(ui: &mut egui::Ui, enabled: bool, glyph: &str, meaning: &str) -> bool {
+    use crate::theme::{self, icon};
+    let shown = match glyph {
+        "↑" => icon::ARROW_UP,
+        "↓" => icon::ARROW_DOWN,
+        other => other,
+    };
     let response = ui
-        .add_enabled(enabled, egui::Button::new(glyph))
+        .add_enabled(
+            enabled,
+            egui::Button::new(theme::glyph(shown).size(16.0)).frame(false),
+        )
         .on_hover_text(meaning);
     response.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, enabled, meaning));
     response.clicked()

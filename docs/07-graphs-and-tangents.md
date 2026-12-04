@@ -69,7 +69,7 @@ far outside the frame, or a rule that behaves wildly, can be missed.
 A graph is drawn in the units of the scene: one unit of `x` is one unit to the right. A
 **Grid** (under More) has its lines one unit apart, so a graph sits on it exactly.
 
-**Axes** from the Add bar are Manim's `Axes`, which squeeze their ranges into a fixed
+**Axes** from the tools of Build are Manim's `Axes`, which squeeze their ranges into a fixed
 length: their ticks are *not* one scene unit apart, and a graph drawn next to them will
 not line up with the ticks. Use a Grid as the background of a graph, or a
 **Number line** with matching length.

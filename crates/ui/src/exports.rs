@@ -79,7 +79,7 @@ fn pdf_obstacle(session: &Session) -> Option<String> {
         Preview::Failed(_) => Some("Manim could not run the deck; see Problems.".to_owned()),
         _ if session.shows_every_slide() => None,
         Preview::Stopped => {
-            Some("The preview was stopped. Press Try again in the top bar.".to_owned())
+            Some("The preview was stopped. Press Try again in the bar at the bottom.".to_owned())
         }
         _ => Some("Waiting for Manim to finish the slides…".to_owned()),
     }
@@ -231,7 +231,7 @@ impl SuitApp {
         }
     }
 
-    /// The website being made, in the top bar: how far it has got, and a way to stop it.
+    /// The website being made, in the bar at the bottom: how far it has got, and a way to stop it.
     /// Once it is done, where it went and a way to look at it.
     pub(crate) fn website_progress(&mut self, ui: &mut egui::Ui) {
         if let Some(job) = &self.website

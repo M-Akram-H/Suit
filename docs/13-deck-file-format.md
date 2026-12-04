@@ -37,7 +37,7 @@ fit under Problems, but a file that is not valid JSON, or not this shape, does n
 | `names` | The name of every variable, by its number |
 | `next_id` | The next unused number. Every node and variable gets one, and none is used twice. |
 
-These settings are changed with **File → Deck settings…**
+These settings are changed with **Menu → Deck settings…**
 ([chapter 10](10-saving-and-exporting.md#size-frame-rate-and-background)).
 
 ## A slide

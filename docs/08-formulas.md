@@ -66,7 +66,7 @@ A point has parts too: `p.x` and `p.y`, as in `circle.center.x`.
 
 ## Named values
 
-**More → Named value** in the Add bar adds a step that gives a number a name. Every step
+**More → Named value** among the tools of Build adds a step that gives a number a name. Every step
 after it can use the name in a formula. Change the number once, and everything computed
 from it follows:
 

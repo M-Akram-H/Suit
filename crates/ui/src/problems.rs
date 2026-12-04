@@ -14,10 +14,12 @@ impl SuitApp {
             _ => None,
         };
         let count = session.problems().count() + usize::from(stopped.is_some());
-        ui.add_space(6.0);
-        ui.strong(match count {
-            0 => "Problems".to_owned(),
-            count => format!("Problems ({count})"),
+        ui.horizontal(|ui| {
+            crate::theme::heading(ui, "Problems");
+            if count > 0 {
+                let p = crate::theme::of(ui);
+                crate::theme::badge(ui, &count.to_string(), p.warning, p.panel);
+            }
         });
         let locations = session.locations();
         let mut chosen = None;
@@ -29,7 +31,10 @@ impl SuitApp {
                 }
                 if let Some(reason) = stopped {
                     ui.horizontal(|ui| {
-                        ui.colored_label(style::WARNING, "⚠");
+                        ui.label(
+                            crate::theme::glyph(crate::theme::icon::WARNING_CIRCLE)
+                                .color(style::WARNING),
+                        );
                         ui.weak("Manim");
                         ui.label(format!("stopped before the end of the deck: {reason}"));
                     });
@@ -48,7 +53,10 @@ impl SuitApp {
                         // selected, which would take the click.
                         ui.style_mut().interaction.selectable_labels = false;
                         ui.horizontal(|ui| {
-                            ui.colored_label(style::severity_color(problem.severity), "⚠");
+                            ui.label(
+                                crate::theme::glyph(crate::theme::icon::WARNING_CIRCLE)
+                                    .color(style::severity_color(problem.severity)),
+                            );
                             ui.weak(place);
                             ui.label(&problem.message);
                         });

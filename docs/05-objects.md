@@ -15,7 +15,7 @@ can be typed at once.
 
 ## What there is
 
-### In the Add bar
+### Among the tools of Build
 
 | Button | What it makes | Starts as |
 |---|---|---|
@@ -140,13 +140,13 @@ away with **×**.
 
 ## Pictures
 
-**Picture** in the Add bar opens a file browser. Choose a PNG, JPEG, GIF, BMP or WebP file.
+**Picture** among the tools of Build opens a file browser. Choose a PNG, JPEG, GIF, BMP or WebP file.
 
 A deck remembers a picture by where it is *relative to the deck file*. Keep the pictures
 in the deck's folder, or below it, and the deck can be moved or sent to someone together
 with them.
 
-**File → Gather pictures** copies every picture that lives somewhere else into a folder
+**Menu → Gather pictures** copies every picture that lives somewhere else into a folder
 next to the deck, and points the deck at the copies.
 
 ## Groups

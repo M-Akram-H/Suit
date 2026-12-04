@@ -6,12 +6,12 @@ with a tangent. It takes about ten minutes. Suit is assumed to be running
 
 ## Start empty
 
-Suit opens the sample deck. Choose **File → New deck** for an empty one. There is one
+Suit opens the sample deck. Choose **Menu → New deck** for an empty one. There is one
 slide, called *Slide 1*, and it has no steps.
 
 ## A title
 
-1. In the **Add** bar above the canvas, click **Text**.
+1. Among the tools above the canvas (the mode **Build**), click **Text**.
 2. A text appears and the keyboard is already in its field under **Properties**: type
    `Slopes`.
 
@@ -20,7 +20,7 @@ Two steps were added to the list on the right:
 - **New text (Text)** makes the object.
 - **Write text** is the animation that brings it onto the slide.
 
-The top bar says *Asking Manim…* for a moment, and then the canvas shows the text as Manim
+The status bar along the bottom says *Asking Manim…* for a moment, and then the canvas shows the text as Manim
 draws it.
 
 To make it bigger, select the step **New text**, click **Add setting**, choose
@@ -28,7 +28,7 @@ To make it bigger, select the step **New text**, click **Add setting**, choose
 
 ## A shape that moves
 
-1. Click **Circle** in the Add bar. It arrives with a **Create circle** step.
+1. Click **Circle** among the tools of **Build**, above the canvas. It arrives with a **Create circle** step.
 2. Drag the circle on the canvas to the left. Because the circle has not moved since it was
    made, this simply changes where it is made.
 3. With the circle still picked, click **Animate ▾** (the small arrow next to *Animate*)
@@ -83,7 +83,7 @@ how.
 
 ## Save it
 
-**File → Save** (or Ctrl+S). Suit asks where: walk to a folder, type a name, and click
+**Menu → Save** (or Ctrl+S). Suit asks where: walk to a folder, type a name, and click
 **Save**. The name ends in `.suit.json`. In Docker, save into the folder the browser
 opens in, `/decks`: it is the `decks` folder next to `docker-compose.yml` on your
 computer, and anything saved elsewhere is gone when the container stops.

@@ -9,6 +9,7 @@ mod canvas;
 mod editors;
 mod exports;
 mod files;
+mod palette;
 mod present;
 mod problems;
 mod properties;
@@ -18,6 +19,7 @@ mod slides;
 mod stage;
 mod steps;
 mod style;
+pub mod theme;
 
 use std::{
     path::PathBuf,
@@ -32,7 +34,14 @@ use suit_engine::{
 };
 use suit_render::Sidecar;
 
-use crate::{bar::Dialog, canvas::Cached, present::Presenting, settings::Recent, stage::Stage};
+use crate::{
+    bar::{Dialog, Mode},
+    canvas::Cached,
+    palette::Palette,
+    present::Presenting,
+    settings::{Preferences, Recent},
+    stage::Stage,
+};
 
 pub struct SuitApp {
     pub session: Session,
@@ -82,6 +91,21 @@ pub struct SuitApp {
     keeper: Option<Keeper>,
     /// What Suits that ended without closing left, still to be offered back.
     left_behind: Vec<LeftBehind>,
+    /// What the window is for at the moment: building, the slideshow, exporting.
+    mode: Mode,
+    /// Light, dark, or as the system is.
+    theme: theme::Choice,
+    /// Whether the look has been put into the window's context yet.
+    looks_installed: bool,
+    /// Where the person's choices are kept, if they are (they are not in the tests).
+    preferences: Option<Preferences>,
+    /// Whether the list of problems is shown: as asked, or else whenever there are some.
+    problems_open: Option<bool>,
+    /// The command search, while it is open.
+    palette: Option<Palette>,
+    /// The selection the steps list last scrolled to, so that it scrolls once when the
+    /// selection changes, and not while someone scrolls it.
+    scrolled_to: Option<(usize, Option<usize>)>,
 }
 
 impl SuitApp {
@@ -113,7 +137,51 @@ impl SuitApp {
             recent: None,
             keeper: None,
             left_behind: Vec::new(),
+            mode: Mode::default(),
+            theme: theme::Choice::default(),
+            looks_installed: false,
+            preferences: None,
+            problems_open: None,
+            palette: None,
+            scrolled_to: None,
         }
+    }
+
+    /// Keeps the person's choices, such as the theme, in `file`, and starts with them.
+    pub fn keeping_preferences_in(mut self, file: PathBuf) -> SuitApp {
+        let preferences = Preferences::kept_in(file);
+        self.theme = preferences.theme();
+        self.preferences = Some(preferences);
+        self
+    }
+
+    /// Starts in the theme `choice`, and keeps it as the person's choice.
+    pub fn with_theme(mut self, choice: theme::Choice) -> SuitApp {
+        self.theme = choice;
+        if let Some(preferences) = &mut self.preferences {
+            preferences.set_theme(choice);
+        }
+        self
+    }
+
+    /// Draws the window in `choice` from now on, and remembers it.
+    pub(crate) fn set_theme(&mut self, choice: theme::Choice, ctx: &egui::Context) {
+        self.theme = choice;
+        choice.apply(ctx);
+        if let Some(preferences) = &mut self.preferences {
+            preferences.set_theme(choice);
+        }
+    }
+
+    /// How many problems the deck has, Manim stopping on it included.
+    pub(crate) fn problem_count(&self) -> usize {
+        let stopped = matches!(self.session.preview, suit_engine::Preview::Failed(_));
+        self.session.problems().count() + usize::from(stopped)
+    }
+
+    /// Whether the list of problems is shown.
+    pub(crate) fn problems_shown(&self) -> bool {
+        self.problems_open.unwrap_or(self.problem_count() > 0)
     }
 
     /// Keeps a copy of the deck in `folder` while it has unsaved changes, so that a crash
@@ -160,13 +228,10 @@ impl SuitApp {
         ICON.get_or_init(|| read().ok().map(Arc::new)).clone()
     }
 
-    /// The monospace font has the arrows and symbols the proportional one lacks.
+    /// Puts Suit's look into `ctx`: its faces, its icons, and both its themes. The window
+    /// does this by itself on its first frame.
     pub fn install_fonts(ctx: &egui::Context) {
-        let mut fonts = egui::FontDefinitions::default();
-        if let Some(proportional) = fonts.families.get_mut(&egui::FontFamily::Proportional) {
-            proportional.push("Hack".to_owned());
-        }
-        ctx.set_fonts(fonts);
+        theme::install(ctx);
     }
 
     /// Replaces the open deck, starting its preview.
@@ -195,6 +260,14 @@ impl SuitApp {
 
     /// Draws the whole window into `ui` and handles what the user did.
     pub fn show(&mut self, ui: &mut egui::Ui) {
+        if !self.looks_installed {
+            // Faces put into egui count from the next frame: this one draws nothing.
+            self.looks_installed = true;
+            theme::install(ui.ctx());
+            self.theme.apply(ui.ctx());
+            ui.ctx().request_repaint();
+            return;
+        }
         self.attach_preview(ui.ctx());
         if let Some(wait) = self.session.tick() {
             ui.ctx().request_repaint_after(wait);
@@ -219,26 +292,56 @@ impl SuitApp {
         }
         self.keys(ui.ctx());
 
-        egui::Panel::top("bar").show(ui, |ui| self.bar(ui));
-        egui::Panel::bottom("problems")
-            .resizable(true)
-            .default_size(110.0)
-            .show(ui, |ui| self.problems(ui));
+        let p = theme::of(ui);
+        let hairline = egui::Stroke::new(1.0, p.border);
+        let plain = |fill: egui::Color32, x: i8, y: i8| {
+            egui::Frame::new()
+                .fill(fill)
+                .inner_margin(egui::Margin::symmetric(x, y))
+        };
+        egui::Panel::top("tabs")
+            .frame(plain(p.chrome, 8, 0))
+            .show_separator_line(false)
+            .show(ui, |ui| self.tabs_row(ui));
+        egui::Panel::top("modes")
+            .frame(plain(p.panel, 8, 2).stroke(hairline))
+            .show(ui, |ui| self.modes_row(ui));
+        egui::Panel::top("ribbon")
+            .frame(plain(p.panel, 8, 4))
+            .show(ui, |ui| self.ribbon(ui));
+        egui::Panel::bottom("status")
+            .frame(plain(p.chrome, 8, 0))
+            .show(ui, |ui| self.status_bar(ui));
+        if self.problems_shown() {
+            egui::Panel::bottom("problems")
+                .frame(plain(p.panel, 14, 8))
+                .resizable(true)
+                .default_size(120.0)
+                .show(ui, |ui| self.problems(ui));
+        }
         egui::Panel::left("slides")
+            .frame(plain(p.side, 10, 10))
             .resizable(true)
-            .default_size(208.0)
+            .default_size(214.0)
             .show(ui, |ui| self.slides(ui));
         egui::Panel::right("steps")
+            .frame(plain(p.panel, 0, 0))
             .resizable(true)
-            .default_size(380.0)
+            .default_size(390.0)
             .show(ui, |ui| {
                 egui::Panel::bottom("properties")
+                    .frame(plain(p.panel, 14, 10))
                     .resizable(true)
                     .default_size(380.0)
                     .show(ui, |ui| self.properties(ui));
-                egui::CentralPanel::default().show(ui, |ui| self.steps(ui));
+                egui::CentralPanel::default()
+                    .frame(plain(p.panel, 14, 10))
+                    .show(ui, |ui| self.steps(ui));
             });
-        egui::CentralPanel::default().show(ui, |ui| self.stage(ui));
+        egui::CentralPanel::default()
+            .frame(plain(p.backdrop, 0, 0))
+            .show(ui, |ui| self.stage(ui));
+        self.palette(ui.ctx());
         self.dialogs(ui.ctx());
         self.grouping(ui.ctx());
         self.recover(ui.ctx());
@@ -256,8 +359,15 @@ impl SuitApp {
         if chord(Modifiers::COMMAND, Key::S) {
             self.save();
         }
+        if chord(Modifiers::COMMAND, Key::K) {
+            self.open_palette();
+        }
         // The rest are plain keys, which belong to a text field while one is being typed in.
-        if ctx.text_edit_focused() || self.dialog.is_some() || self.grouping.is_some() {
+        if ctx.text_edit_focused()
+            || self.dialog.is_some()
+            || self.grouping.is_some()
+            || self.palette.is_some()
+        {
             return;
         }
         self.copy_and_paste(ctx);

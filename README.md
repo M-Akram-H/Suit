@@ -119,7 +119,7 @@ Click once inside the picture so that your keyboard goes to Suit. Then try it:
 
 1. Press **Play** under the canvas to watch the first slide.
 2. Click another slide on the left, and a step on the right, to look around.
-3. Click **Text** in the bar above the canvas, and type. That is your first object.
+3. Click **Text** among the tools above the canvas, and type. That is your first object.
 4. Click **Present** to show the deck full screen; **→** is next, **Q** leaves.
 
 #### 4. Your own decks

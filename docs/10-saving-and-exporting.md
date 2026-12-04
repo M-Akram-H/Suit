@@ -6,7 +6,7 @@ A deck is one file whose name ends in `.suit.json`. It holds the slides, their s
 names of the objects, and the deck's size and frame rate. [Chapter 13](13-deck-file-format.md)
 describes what is inside.
 
-| File menu | What it does |
+| Menu | What it does |
 |---|---|
 | **New deck** | An empty deck with one slide |
 | **Open…** | Opens a deck. Suit's own file browser walks through folders; only decks are listed. |
@@ -15,7 +15,7 @@ describes what is inside.
 | **Save** (Ctrl+S) | Saves to the deck's file, asking for one the first time |
 | **Save as…** | Saves under another name or in another folder |
 
-A dot after the name in the top bar means there are unsaved changes. Closing the window,
+A dot after the deck's name in its tab means there are unsaved changes. Closing the window,
 or opening another deck, asks first what to do with them.
 
 Undo and Redo are not saved: they belong to the session.
@@ -58,7 +58,7 @@ A deck names its pictures by where they are relative to the deck file, so a deck
 pictures can be moved together. If you save a deck to another folder, the names are
 rewritten so that they still point at the same files.
 
-**File → Gather pictures** copies the pictures that are somewhere else into a folder next
+**Menu → Gather pictures** copies the pictures that are somewhere else into a folder next
 to the deck. Do this before sending a deck to someone.
 
 ## Exporting
@@ -66,7 +66,7 @@ to the deck. Do this before sending a deck to someone.
 A deck can leave Suit in three forms. Each is written next to the deck, so the deck has
 to have been saved once; and none is written while Problems lists errors.
 
-| File menu | Gives | For |
+| Menu, or the tools of Export | Gives | For |
 |---|---|---|
 | **Export PDF…** | `talk.pdf` | Printing, handing out, reading without Manim |
 | **Export website…** | the folder `talk-website` | Watching the talk in any browser, on any device, and putting it online |
@@ -74,7 +74,7 @@ to have been saved once; and none is written while Problems lists errors.
 
 ## Exporting a PDF
 
-**File → Export PDF…** asks one thing:
+**Menu → Export PDF…** asks one thing:
 
 | Choice | Pages |
 |---|---|
@@ -94,7 +94,7 @@ slides…* and Export waits with it.
 
 ## Exporting a website
 
-**File → Export website…** turns the deck into a website: every slide rendered by Manim
+**Menu → Export website…** turns the deck into a website: every slide rendered by Manim
 as a video, and a player that runs them in the browser the way **Present** runs them in
 Suit. It works on a computer, a tablet or a phone, from a web host or straight from the
 disk.
@@ -106,7 +106,7 @@ disk.
 | **Put my notes on it, shown with N** | The slides' notes go with them, and N or a button shows them. Off unless you tick it, because anyone who opens the website can read them. |
 | **Encode the videos with the graphics card, if it can** | Lets an NVIDIA, AMD or Intel graphics card turn Manim's pictures into video, which it does several times faster than the processor ([below](#how-long-it-takes)). On unless you untick it; where there is no such card, or its encoder fails, the processor does it. |
 
-**Export** starts Manim, and the top bar shows how far it has got: *Rendering the
+**Export** starts Manim, and the status bar shows how far it has got: *Rendering the
 slides*, then *Making the rewind videos*, then *Getting the videos ready for the web*.
 While a graphics card encodes the videos, the bar says *Rendering the slides with the
 graphics card*. The sample deck, 22 seconds of slides, takes about 25 seconds at full HD
@@ -234,7 +234,7 @@ folder on your computer instead.
 
 ## Exporting Python
 
-**File → Export Python** writes the deck as a Python file for
+**Menu → Export Python** writes the deck as a Python file for
 [manim-slides](https://manim-slides.eertmans.be/), next to the deck and with the same
 name: `talk.suit.json` gives `talk.py`. A deck with errors in Problems is not exported
 until they are fixed.
@@ -318,7 +318,7 @@ tests check them against the number of frames Manim really renders.
 
 ## Size, frame rate and background
 
-A new deck is 1920×1080 at 60 frames per second on black. **File → Deck settings…**
+A new deck is 1920×1080 at 60 frames per second on black. **Menu → Deck settings…**
 changes that:
 
 | Setting | Meaning |

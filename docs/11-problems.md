@@ -66,7 +66,7 @@ others, as warnings.
 
 ## 3. Manim not getting through the deck
 
-If Manim stops with an error of its own, the top bar says *Preview stopped:* with the
+If Manim stops with an error of its own, the status bar says *Preview stopped:* with the
 reason, and Problems repeats it as *Manim stopped before the end of the deck*. The canvas
 keeps the last pictures it got, and says that they are earlier ones.
 
@@ -79,7 +79,7 @@ The usual causes:
 | A Python error naming a step's code | A **Python code** step that fails. |
 | A division by zero | A formula that divides by zero, outside a graph. |
 
-**Try again** in the top bar runs the deck again. If Manim seems stuck, **Stop** appears
+**Try again** in the status bar runs the deck again. If Manim seems stuck, **Stop** appears
 after four seconds; nothing is lost by pressing it.
 
 ## What the checker promises

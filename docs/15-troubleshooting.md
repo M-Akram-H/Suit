@@ -41,7 +41,7 @@ to do that, so this only happens with a copy made in another way. Clone again wi
 **Keys do nothing.**
 Click once inside the picture: the keyboard goes to Suit only while the picture has it.
 Keys the browser keeps for itself (F5, Ctrl+W, sometimes Ctrl+S) never arrive; use the
-**Present** button and the **File** menu.
+**Present** button and the **Menu**.
 
 **The picture is blurred, or everything is too small.**
 The browser scales the screen inside the container to its window. Set `SUIT_SCREEN` in
@@ -76,14 +76,14 @@ Suit tried three ways of drawing its window and none started, which is mostly a 
 driver that is missing or too old. The note says what the system reported.
 
 **A formula needs a LaTeX package Suit did not bring.**
-The top bar names the file LaTeX could not find. On Fedora, install it with
+The status bar names the file LaTeX could not find. On Fedora, install it with
 `sudo dnf install 'tex(name.sty)'`. On Windows, the TinyTeX that came with Suit has its
 own package manager: in a command window, run
 `"%LOCALAPPDATA%\Programs\Suit\TinyTeX\bin\windows\tlmgr.bat" install name`.
 
 ## The canvas stays empty
 
-**The top bar says *Preview stopped: … has no Manim*, or *There is no Python here*.**
+**The status bar says *Preview stopped: … has no Manim*, or *There is no Python here*.**
 Suit has not found a Python with Manim. `suit-cli doctor` (on Windows
 `"%LOCALAPPDATA%\Programs\Suit\suit-cli.exe" doctor`) says which Python it uses and what
 that Python says when asked to draw. An installed Suit brings its own: if it is missing,
@@ -109,7 +109,7 @@ If the deck has a **Python code** step, look there first. Otherwise a formula pr
 divides by zero.
 
 **The canvas says *Manim stopped before this, so the picture is an earlier one*.**
-Manim could not run the deck as it is now, and the canvas kept what it had. The top bar
+Manim could not run the deck as it is now, and the canvas kept what it had. The status bar
 and Problems say why.
 
 ## Things that look wrong but are Manim
@@ -161,7 +161,7 @@ rendered result ([chapter 10](10-saving-and-exporting.md#rendering-and-presentin
 
 **Export PDF… says *Waiting for Manim to finish the slides…***
 The PDF is drawn from what Manim showed, and the last edit has not reached every slide
-yet. It goes on by itself within seconds. If the top bar says *Preview stopped*, press
+yet. It goes on by itself within seconds. If the status bar says *Preview stopped*, press
 **Try again** there first.
 
 **Export website… says the folder *has other files in it*.**
@@ -175,7 +175,7 @@ exceptions are a slide that takes very long to render or a disk that is full. Ex
 Python and rendering it with `manim-slides render` (above) shows Manim's whole message.
 
 **The website is not rendered with my graphics card.**
-The top bar says *Rendering the slides with the graphics card* when it is. Suit uses
+The status bar says *Rendering the slides with the graphics card* when it is. Suit uses
 NVIDIA cards on Windows and Linux, and AMD and Intel ones on Windows, with their usual
 drivers installed. It tries the card with a few pictures when the export starts, and
 where that fails it says why in the file `render.log`, in the newest `render-…` folder
@@ -215,7 +215,7 @@ docker compose down --volumes        # with Docker
 Open an issue at <https://github.com/M-Akram-H/Suit/issues> with:
 
 - what you did, what you expected, and what happened instead;
-- the message from the top bar or from Problems, word for word;
+- the message from the status bar or from Problems, word for word;
 - the deck file, if you can share it;
 - how you run Suit (Docker or directly), and on which system.
 

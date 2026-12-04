@@ -13,8 +13,12 @@ use suit_sig::{AnimParam, AnimParamType, Role};
 use crate::{
     SuitApp,
     editors::{self, Scope, Slot},
-    style::{self, ROW},
+    style,
+    theme::{self, icon},
 };
+
+/// The height of a step in the list.
+const STEP: f32 = 32.0;
 
 impl SuitApp {
     /// The object a new step is about: the one picked on the canvas, else the newest.
@@ -30,12 +34,17 @@ impl SuitApp {
         let Some(slide) = self.session.deck.slides.get(self.session.slide) else {
             return;
         };
-        ui.add_space(6.0);
-        ui.strong(format!(
-            "Steps · slide {} “{}”",
-            self.session.slide + 1,
-            slide.title
-        ));
+        ui.horizontal(|ui| {
+            theme::heading(ui, "Steps");
+            ui.label(
+                egui::RichText::new(format!(
+                    "slide {} · {}",
+                    self.session.slide + 1,
+                    slide.title
+                ))
+                .color(theme::of(ui).weak),
+            );
+        });
         let is_media = matches!(slide.content, SlideContent::Media { .. });
         self.step_buttons(ui);
         ui.add_space(2.0);
@@ -49,6 +58,9 @@ impl SuitApp {
         let fps = f64::from(session.deck.config.fps);
         let problems = session.problems_of(session.slide);
         let mut chosen = None;
+        let here = (session.slide, session.step);
+        let scroll = self.scrolled_to != Some(here);
+        self.scrolled_to = Some(here);
         egui::ScrollArea::vertical()
             .auto_shrink(false)
             .show(ui, |ui| {
@@ -58,9 +70,14 @@ impl SuitApp {
                 for row in rows {
                     let step = row.map(|(index, _)| index);
                     let (rect, response) =
-                        ui.allocate_exact_size(vec2(ui.available_width(), ROW), Sense::click());
+                        ui.allocate_exact_size(vec2(ui.available_width(), STEP), Sense::click());
                     let (number, icon, headline, frames) = match row {
-                        None => (String::new(), "⏵", "Start of the slide".to_owned(), 0),
+                        None => (
+                            String::new(),
+                            icon::FLAG,
+                            "Start of the slide".to_owned(),
+                            0,
+                        ),
                         Some((index, node)) => {
                             let frames = session
                                 .checked
@@ -77,16 +94,23 @@ impl SuitApp {
                     };
                     let selected = step == session.step;
                     style::as_button(&response, selected, &headline);
+                    if selected && scroll {
+                        response.scroll_to_me(Some(egui::Align::Center));
+                    }
 
-                    let painter = ui.painter_at(rect);
+                    let p = theme::of(ui);
+                    let painter = ui.painter_at(rect.expand(1.0));
+                    let card = rect.shrink2(vec2(0.0, 2.0));
                     if selected {
-                        painter.rect_filled(
-                            rect,
-                            4.0,
-                            ui.visuals().selection.bg_fill.gamma_multiply(0.6),
+                        painter.rect(
+                            card,
+                            8.0,
+                            p.accent_bg,
+                            egui::Stroke::new(1.5, p.accent),
+                            egui::StrokeKind::Inside,
                         );
                     } else if response.hovered() {
-                        painter.rect_filled(rect, 4.0, ui.visuals().widgets.hovered.weak_bg_fill);
+                        painter.rect_filled(card, 8.0, p.hover);
                     }
                     // While the slide plays, a bar marks the step the playback is in.
                     let span = row.and_then(|(_, node)| session.checked.notes.get(&node.id));
@@ -94,15 +118,16 @@ impl SuitApp {
                     if let (Some(frame), Some(span)) = (playing, span)
                         && span.contains(&(frame as u32))
                     {
-                        let bar = Rect::from_min_size(rect.min, vec2(3.0, rect.height()));
-                        painter.rect_filled(bar, 1.0, style::ACCENT);
+                        let bar = Rect::from_min_size(card.min, vec2(3.0, card.height()));
+                        painter.rect_filled(bar, 1.5, p.accent);
                     }
                     let middle = rect.center().y;
-                    let weak = ui.visuals().weak_text_color();
+                    let weak = p.weak;
                     // Steps that take time carry the slide; the rest is preparation.
-                    let color = match frames {
-                        0 => ui.visuals().text_color(),
-                        _ => ui.visuals().strong_text_color(),
+                    let color = match (selected, frames) {
+                        (true, _) => p.accent_text,
+                        (false, 0) => p.weak,
+                        (false, _) => p.text,
                     };
                     painter.text(
                         pos2(rect.left() + 22.0, middle),
@@ -115,7 +140,7 @@ impl SuitApp {
                         pos2(rect.left() + 30.0, middle),
                         Align2::LEFT_CENTER,
                         icon,
-                        FontId::proportional(13.0),
+                        FontId::new(15.0, egui::FontFamily::Name(theme::ICONS.into())),
                         color,
                     );
 
@@ -142,8 +167,8 @@ impl SuitApp {
                             .text(
                                 pos2(right, middle),
                                 Align2::RIGHT_CENTER,
-                                "⚠",
-                                FontId::proportional(13.0),
+                                icon::WARNING_CIRCLE,
+                                FontId::new(15.0, egui::FontFamily::Name(theme::ICONS.into())),
                                 color,
                             )
                             .left()
@@ -186,15 +211,18 @@ impl SuitApp {
         ui.horizontal_wrapped(|ui| {
             ui.add_enabled_ui(target.is_some(), |ui| {
                 let Some(target) = &target else {
-                    for label in ["Animate", "Change", "Show", "Hide"] {
-                        let _ = ui
-                            .button(label)
+                    for (glyph, label) in [
+                        (icon::PLAY_CIRCLE, "Animate"),
+                        (icon::PENCIL_SIMPLE, "Change"),
+                        (icon::EYE, "Show"),
+                        (icon::EYE_SLASH, "Hide"),
+                    ] {
+                        let _ = theme::tool_plain(ui, glyph, label)
                             .on_disabled_hover_text("Add an object first.");
                     }
                     return;
                 };
-                if ui
-                    .button("Animate")
+                if theme::tool_plain(ui, icon::PLAY_CIRCLE, "Animate")
                     .on_hover_text("Add an animation of the selected object")
                     .clicked()
                 {
@@ -208,7 +236,7 @@ impl SuitApp {
                     .map(|object| animations_for(&self.session, object))
                     .unwrap_or_default();
                 let other = ui
-                    .menu_button("▾", |ui| {
+                    .menu_button(theme::glyph(icon::CARET_DOWN), |ui| {
                         for (purpose, anims) in &choices {
                             ui.weak(*purpose);
                             for (name, anim) in anims {
@@ -229,8 +257,7 @@ impl SuitApp {
                 other.widget_info(|| {
                     egui::WidgetInfo::labeled(egui::WidgetType::Button, true, "Other animations")
                 });
-                if ui
-                    .button("Change")
+                if theme::tool_plain(ui, icon::PENCIL_SIMPLE, "Change")
                     .on_hover_text("Change the selected object instantly, between two frames")
                     .clicked()
                 {
@@ -240,8 +267,7 @@ impl SuitApp {
                         call,
                     });
                 }
-                if ui
-                    .button("Show")
+                if theme::tool_plain(ui, icon::EYE, "Show")
                     .on_hover_text("Put the selected object on the slide without an animation")
                     .clicked()
                 {
@@ -249,8 +275,7 @@ impl SuitApp {
                         targets: vec![target.clone()],
                     });
                 }
-                if ui
-                    .button("Hide")
+                if theme::tool_plain(ui, icon::EYE_SLASH, "Hide")
                     .on_hover_text("Take the selected object off the slide without an animation")
                     .clicked()
                 {
@@ -259,8 +284,7 @@ impl SuitApp {
                     });
                 }
             });
-            if ui
-                .button("Pause")
+            if theme::tool_plain(ui, icon::PAUSE_CIRCLE, "Pause")
                 .on_hover_text("Hold still for a moment")
                 .clicked()
             {
@@ -269,7 +293,7 @@ impl SuitApp {
                 });
             }
             let more = ui
-                .menu_button("More", |ui| {
+                .menu_button(theme::with(icon::DOTS_THREE_CIRCLE, "More"), |ui| {
                     ui.add_enabled_ui(target.is_some(), |ui| {
                         if ui
                             .button("Keep doing…")
@@ -617,14 +641,15 @@ pub(crate) fn starting_animation(target: &Place, on_slide: bool) -> Anim {
 
 fn icon(command: &Command) -> &'static str {
     match command {
-        Command::LetObject { .. } | Command::LetValue { .. } => "+",
-        Command::Apply { .. } => "✏",
-        Command::Add { .. } => "👁",
-        Command::Remove { .. } => "🚫",
-        Command::Play { .. } => "▶",
-        Command::Wait { .. } => "⏸",
-        Command::Attach { .. } => "🔁",
-        Command::Detach { .. } => "⏹",
-        Command::Raw(_) => "🐍",
+        Command::LetObject { .. } => icon::PLUS_CIRCLE,
+        Command::LetValue { .. } => icon::HASH,
+        Command::Apply { .. } => icon::PENCIL_SIMPLE,
+        Command::Add { .. } => icon::EYE,
+        Command::Remove { .. } => icon::EYE_SLASH,
+        Command::Play { .. } => icon::PLAY_CIRCLE,
+        Command::Wait { .. } => icon::PAUSE_CIRCLE,
+        Command::Attach { .. } => icon::REPEAT,
+        Command::Detach { .. } => icon::STOP_CIRCLE,
+        Command::Raw(_) => icon::CODE,
     }
 }

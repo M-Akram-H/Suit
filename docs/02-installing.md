@@ -45,7 +45,7 @@ that may go: Suit no longer uses it.
 | Shortcuts | The Start menu, under *Suit*, and the desktop |
 
 **More LaTeX.** The LaTeX that comes with Suit has what Manim's ordinary formulas need.
-For a formula that uses a package it does not have, the top bar names the file LaTeX
+For a formula that uses a package it does not have, the status bar names the file LaTeX
 could not find; [chapter 15](15-troubleshooting.md#the-installers) says how to add it.
 
 **Uninstalling**: Settings → Apps → Suit, or **Start menu → Suit → Uninstall Suit**. It
@@ -91,7 +91,7 @@ can also be opened by double-clicking it.
 | What Manim has typeset | `~/.cache/suit` |
 
 **More LaTeX.** The package brings what Manim's ordinary formulas need. If a formula uses
-a LaTeX package that is missing, the top bar names the file LaTeX could not find; install
+a LaTeX package that is missing, the status bar names the file LaTeX could not find; install
 it with `sudo dnf install 'tex(name.sty)'`, or everything at once with
 `sudo dnf install texlive-scheme-medium`.
 
@@ -164,7 +164,7 @@ Click once inside the picture so that the keyboard goes to Suit, and carry on wi
 The container sees one folder of your computer: **`decks`**, inside the Suit folder.
 In the container it is called `/decks`, and Suit's file browser opens there.
 
-- Save your decks there (**File → Save as…**).
+- Save your decks there (**Menu → Save as…**).
 - Put the pictures you want to use there, before choosing them with **Picture**.
 - Exports appear there.
 
@@ -200,7 +200,7 @@ SUIT_PORT=6080
   settings.
 - **Some keys belong to the browser.** F5 reloads the page, Ctrl+W closes the tab, and
   Ctrl+S may ask to save the page. Use Suit's buttons and menus for those: **Present**,
-  **File → Save**. A reload is harmless, by the way: Suit keeps running in the container
+  **Menu → Save**. A reload is harmless, by the way: Suit keeps running in the container
   and the page connects again.
 - **Copy and paste** between your computer and Suit goes through the clipboard panel of
   the handle.

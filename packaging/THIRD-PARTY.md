@@ -5,6 +5,8 @@ besides. They are not Suit's: each keeps its own licence, which is installed wit
 
 | What | For | Licence | Where its licence is |
 |---|---|---|---|
+| Inter 4.1, by Rasmus Andersson | The window's typeface, built into Suit | SIL Open Font License 1.1 | `crates/ui/assets/fonts/Inter-LICENSE.txt` in Suit's source |
+| Phosphor icons, through the egui-phosphor crate | The window's icons, built into Suit | MIT | the egui-phosphor and Phosphor projects |
 | Python 3.12, built by python-build-standalone | Running Manim | Python Software Foundation License, and those of the libraries built into it | `python/LICENSE.txt` (Windows), `python/lib/python3.12/LICENSE.txt` (Linux) |
 | Manim Community 0.21.0 | Drawing and animating | MIT | `…/site-packages/manim-0.21.0.dist-info` |
 | manim-slides 5.7.0 | Rendering slides for the website | MIT | `…/site-packages/manim_slides-5.7.0.dist-info` |
