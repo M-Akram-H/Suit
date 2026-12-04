@@ -2179,6 +2179,54 @@
         ],
         "reshapes": false
       }
+    ],
+    "transform_by": [
+      {
+        "receiver": "Mobject",
+        "params": [
+          {
+            "name": "a",
+            "ty": {
+              "base": "real"
+            },
+            "required": true,
+            "pass": "positional"
+          },
+          {
+            "name": "b",
+            "ty": {
+              "base": "real"
+            },
+            "required": true,
+            "pass": "positional"
+          },
+          {
+            "name": "c",
+            "ty": {
+              "base": "real"
+            },
+            "required": true,
+            "pass": "positional"
+          },
+          {
+            "name": "d",
+            "ty": {
+              "base": "real"
+            },
+            "required": true,
+            "pass": "positional"
+          },
+          {
+            "name": "about_point",
+            "ty": {
+              "base": "vec"
+            },
+            "required": false,
+            "pass": "keyword"
+          }
+        ],
+        "reshapes": false
+      }
     ]
   },
   "queries": {

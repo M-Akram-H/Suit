@@ -73,6 +73,7 @@ In Properties, **do** chooses what changes:
 | align to | Lines it up with another object |
 | scale, scale to fit width / height | Resizes it |
 | rotate, flip, stretch | Turns, mirrors or stretches it |
+| transform by | Applies a 2×2 matrix to every point ([below](#applying-a-matrix)) |
 | set color, set fill, set stroke, set opacity | Recolours it |
 | set x, set y | Sets one coordinate |
 | set value | Changes a number |
@@ -84,6 +85,35 @@ In Properties, **do** chooses what changes:
 > Manim morphs in straight lines. An animated *rotate* therefore shrinks the object on
 > the way instead of turning it. Suit warns about this; use the **Rotate** animation to
 > turn something.
+
+### Applying a matrix
+
+**Apply a matrix** under **Change it** moves every point (x, y) of an object by a 2×2
+matrix with the numbers a, b, c, d:
+
+```
+x′ = a·x + b·y
+y′ = c·x + d·y
+```
+
+It animates the way there: each point goes in a straight line from where it is to where
+the matrix sends it, which is exactly how a linear map is shown in a lecture. It works on
+anything: a shape, a formula, a graph, a whole set of axes. The matrix is taken about the
+centre of the frame, so the origin stays where it is.
+
+Properties shows the four numbers **a**, **b**, **c**, **d** and says in words what the
+matrix does: its determinant, whether areas grow or shrink, whether the picture is
+mirrored, and whether it can be undone at all (a determinant of 0 flattens everything
+onto a line).
+
+**More → Apply a matrix to the slide** does it to everything on the slide at once, in one
+step: one animation for each object, all with the same matrix. Properties then shows the
+matrix once, and changing it changes it for all of them; **Each object** opens them one
+by one, to leave an object out or give it a matrix of its own. The command search
+(Ctrl+K) finds it too, as *matrix*.
+
+To show what a matrix does to the plane, put a grid of axes on the slide first
+(**More → Grid** on the Build ribbon): it is carried along with everything else.
 
 ## Instant steps
 

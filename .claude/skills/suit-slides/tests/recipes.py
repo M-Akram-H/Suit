@@ -156,8 +156,19 @@ s.play(FadeOut(left), FadeOut(divider), FadeOut(right))
 s.play(Create(spinner))
 s = deck.slide("Waiting", loop=True)
 s.play(Rotate(spinner, angle=PI / 2), run_time=1, rate="linear")
-s = deck.slide("End")
+s = deck.slide("A matrix")
 s.play(FadeOut(spinner))
+
+# 17
+grid = s.new("grid", "NumberPlane")
+square = s.new("square", "Square", side_length=1, color=YELLOW, fill_opacity=0.5)
+square.then("move_to", (0.5, 0.5))
+s.play(Create(grid), FadeIn(square))
+shear = (1, 1, 0, 1)
+s.play(animate(grid, "transform_by", *shear),
+       animate(square, "transform_by", *shear), run_time=2)
+s = deck.slide("End")
+s.play(FadeOut(grid), FadeOut(square))
 
 path = deck.save(out / "recipes.suit.json")
 if "--preview" in sys.argv:

@@ -21,6 +21,7 @@ enum Act {
     DuplicateSlide,
     DeleteSlide,
     ClearSlide,
+    MatrixSlide,
     CopyStep,
     PasteStep,
     DeleteStep,
@@ -115,6 +116,12 @@ fn entries() -> Vec<Entry> {
             "Clear the slide",
             "fade out everything empty",
             Act::ClearSlide,
+        ),
+        (
+            icon::GRID_FOUR,
+            "Apply a matrix to the slide",
+            "linear transformation map shear rotate stretch reflect everything",
+            Act::MatrixSlide,
         ),
         (icon::COPY_SIMPLE, "Copy step", "clipboard", Act::CopyStep),
         (
@@ -356,6 +363,11 @@ impl SuitApp {
             Act::DeleteSlide => self.session.delete_slide(),
             Act::ClearSlide => {
                 if self.session.clear_slide().is_none() {
+                    self.notice = Some("Nothing is on the slide here.".to_owned());
+                }
+            }
+            Act::MatrixSlide => {
+                if self.session.transform_slide(crate::steps::SHEAR).is_none() {
                     self.notice = Some("Nothing is on the slide here.".to_owned());
                 }
             }

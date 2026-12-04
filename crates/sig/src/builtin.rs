@@ -590,6 +590,18 @@ fn methods(b: &mut Builder) {
         [vec![req("angle", REAL), kw("axis", VEC)], about()].concat(),
     );
     b.method("flip", m, vec![pos("axis", VEC)]);
+    // Suit's own (`codegen/src/maths.py`): the linear map with the matrix ⟨a b; c d⟩.
+    b.method(
+        "transform_by",
+        m,
+        vec![
+            req("a", REAL),
+            req("b", REAL),
+            req("c", REAL),
+            req("d", REAL),
+            kw("about_point", VEC),
+        ],
+    );
     b.method("stretch", m, vec![req("factor", REAL), req("dim", INT)]);
     b.method("set_x", m, vec![req("x", REAL)]);
     b.method("set_y", m, vec![req("y", REAL)]);

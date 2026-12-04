@@ -342,14 +342,33 @@ fn edit_command(
             }
         }
         Command::Play { anims } => {
-            let mut removed = None;
-            for (index, anim) in anims.iter_mut().enumerate() {
-                ui.push_id(index, |ui| {
-                    if edit_anim(ui, scope, anim, subject, run_time) {
-                        removed = Some(index);
-                    }
+            // Several objects moved by one matrix: the matrix is shown and changed once.
+            let shared = anims.len() >= 2
+                && anims.iter().all(|anim| {
+                    matches!(&anim.item, Anim::Animate { calls, .. }
+                        if calls.len() == 1 && &*calls[0].method == "transform_by")
                 });
-                ui.add_space(4.0);
+            if shared {
+                shared_matrix(ui, scope, anims);
+            }
+            let mut removed = None;
+            let mut each = |ui: &mut egui::Ui| {
+                for (index, anim) in anims.iter_mut().enumerate() {
+                    ui.push_id(index, |ui| {
+                        if edit_anim(ui, scope, anim, subject, run_time) {
+                            removed = Some(index);
+                        }
+                    });
+                    ui.add_space(4.0);
+                }
+            };
+            match shared {
+                true => {
+                    egui::CollapsingHeader::new("Each object")
+                        .default_open(false)
+                        .show(ui, each);
+                }
+                false => each(ui),
             }
             if let Some(index) = removed.filter(|_| anims.len() > 1) {
                 anims.remove(index);
@@ -766,6 +785,61 @@ fn chain_depth(object: &Object) -> usize {
     }
 }
 
+/// The one matrix a step moves several objects by: its numbers, edited for all of them.
+fn shared_matrix(ui: &mut egui::Ui, scope: &Scope, anims: &mut [Node<Anim>]) {
+    let Some(Anim::Animate { calls, .. }) = anims.first().map(|anim| &anim.item) else {
+        return;
+    };
+    let mut call = calls[0].clone();
+    let before = call.clone();
+    ui.label(
+        crate::theme::medium(format!("{} objects move by one matrix", anims.len()))
+            .color(crate::theme::of(ui).text),
+    );
+    if let Some(sig) = scope
+        .sig
+        .method(&Sym::from(suit_sig::ROOT_KIND), &call.method)
+    {
+        let slots: Vec<Slot> = sig.params.iter().map(Slot::from).collect();
+        ui.push_id("shared matrix", |ui| {
+            editors::args(ui, scope, &slots, &mut call.args)
+        });
+    }
+    matrix_note(ui, &call);
+    if call != before {
+        for anim in anims.iter_mut() {
+            if let Anim::Animate { calls, .. } = &mut anim.item {
+                calls[0] = call.clone();
+            }
+        }
+    }
+    ui.add_space(4.0);
+}
+
+/// Under a matrix, what it does to the plane: where it takes a point, and its determinant.
+fn matrix_note(ui: &mut egui::Ui, call: &Call) {
+    let Some(matrix) = suit_engine::matrix_of(call) else {
+        return;
+    };
+    let [a, b, c, d] = matrix;
+    let p = crate::theme::of(ui);
+    let cell = |value: f64| {
+        let text = format!("{value:.2}");
+        text.trim_end_matches('0').trim_end_matches('.').to_owned()
+    };
+    ui.label(
+        RichText::new(format!(
+            "x′ = {} x + {} y,   y′ = {} x + {} y",
+            cell(a),
+            cell(b),
+            cell(c),
+            cell(d)
+        ))
+        .color(p.weak),
+    );
+    ui.label(RichText::new(suit_engine::matrix_in_words(matrix)).color(p.weak));
+}
+
 /// A call of `method` with whatever it cannot do without already filled in.
 fn starting_call(scope: &Scope, kind: &Sym, method: &Sym) -> Call {
     let mut call = Call::new(method);
@@ -776,6 +850,9 @@ fn starting_call(scope: &Scope, kind: &Sym, method: &Sym) -> Call {
     // To fill is to say with what and how much: an inside mostly starts fully transparent,
     // and a colour alone would leave it so. Likewise to outline what has no outline.
     let bare = scope.sig.outline(kind) == Some(Outline::Bare);
+    if &**method == "transform_by" {
+        return suit_engine::matrix_call(crate::steps::SHEAR);
+    }
     if &**method == "set_fill" {
         call = call.arg("color", Expr::konst("WHITE")).arg("opacity", 1.0);
     } else if &**method == "set_stroke" && bare {
@@ -822,6 +899,7 @@ fn edit_call(ui: &mut egui::Ui, scope: &Scope, kind: &Sym, call: &mut Call) {
         Some(sig) => {
             let slots: Vec<Slot> = sig.params.iter().map(Slot::from).collect();
             editors::args(ui, scope, &slots, &mut call.args);
+            matrix_note(ui, call);
         }
         None => {
             ui.colored_label(style::ERROR, format!("A {kind} cannot do this."));

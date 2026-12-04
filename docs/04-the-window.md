@@ -109,7 +109,7 @@ The buttons above the list act on the object that is picked, or on the selected 
 | **Change** | Changes the object instantly, between two frames. |
 | **Show**, **Hide** | Puts the object on the slide, or takes it off, without an animation. |
 | **Pause** | Holds still for a moment. |
-| **More** | Keep doing…, Stop keeping on, Duplicate, Python code, Group…, Clear the slide, Copy step, Paste step |
+| **More** | Keep doing…, Stop keeping on, Duplicate, Python code, Group…, Clear the slide, Apply a matrix to the slide, Copy step, Paste step |
 | **↑**, **↓** | Move the selected step. |
 | **Delete** | Deletes the selected step. |
 

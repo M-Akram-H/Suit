@@ -27,6 +27,7 @@ pub use suit_export::{
 };
 use suit_sig::Signature;
 
+pub use crate::edit::{matrix_call, matrix_in_words, matrix_of};
 pub use crate::present::{PresentOptions, Presenter};
 pub use crate::preview::{Preview, stretches};
 use crate::preview::{Shared, Worker};

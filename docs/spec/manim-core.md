@@ -1,6 +1,6 @@
 # Manim Core — abstract syntax, AST, type system and semantics
 
-Draft 0.13 · 2026-11-15 · pinned to **manim 0.21.0** and **manim-slides 5.7.0**
+Draft 0.14 · 2026-12-04 · pinned to **manim 0.21.0** and **manim-slides 5.7.0**
 
 Manim has no syntax of its own: a scene is a Python method that calls a library. What this
 document formalises is the small language *embedded* in those calls — make objects, change
@@ -1303,9 +1303,19 @@ where its two lines meet once both are extended, and empty if they are parallel;
 
 **Methods.** On `Mobject`: `shift`, `move_to`, `next_to`, `to_edge`, `to_corner`,
 `align_to`, `set_x`, `set_y`, `scale`, `scale_to_fit_width`, `scale_to_fit_height`, `rotate`,
-`flip`, `stretch`, `arrange`, `set_color`, `become`. On `VMobject`: `set_opacity`,
-`set_fill`, `set_stroke`. `set_value` on `ValueTracker` and on `DecimalNumber`, whose
-parameter Manim calls `value` on the one and `number` on the other. `touch` on `Tangent`.
+`flip`, `stretch`, `transform_by`, `arrange`, `set_color`, `become`. On `VMobject`:
+`set_opacity`, `set_fill`, `set_stroke`. `set_value` on `ValueTracker` and on
+`DecimalNumber`, whose parameter Manim calls `value` on the one and `number` on the other.
+`touch` on `Tangent`.
+
+- `transform_by(a, b, c, d)`, with `about_point: Vec` as a keyword, is Suit's, written for
+  the export in `maths.py` like the four kinds above and held to that file by the catalogue
+  check. It is Manim's `apply_matrix([[a, b], [c, d]], about_point=ORIGIN)` unless another
+  point is given: every point `p` of the receiver goes to `M (p − o) + o` for the matrix `M`
+  and the point `o`, `z` left as it is. Animated (`Animate`, §4), each point travels the
+  straight segment from `p` to `M (p − o) + o`, so that at the fraction `t` of the way the
+  receiver is `((1 − t) I + t M)` applied about `o`: the familiar picture of a linear map.
+  The export brings `maths.py` along to every file that calls it.
 
 - `arrange` lines up the children of its receiver, so it is of use on a group; it is a
   method of every `Mobject` all the same, as it is in Manim.

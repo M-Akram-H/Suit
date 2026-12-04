@@ -1858,3 +1858,49 @@ fn unsaved_work_left_by_a_crash_is_offered_back() {
     // Nothing more is offered next time: the copy is this Suit's own now.
     assert!(suit_engine::recovery::left_behind(&folder).is_empty());
 }
+
+#[test]
+fn a_matrix_is_applied_to_the_whole_slide_and_changed_once() {
+    let mut window = open(Session::blank());
+    press(&mut window, "Circle");
+    press(&mut window, "Square");
+    menu(&mut window, "More steps", "Apply a matrix to the slide");
+    assert_eq!(
+        headlines(&window).last().unwrap(),
+        "Change circle: transform_by + Change square: transform_by"
+    );
+    assert!(
+        window
+            .query_by_label("2 objects move by one matrix")
+            .is_some()
+    );
+    assert!(
+        window
+            .query_by_label("determinant 1: areas stay as they are")
+            .is_some()
+    );
+    // The matrix is changed in one place, for both: its first number is dragged.
+    let first = window
+        .get_all(By::new().role(Role::SpinButton))
+        .next()
+        .expect("the matrix's first number")
+        .rect();
+    window.hover_at(first.center());
+    window.drag_at(first.center());
+    window.hover_at(first.center() + egui::vec2(60.0, 0.0));
+    window.drop_at(first.center() + egui::vec2(60.0, 0.0));
+    window.run_ok();
+    let session = &window.state().session;
+    let suit_core::Command::Play { anims } = &session.selected().unwrap().item else {
+        panic!("an animation");
+    };
+    let matrices: Vec<_> = anims
+        .iter()
+        .map(|anim| match &anim.item {
+            suit_core::Anim::Animate { calls, .. } => suit_engine::matrix_of(&calls[0]),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(matrices[0], matrices[1], "both move by the same matrix");
+    assert_ne!(matrices[0], Some([1.0, 1.0, 0.0, 1.0]), "it was changed");
+}

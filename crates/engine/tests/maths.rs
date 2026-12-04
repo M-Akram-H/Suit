@@ -87,3 +87,32 @@ fn every_maths_object_is_drawn_by_manim() {
         );
     }
 }
+
+#[test]
+#[ignore = "needs Manim"]
+fn a_matrix_moves_every_point_where_it_says() {
+    let mut session = Session::blank();
+    let square = session.add_object("Square").unwrap();
+    // A shear: (x, y) goes to (x + y, y). The square from -1 to 1 becomes a slanted one
+    // from -2 to 2 across, as high as it was.
+    session.transform_slide([1.0, 1.0, 0.0, 1.0]).unwrap();
+    assert_eq!(session.checked.diagnostics, []);
+    let mut prober = Prober::new(Sidecar::locate(Path::new(env!("CARGO_MANIFEST_DIR"))));
+    let shown = prober
+        .probe(
+            &session.deck,
+            &session.sig,
+            &session.checked,
+            Watch::patient(),
+        )
+        .expect("Manim runs");
+    assert_eq!(shown.error, None);
+    let last = shown.steps.last().unwrap();
+    let [left, bottom, right, top] = last.boxes[&square].rect;
+    let near = |a: f32, b: f32| (a - b).abs() < 0.02;
+    assert!(
+        near(left, -2.0) && near(right, 2.0) && near(bottom, -1.0) && near(top, 1.0),
+        "{:?}",
+        last.boxes[&square].rect
+    );
+}

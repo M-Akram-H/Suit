@@ -105,3 +105,17 @@ class AxisLabels(VGroup):
         super().__init__(**kwargs)
         self.add(*axes.get_axis_labels(MathTex(x_label), MathTex(y_label)))
         _show_look(self, look)
+
+
+def _transform_by(self, a=1.0, b=0.0, c=0.0, d=1.0, about_point=None):
+    """Moves every point of the object by the matrix [[a, b], [c, d]]: (x, y) goes to
+    (a x + b y, c x + d y), measured from `about_point`, the origin unless said otherwise.
+    Animated, each point moves straight to where the matrix takes it, which is how a linear
+    map is shown: the grid lines stay straight, parallel and evenly spaced all the way."""
+    return self.apply_matrix(
+        [[float(a), float(b)], [float(c), float(d)]],
+        about_point=_manim.ORIGIN if about_point is None else about_point,
+    )
+
+
+_manim.Mobject.transform_by = _transform_by

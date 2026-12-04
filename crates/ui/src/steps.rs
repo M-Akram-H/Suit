@@ -20,6 +20,9 @@ use crate::{
 /// The height of a step in the list.
 const STEP: f32 = 32.0;
 
+/// The matrix a new "apply a matrix" starts with: a shear, which shows what a matrix does.
+pub(crate) const SHEAR: [f64; 4] = [1.0, 1.0, 0.0, 1.0];
+
 impl SuitApp {
     /// The object a new step is about: the one picked on the canvas, else the newest.
     pub(crate) fn subject(&self) -> Option<&ObjectState> {
@@ -357,6 +360,21 @@ impl SuitApp {
                     if ui
                         .add_enabled(
                             !self.session.on_the_slide().is_empty(),
+                            egui::Button::new("Apply a matrix to the slide"),
+                        )
+                        .on_hover_text(
+                            "Move everything that is on the slide here by one matrix, all at \
+                             once, as a linear map moves the plane",
+                        )
+                        .on_disabled_hover_text("Nothing is on the slide here.")
+                        .clicked()
+                    {
+                        self.session.transform_slide(SHEAR);
+                        ui.close();
+                    }
+                    if ui
+                        .add_enabled(
+                            !self.session.on_the_slide().is_empty(),
                             egui::Button::new("Clear the slide"),
                         )
                         .on_hover_text(
@@ -575,6 +593,11 @@ fn animations_for(
         sorted[2].1.push((
             "Move, turn, resize, recolour…".into(),
             Anim::animate(&target, vec![glide]),
+        ));
+        // A linear map, shown the way linear algebra shows it: a shear to begin with.
+        sorted[2].1.push((
+            "Apply a matrix".into(),
+            Anim::animate(&target, vec![suit_engine::matrix_call(SHEAR)]),
         ));
     }
     'anims: for (name, anim) in &sig.anims {

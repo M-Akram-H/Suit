@@ -668,3 +668,37 @@ fn the_maths_objects_are_made_ready_to_use() {
     let making = pretty.command(&session.steps_of(slide)[step].item);
     assert!(making.contains("Angle(line, arrow"), "{making}");
 }
+
+#[test]
+fn a_matrix_moves_everything_on_the_slide_at_once() {
+    let mut session = Session::blank();
+    assert_eq!(session.transform_slide([1.0, 1.0, 0.0, 1.0]), None);
+    session.add_object("Circle").unwrap();
+    session.add_object("Square").unwrap();
+    session.transform_slide([0.0, -1.0, 1.0, 0.0]).unwrap();
+    let last = headlines(&session).last().unwrap().clone();
+    assert_eq!(
+        last,
+        "Change circle: transform_by + Change square: transform_by"
+    );
+    assert_eq!(codes(&session), [] as [&str; 0]);
+    let Command::Play { anims } = &session.selected().unwrap().item else {
+        panic!("an animation");
+    };
+    let Anim::Animate { calls, .. } = &anims[0].item else {
+        panic!("an animated change");
+    };
+    assert_eq!(
+        suit_engine::matrix_of(&calls[0]),
+        Some([0.0, -1.0, 1.0, 0.0])
+    );
+    assert_eq!(
+        suit_engine::matrix_in_words([0.0, -1.0, 1.0, 0.0]),
+        "determinant 1: areas stay as they are"
+    );
+    assert_eq!(
+        suit_engine::matrix_in_words([1.0, 0.0, 0.0, -2.0]),
+        "determinant -2: it flips the plane over, and areas are 2 times as large"
+    );
+    assert!(suit_engine::matrix_in_words([1.0, 2.0, 2.0, 4.0]).contains("cannot be undone"));
+}

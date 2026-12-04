@@ -22,6 +22,7 @@ checked and rendered: `tests/recipes.py` in this skill does exactly that.
 14. Two things side by side
 15. Clearing the slide
 16. A looping slide
+17. A matrix applied to the plane
 
 ## 1. Title slide
 
@@ -237,3 +238,21 @@ A looping slide should end the way it starts, or it jumps on every round: so wha
 shows is brought in on the slide before, and a quarter turn of a square looks the same as
 none. The checker warns otherwise, and also about a loop on the first or last slide,
 which the HTML page of `manim-slides convert` cannot show (Suit's own website can).
+
+## 17. A matrix applied to the plane
+
+```python
+grid = s.new("grid", "NumberPlane")
+square = s.new("square", "Square", side_length=1, color=YELLOW, fill_opacity=0.5)
+square.then("move_to", (0.5, 0.5))
+s.play(Create(grid), FadeIn(square))
+shear = (1, 1, 0, 1)                        # a, b, c, d: x' = x + y, y' = y
+s.play(animate(grid, "transform_by", *shear),
+       animate(square, "transform_by", *shear), run_time=2)
+```
+
+`transform_by(a, b, c, d)` moves every point (x, y) to (a·x + b·y, c·x + d·y), about the
+centre of the frame. Animated, each point travels in a straight line to where the matrix
+sends it: the usual picture of a linear map. It works on any object, a formula or a graph
+as well; give every object on the slide the same matrix to move the whole picture, which
+is what Suit's own *More → Apply a matrix to the slide* writes. Needs Suit 1.0 or newer.

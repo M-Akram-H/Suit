@@ -278,6 +278,29 @@ impl Session {
         })
     }
 
+    /// Adds a step after the selected one in which everything on the slide is moved by
+    /// the matrix ⟨a b; c d⟩, all at once, as a linear map moves the plane; selects it.
+    /// `None` if nothing is on the slide there.
+    pub fn transform_slide(&mut self, [a, b, c, d]: [f64; 4]) -> Option<NodeId> {
+        self.body()?;
+        let moving = self.on_the_slide();
+        if moving.is_empty() {
+            return None;
+        }
+        let anims = moving
+            .iter()
+            .map(|var| {
+                Node::unset(Anim::animate(
+                    &Place::var(*var),
+                    vec![matrix_call([a, b, c, d])],
+                ))
+            })
+            .collect();
+        self.change("Apply a matrix", None, |session| {
+            session.insert(vec![Command::Play { anims }])
+        })
+    }
+
     pub fn delete_step(&mut self) {
         let Some(step) = self.step else { return };
         self.change("Delete step", None, |session| {
@@ -803,4 +826,52 @@ fn name_of_a_copy(deck: &Deck, name: &str) -> String {
         _ => name,
     };
     unused_name_in(deck, base)
+}
+
+/// The change that moves an object by the matrix ⟨a b; c d⟩.
+pub fn matrix_call([a, b, c, d]: [f64; 4]) -> Call {
+    Call::new("transform_by")
+        .arg("a", a)
+        .arg("b", b)
+        .arg("c", c)
+        .arg("d", d)
+}
+
+/// The numbers of a `transform_by` call, if it is one and they are plain numbers.
+pub fn matrix_of(call: &Call) -> Option<[f64; 4]> {
+    if &*call.method != "transform_by" {
+        return None;
+    }
+    let number = |name: &str| {
+        call.args
+            .iter()
+            .find_map(|(given, arg)| match (&**given == name, arg) {
+                (true, Arg::Expr(Expr::Real(value))) => Some(*value),
+                (true, Arg::Expr(Expr::Int(value))) => Some(*value as f64),
+                _ => None,
+            })
+    };
+    Some([number("a")?, number("b")?, number("c")?, number("d")?])
+}
+
+/// What a matrix does to the plane, in words: how areas change, and whether it flips.
+pub fn matrix_in_words([a, b, c, d]: [f64; 4]) -> String {
+    let det = a * d - b * c;
+    let shown = |value: f64| {
+        let text = format!("{value:.3}");
+        text.trim_end_matches('0').trim_end_matches('.').to_owned()
+    };
+    let what = if det.abs() < 1e-9 {
+        "it squashes the plane onto a line or a point, so it cannot be undone".to_owned()
+    } else if (det - 1.0).abs() < 1e-9 {
+        "areas stay as they are".to_owned()
+    } else if det < 0.0 {
+        format!(
+            "it flips the plane over, and areas are {} times as large",
+            shown(det.abs())
+        )
+    } else {
+        format!("areas are {} times as large", shown(det))
+    };
+    format!("determinant {}: {what}", shown(det))
 }

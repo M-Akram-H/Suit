@@ -232,7 +232,7 @@ impl Exporter<'_> {
             out.push_str(TANGENT);
             out.push('\n');
         }
-        if MATHS_CLASSES.iter().any(|class| self.makes(class)) {
+        if MATHS_CLASSES.iter().any(|class| self.makes(class)) || self.calls("transform_by") {
             out.push('\n');
             out.push_str(MATHS);
             out.push('\n');
@@ -264,6 +264,43 @@ impl Exporter<'_> {
         blueprints.flat_map(|blueprint| &blueprint.body).any(
             |node| matches!(&node.item, Command::LetObject { value, .. } if made(&value.item, wanted)),
         )
+    }
+
+    /// Whether some step of the deck calls the method `wanted`: as a change, in an
+    /// animated change, while being made, or on every frame.
+    fn calls(&self, wanted: &str) -> bool {
+        fn in_object(object: &Object, wanted: &str) -> bool {
+            match object {
+                Object::Chain { base, call } => {
+                    &*call.method == wanted || in_object(&base.item, wanted)
+                }
+                _ => false,
+            }
+        }
+        fn in_anim(anim: &Anim, wanted: &str) -> bool {
+            match anim {
+                Anim::Animate { calls, .. } => calls.iter().any(|call| &*call.method == wanted),
+                Anim::Par { items, .. } | Anim::Seq { items, .. } => {
+                    items.iter().any(|item| in_anim(&item.item, wanted))
+                }
+                Anim::Prim { .. } => false,
+            }
+        }
+        self.deck
+            .slides
+            .iter()
+            .filter_map(|slide| match &slide.content {
+                SlideContent::Blueprint(blueprint) => Some(blueprint),
+                SlideContent::Media { .. } => None,
+            })
+            .flat_map(|blueprint| &blueprint.body)
+            .any(|node| match &node.item {
+                Command::Apply { call, .. } => &*call.method == wanted,
+                Command::Play { anims } => anims.iter().any(|anim| in_anim(&anim.item, wanted)),
+                Command::Attach { updater, .. } => &*updater.call().method == wanted,
+                Command::LetObject { value, .. } => in_object(&value.item, wanted),
+                _ => false,
+            })
     }
 
     /// Whether some picture of the deck is named relative to where the deck is.
