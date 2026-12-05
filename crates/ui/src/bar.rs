@@ -9,6 +9,7 @@ use crate::{
     SuitApp,
     exports::{self, PdfForm, WebsiteForm},
     files::{Answer, Browser, Purpose},
+    library::LibraryView,
     settings::DeckForm,
     style,
     theme::{self, icon},
@@ -77,6 +78,8 @@ pub enum AfterDiscard {
     /// Open one of the decks opened lately: its place in that list.
     Recent(usize),
     Sample,
+    /// Start a new deck from the template at this place in the library.
+    Template(usize),
     Quit,
 }
 
@@ -221,6 +224,9 @@ impl SuitApp {
         if theme::menu_item(ui, icon::FILE_PLUS, "New deck").clicked() {
             self.leave(AfterDiscard::New, ui.ctx());
         }
+        if theme::menu_item(ui, icon::CARDS, "New from a template…").clicked() {
+            self.open_library(LibraryView::decks());
+        }
         if theme::menu_item(ui, icon::FOLDER_OPEN, "Open…").clicked() {
             self.leave(AfterDiscard::Open, ui.ctx());
         }
@@ -256,6 +262,9 @@ impl SuitApp {
             self.ask_where_to_save(None);
         }
         ui.separator();
+        if theme::menu_item(ui, icon::BOOKS, "Library…").clicked() {
+            self.open_library(LibraryView::default());
+        }
         if theme::menu_item(ui, icon::SLIDERS_HORIZONTAL, "Deck settings…")
             .on_hover_text(
                 "The size of the picture, how many pictures a second, the background, and \
@@ -586,6 +595,13 @@ impl SuitApp {
         match then {
             AfterDiscard::New => self.open(Session::blank(), ctx),
             AfterDiscard::Sample => self.open(Session::sample(), ctx),
+            AfterDiscard::Template(index) => {
+                if let Some(item) = self.library.items.get(index) {
+                    let session = Session::from_template(&item.deck);
+                    self.notice = Some(format!("A new deck from {}.", item.name));
+                    self.open(session, ctx);
+                }
+            }
             AfterDiscard::Open => {
                 let browser = Browser::new(Purpose::OpenDeck, &self.deck_folder());
                 self.dialog = Some(Dialog::Open(browser));

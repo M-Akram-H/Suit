@@ -255,10 +255,12 @@ fn manim_makes_every_object_as_it_is_first_added() {
     let mut session = Session::blank().with_preview(sidecar, || {});
     session.record_ahead_of_time(false);
     let kinds: Vec<String> = session.sig.ctors.keys().map(|c| c.to_string()).collect();
-    // What the others are made around: an object, axes, a graph, and two lines that meet.
+    // What the others are made around: an object, axes, a graph, code, and two lines
+    // that meet.
     session.add_object("Circle").unwrap();
     session.add_object("Axes").unwrap();
     session.add_object("Plot").unwrap();
+    session.add_object("Listing").unwrap();
     session.add_object("Line").unwrap();
     let arrow = session.add_object("Arrow").unwrap();
     session.insert_step(suit_core::Command::Apply {

@@ -9,6 +9,7 @@ mod canvas;
 mod editors;
 mod exports;
 mod files;
+mod library;
 mod palette;
 mod present;
 mod problems;
@@ -30,6 +31,7 @@ use eframe::egui;
 use suit_core::{Command, VarId};
 use suit_engine::{
     PresentOptions, Session,
+    library::Library,
     recovery::{Keeper, LeftBehind, left_behind},
 };
 use suit_render::Sidecar;
@@ -37,6 +39,7 @@ use suit_render::Sidecar;
 use crate::{
     bar::{Dialog, Mode},
     canvas::Cached,
+    library::{LibraryView, Pictures},
     palette::Palette,
     present::Presenting,
     settings::{Preferences, Recent},
@@ -106,6 +109,11 @@ pub struct SuitApp {
     /// The selection the steps list last scrolled to, so that it scrolls once when the
     /// selection changes, and not while someone scrolls it.
     scrolled_to: Option<(usize, Option<usize>)>,
+    /// Pieces and templates: Suit's own, and the person's if they are kept somewhere.
+    pub library: Library,
+    /// The library, while it is open.
+    library_view: Option<LibraryView>,
+    library_pictures: Pictures,
 }
 
 impl SuitApp {
@@ -144,7 +152,22 @@ impl SuitApp {
             problems_open: None,
             palette: None,
             scrolled_to: None,
+            library: Library::builtin(),
+            library_view: None,
+            library_pictures: Pictures::default(),
         }
+    }
+
+    /// Keeps the person's own pieces and templates in `folder`, besides Suit's.
+    pub fn keeping_library_in(mut self, folder: PathBuf) -> SuitApp {
+        self.library = Library::with_folder(&folder);
+        self
+    }
+
+    /// Starts with the library open, finding what `typed` is about (for the tests).
+    pub fn with_library_open(mut self, typed: &str) -> SuitApp {
+        self.library_view = Some(LibraryView::finding(typed));
+        self
     }
 
     /// Keeps the person's choices, such as the theme, in `file`, and starts with them.
@@ -342,6 +365,7 @@ impl SuitApp {
             .frame(plain(p.backdrop, 0, 0))
             .show(ui, |ui| self.stage(ui));
         self.palette(ui.ctx());
+        self.library(ui.ctx());
         self.dialogs(ui.ctx());
         self.grouping(ui.ctx());
         self.recover(ui.ctx());
@@ -367,6 +391,7 @@ impl SuitApp {
             || self.dialog.is_some()
             || self.grouping.is_some()
             || self.palette.is_some()
+            || self.library_view.is_some()
         {
             return;
         }

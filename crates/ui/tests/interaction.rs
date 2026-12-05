@@ -1904,3 +1904,97 @@ fn a_matrix_is_applied_to_the_whole_slide_and_changed_once() {
     assert_eq!(matrices[0], matrices[1], "both move by the same matrix");
     assert_ne!(matrices[0], Some([1.0, 1.0, 0.0, 1.0]), "it was changed");
 }
+
+/// Replaces what is in the field called `label`, where words beside it say the same.
+fn retype_field(window: &mut Window, label: &str, text: &str) {
+    window.get_by_role_and_label(Role::TextInput, label).click();
+    window.run_ok();
+    window.key_combination_modifiers(Modifiers::COMMAND, &[Key::A]);
+    window
+        .get_by_role_and_label(Role::TextInput, label)
+        .type_text(text);
+    window.run_ok();
+}
+
+/// The window, with a library of the person's own in `folder`.
+fn open_keeping_library(session: Session, folder: &Path) -> Window {
+    let app = SuitApp::new(session, None).keeping_library_in(folder.to_path_buf());
+    let mut window = Harness::builder()
+        .with_size(egui::vec2(1480.0, 920.0))
+        .with_max_steps(40)
+        .build_ui_state(|ui, app: &mut SuitApp| app.show(ui), app);
+    window.run_ok();
+    window
+}
+
+#[test]
+fn a_piece_from_the_library_lands_on_the_slide() {
+    let mut window = open(Session::blank());
+    press(&mut window, "Library");
+    retype(&mut window, "Search the library", "binary tree");
+    press(&mut window, "Put on this slide");
+    let made = headlines(&window);
+    assert!(made.iter().any(|step| step.contains("tree")), "{made:?}");
+    assert!(
+        window.state().session.problems().next().is_none(),
+        "the piece checks"
+    );
+    assert_eq!(
+        window.state().session.can_undo(),
+        Some("Add Searching a binary tree")
+    );
+    // The library has closed: the plain keys are the window's again.
+    assert!(window.query_by_label("Search the library").is_none());
+}
+
+#[test]
+fn a_template_starts_a_new_deck() {
+    let mut window = open(Session::blank());
+    menu(&mut window, "Menu", "New from a template…");
+    retype(&mut window, "Search the library", "algorithm");
+    press(&mut window, "Start a deck");
+    let session = &window.state().session;
+    assert_eq!(session.deck.slides.len(), 4);
+    assert_eq!(session.deck.slides[0].title, "The problem");
+    assert_eq!(session.path, None, "a new deck, not the template's file");
+    assert!(!session.is_dirty());
+}
+
+#[test]
+fn a_slide_is_kept_in_the_library_and_found_there_again() {
+    let folder = scratch("library");
+    let mut window = open_keeping_library(Session::blank(), &folder);
+    press(&mut window, "Circle");
+    press(&mut window, "Library");
+    press(&mut window, "Keep this slide…");
+    retype_field(&mut window, "Name", "My circle");
+    retype_field(&mut window, "Family", "Shapes");
+    press(&mut window, "Keep");
+    assert!(folder.join("Shapes").join("My circle.suit.json").exists());
+    retype(&mut window, "Search the library", "my circle");
+    press(&mut window, "Shapes");
+    press(&mut window, "Put on this slide");
+    let made = headlines(&window);
+    assert!(
+        made.iter().any(|step| step.contains("circle 2")),
+        "{made:?}"
+    );
+}
+
+#[test]
+fn the_command_search_puts_a_piece_on_the_slide() {
+    let mut window = open(Session::blank());
+    window.key_combination_modifiers(Modifiers::COMMAND, &[Key::K]);
+    window.run_ok();
+    window
+        .get_by_role_and_label(Role::TextInput, "Find tools and commands")
+        .type_text("riemann sums");
+    window.run_ok();
+    window.key_press(Key::Enter);
+    window.run_ok();
+    let made = headlines(&window);
+    assert!(
+        made.iter().any(|step| step.contains("(Riemann)")),
+        "{made:?}"
+    );
+}

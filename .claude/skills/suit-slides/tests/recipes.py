@@ -167,8 +167,61 @@ s.play(Create(grid), FadeIn(square))
 shear = (1, 1, 0, 1)
 s.play(animate(grid, "transform_by", *shear),
        animate(square, "transform_by", *shear), run_time=2)
-s = deck.slide("End")
+# 18
+s = deck.slide("Code")
 s.play(FadeOut(grid), FadeOut(square))
+code = s.new("code", "Listing",
+             "def total(numbers):\n    sum = 0\n    for n in numbers:\n        sum += n\n    return sum",
+             language="python", font_size=26).then("move_to", 2.5 * LEFT)
+mark = s.new("mark", "Highlight", code, line=1)
+s.play(FadeIn(code))
+s.play(FadeIn(mark))
+for line in [2, 3, 4, 3, 4, 5]:
+    s.play(animate(mark, "to_line", line), run_time=0.6)
+
+# 19
+s = deck.slide("Array")
+s.play(FadeOut(code), FadeOut(mark))
+array = s.new("array", "Cells", "5, 2, 8, 1, 9")
+name = s.new("name", "MathTex", "a =").then("next_to", array, LEFT)
+s.play(Write(name), Create(array))
+s.play(animate(array[1], "set_color", YELLOW), animate(array[3], "set_color", YELLOW))
+s.play(animate(array[1], "shift", 1.2 * UP), animate(array[3], "shift", 1.2 * DOWN))
+s.play(animate(array[1], "set_x", array[3].x), animate(array[3], "set_x", array[1].x))
+s.play(animate(array[1], "shift", 1.2 * DOWN), animate(array[3], "shift", 1.2 * UP))
+
+# 20
+s = deck.slide("Tree")
+s.play(FadeOut(name), FadeOut(array))
+tree = s.new("tree", "Tree", "8-3, 8-10, 3-1, 3-6, 10-14, 6-4, 6-7")
+s.play(Create(tree), run_time=2)
+for node in [0, 1, 4, 7]:
+    s.play(animate(tree[node][0], "set_stroke", color=YELLOW, width=8), run_time=0.7)
+
+# 21
+s = deck.slide("Mapping")
+s.play(FadeOut(tree))
+f = s.new("f", "Mapping", "1, 2, 3, 4", "a, b, c", pairs="1-a, 2-b, 3-b, 4-c")
+a = s.new("A", "MathTex", "A").then("next_to", f[0], UP)
+b = s.new("B", "MathTex", "B").then("next_to", f[1], UP)
+s.play(FadeIn(f[0]), FadeIn(f[1]), Write(a), Write(b))
+s.play(Create(f[2][0]), Create(f[2][1]), Create(f[2][2]), Create(f[2][3]), lag=0.6, run_time=3)
+s.play(Indicate(f[1][2], color=YELLOW))
+
+# 22
+s = deck.slide("Riemann")
+s.play(FadeOut(f[0]), FadeOut(f[1]), *[FadeOut(f[2][i]) for i in range(4)], FadeOut(a), FadeOut(b))
+axes = s.new("axes", "Axes", x_range=(0, 4, 1), y_range=(0, 4, 1), x_length=4, y_length=4)
+graph = s.new("graph", "Plot", lambda x: x * x / 5 + 0.6, on=[(0, 4)], color=BLUE)
+graph.then("shift", axes.c2p(0, 0))
+coarse = s.new("coarse", "Riemann", graph, x_range=(0, 4, 1))
+fine = s.new("fine", "Riemann", graph, x_range=(0, 4, 0.25))
+s.play(Create(axes), Create(graph))
+s.play(FadeIn(coarse))
+s.play(ReplacementTransform(coarse, fine))
+
+s = deck.slide("End")
+s.play(FadeOut(axes), FadeOut(graph), FadeOut(fine))
 
 path = deck.save(out / "recipes.suit.json")
 if "--preview" in sys.argv:

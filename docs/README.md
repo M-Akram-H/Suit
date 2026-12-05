@@ -21,6 +21,7 @@ first time, and looked things up in afterwards.
 | [9. Slides and presenting](09-slides-and-presenting.md) | Loops, notes, playing a slide, and presenting the deck |
 | [10. Saving and exporting](10-saving-and-exporting.md) | Deck files, pictures, a PDF, a website to put online, Python for manim-slides, the command line |
 | [11. Problems](11-problems.md) | What the list at the bottom tells you, and what to do about it |
+| [16. The library](16-the-library.md) | Pieces and templates for programming, functions, linear algebra, calculus, geometry and statistics, and keeping your own |
 | [15. Troubleshooting](15-troubleshooting.md) | When something does not work |
 
 ## How Suit works

@@ -1,0 +1,978 @@
+{
+  "config": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 60,
+    "background": "#000000",
+    "gap": 0.1,
+    "gap_on_loops": false
+  },
+  "slides": [
+    {
+      "id": 1,
+      "title": "A scatter plot and its line",
+      "config": {
+        "looping": false,
+        "auto_next": false,
+        "skip": false,
+        "playback_rate": 1.0,
+        "reversed_playback_rate": 1.0,
+        "notes": "The line passes as close as it can to every point.",
+        "direction": "horizontal"
+      },
+      "content": {
+        "blueprint": {
+          "body": [
+            {
+              "id": 4,
+              "item": {
+                "let_object": {
+                  "var": 2,
+                  "value": {
+                    "id": 5,
+                    "item": {
+                      "chain": {
+                        "base": {
+                          "id": 3,
+                          "item": {
+                            "new": {
+                              "ctor": "Axes",
+                              "args": [
+                                [
+                                  "x_range",
+                                  {
+                                    "expr": {
+                                      "vec3": [
+                                        {
+                                          "real": 0.0
+                                        },
+                                        {
+                                          "real": 10.0
+                                        },
+                                        {
+                                          "real": 2.0
+                                        }
+                                      ]
+                                    }
+                                  }
+                                ],
+                                [
+                                  "y_range",
+                                  {
+                                    "expr": {
+                                      "vec3": [
+                                        {
+                                          "real": 0.0
+                                        },
+                                        {
+                                          "real": 10.0
+                                        },
+                                        {
+                                          "real": 2.0
+                                        }
+                                      ]
+                                    }
+                                  }
+                                ],
+                                [
+                                  "x_length",
+                                  {
+                                    "expr": {
+                                      "real": 6.0
+                                    }
+                                  }
+                                ],
+                                [
+                                  "y_length",
+                                  {
+                                    "expr": {
+                                      "real": 5.0
+                                    }
+                                  }
+                                ]
+                              ]
+                            }
+                          }
+                        },
+                        "call": {
+                          "method": "move_to",
+                          "args": [
+                            [
+                              "point_or_mobject",
+                              {
+                                "expr": {
+                                  "vec3": [
+                                    {
+                                      "real": -1.2
+                                    },
+                                    {
+                                      "real": -0.2
+                                    },
+                                    {
+                                      "real": 0.0
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": 8,
+              "item": {
+                "let_object": {
+                  "var": 6,
+                  "value": {
+                    "id": 7,
+                    "item": {
+                      "new": {
+                        "ctor": "Dot",
+                        "args": [
+                          [
+                            "point",
+                            {
+                              "expr": {
+                                "query": {
+                                  "target": {
+                                    "root": 2
+                                  },
+                                  "query": "c2p",
+                                  "args": [
+                                    [
+                                      "x",
+                                      {
+                                        "expr": {
+                                          "real": 1.0
+                                        }
+                                      }
+                                    ],
+                                    [
+                                      "y",
+                                      {
+                                        "expr": {
+                                          "real": 2.2
+                                        }
+                                      }
+                                    ]
+                                  ]
+                                }
+                              }
+                            }
+                          ],
+                          [
+                            "color",
+                            {
+                              "expr": {
+                                "const": "YELLOW"
+                              }
+                            }
+                          ]
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": 11,
+              "item": {
+                "let_object": {
+                  "var": 9,
+                  "value": {
+                    "id": 10,
+                    "item": {
+                      "new": {
+                        "ctor": "Dot",
+                        "args": [
+                          [
+                            "point",
+                            {
+                              "expr": {
+                                "query": {
+                                  "target": {
+                                    "root": 2
+                                  },
+                                  "query": "c2p",
+                                  "args": [
+                                    [
+                                      "x",
+                                      {
+                                        "expr": {
+                                          "real": 2.0
+                                        }
+                                      }
+                                    ],
+                                    [
+                                      "y",
+                                      {
+                                        "expr": {
+                                          "real": 2.4
+                                        }
+                                      }
+                                    ]
+                                  ]
+                                }
+                              }
+                            }
+                          ],
+                          [
+                            "color",
+                            {
+                              "expr": {
+                                "const": "YELLOW"
+                              }
+                            }
+                          ]
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": 14,
+              "item": {
+                "let_object": {
+                  "var": 12,
+                  "value": {
+                    "id": 13,
+                    "item": {
+                      "new": {
+                        "ctor": "Dot",
+                        "args": [
+                          [
+                            "point",
+                            {
+                              "expr": {
+                                "query": {
+                                  "target": {
+                                    "root": 2
+                                  },
+                                  "query": "c2p",
+                                  "args": [
+                                    [
+                                      "x",
+                                      {
+                                        "expr": {
+                                          "real": 3.0
+                                        }
+                                      }
+                                    ],
+                                    [
+                                      "y",
+                                      {
+                                        "expr": {
+                                          "real": 4.1
+                                        }
+                                      }
+                                    ]
+                                  ]
+                                }
+                              }
+                            }
+                          ],
+                          [
+                            "color",
+                            {
+                              "expr": {
+                                "const": "YELLOW"
+                              }
+                            }
+                          ]
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": 17,
+              "item": {
+                "let_object": {
+                  "var": 15,
+                  "value": {
+                    "id": 16,
+                    "item": {
+                      "new": {
+                        "ctor": "Dot",
+                        "args": [
+                          [
+                            "point",
+                            {
+                              "expr": {
+                                "query": {
+                                  "target": {
+                                    "root": 2
+                                  },
+                                  "query": "c2p",
+                                  "args": [
+                                    [
+                                      "x",
+                                      {
+                                        "expr": {
+                                          "real": 4.0
+                                        }
+                                      }
+                                    ],
+                                    [
+                                      "y",
+                                      {
+                                        "expr": {
+                                          "real": 3.9
+                                        }
+                                      }
+                                    ]
+                                  ]
+                                }
+                              }
+                            }
+                          ],
+                          [
+                            "color",
+                            {
+                              "expr": {
+                                "const": "YELLOW"
+                              }
+                            }
+                          ]
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": 20,
+              "item": {
+                "let_object": {
+                  "var": 18,
+                  "value": {
+                    "id": 19,
+                    "item": {
+                      "new": {
+                        "ctor": "Dot",
+                        "args": [
+                          [
+                            "point",
+                            {
+                              "expr": {
+                                "query": {
+                                  "target": {
+                                    "root": 2
+                                  },
+                                  "query": "c2p",
+                                  "args": [
+                                    [
+                                      "x",
+                                      {
+                                        "expr": {
+                                          "real": 5.0
+                                        }
+                                      }
+                                    ],
+                                    [
+                                      "y",
+                                      {
+                                        "expr": {
+                                          "real": 5.3
+                                        }
+                                      }
+                                    ]
+                                  ]
+                                }
+                              }
+                            }
+                          ],
+                          [
+                            "color",
+                            {
+                              "expr": {
+                                "const": "YELLOW"
+                              }
+                            }
+                          ]
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": 23,
+              "item": {
+                "let_object": {
+                  "var": 21,
+                  "value": {
+                    "id": 22,
+                    "item": {
+                      "new": {
+                        "ctor": "Dot",
+                        "args": [
+                          [
+                            "point",
+                            {
+                              "expr": {
+                                "query": {
+                                  "target": {
+                                    "root": 2
+                                  },
+                                  "query": "c2p",
+                                  "args": [
+                                    [
+                                      "x",
+                                      {
+                                        "expr": {
+                                          "real": 6.0
+                                        }
+                                      }
+                                    ],
+                                    [
+                                      "y",
+                                      {
+                                        "expr": {
+                                          "real": 5.6
+                                        }
+                                      }
+                                    ]
+                                  ]
+                                }
+                              }
+                            }
+                          ],
+                          [
+                            "color",
+                            {
+                              "expr": {
+                                "const": "YELLOW"
+                              }
+                            }
+                          ]
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": 26,
+              "item": {
+                "let_object": {
+                  "var": 24,
+                  "value": {
+                    "id": 25,
+                    "item": {
+                      "new": {
+                        "ctor": "Dot",
+                        "args": [
+                          [
+                            "point",
+                            {
+                              "expr": {
+                                "query": {
+                                  "target": {
+                                    "root": 2
+                                  },
+                                  "query": "c2p",
+                                  "args": [
+                                    [
+                                      "x",
+                                      {
+                                        "expr": {
+                                          "real": 7.0
+                                        }
+                                      }
+                                    ],
+                                    [
+                                      "y",
+                                      {
+                                        "expr": {
+                                          "real": 6.9
+                                        }
+                                      }
+                                    ]
+                                  ]
+                                }
+                              }
+                            }
+                          ],
+                          [
+                            "color",
+                            {
+                              "expr": {
+                                "const": "YELLOW"
+                              }
+                            }
+                          ]
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": 29,
+              "item": {
+                "let_object": {
+                  "var": 27,
+                  "value": {
+                    "id": 28,
+                    "item": {
+                      "new": {
+                        "ctor": "Dot",
+                        "args": [
+                          [
+                            "point",
+                            {
+                              "expr": {
+                                "query": {
+                                  "target": {
+                                    "root": 2
+                                  },
+                                  "query": "c2p",
+                                  "args": [
+                                    [
+                                      "x",
+                                      {
+                                        "expr": {
+                                          "real": 8.0
+                                        }
+                                      }
+                                    ],
+                                    [
+                                      "y",
+                                      {
+                                        "expr": {
+                                          "real": 7.4
+                                        }
+                                      }
+                                    ]
+                                  ]
+                                }
+                              }
+                            }
+                          ],
+                          [
+                            "color",
+                            {
+                              "expr": {
+                                "const": "YELLOW"
+                              }
+                            }
+                          ]
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": 32,
+              "item": {
+                "let_object": {
+                  "var": 30,
+                  "value": {
+                    "id": 31,
+                    "item": {
+                      "new": {
+                        "ctor": "Dot",
+                        "args": [
+                          [
+                            "point",
+                            {
+                              "expr": {
+                                "query": {
+                                  "target": {
+                                    "root": 2
+                                  },
+                                  "query": "c2p",
+                                  "args": [
+                                    [
+                                      "x",
+                                      {
+                                        "expr": {
+                                          "real": 9.0
+                                        }
+                                      }
+                                    ],
+                                    [
+                                      "y",
+                                      {
+                                        "expr": {
+                                          "real": 8.6
+                                        }
+                                      }
+                                    ]
+                                  ]
+                                }
+                              }
+                            }
+                          ],
+                          [
+                            "color",
+                            {
+                              "expr": {
+                                "const": "YELLOW"
+                              }
+                            }
+                          ]
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": 35,
+              "item": {
+                "let_object": {
+                  "var": 33,
+                  "value": {
+                    "id": 34,
+                    "item": {
+                      "group": {
+                        "vector": true,
+                        "items": [
+                          {
+                            "root": 6
+                          },
+                          {
+                            "root": 9
+                          },
+                          {
+                            "root": 12
+                          },
+                          {
+                            "root": 15
+                          },
+                          {
+                            "root": 18
+                          },
+                          {
+                            "root": 21
+                          },
+                          {
+                            "root": 24
+                          },
+                          {
+                            "root": 27
+                          },
+                          {
+                            "root": 30
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": 38,
+              "item": {
+                "let_object": {
+                  "var": 36,
+                  "value": {
+                    "id": 37,
+                    "item": {
+                      "new": {
+                        "ctor": "Line",
+                        "args": [
+                          [
+                            "start",
+                            {
+                              "expr": {
+                                "query": {
+                                  "target": {
+                                    "root": 2
+                                  },
+                                  "query": "c2p",
+                                  "args": [
+                                    [
+                                      "x",
+                                      {
+                                        "expr": {
+                                          "real": 0.0
+                                        }
+                                      }
+                                    ],
+                                    [
+                                      "y",
+                                      {
+                                        "expr": {
+                                          "real": 1.2
+                                        }
+                                      }
+                                    ]
+                                  ]
+                                }
+                              }
+                            }
+                          ],
+                          [
+                            "end",
+                            {
+                              "expr": {
+                                "query": {
+                                  "target": {
+                                    "root": 2
+                                  },
+                                  "query": "c2p",
+                                  "args": [
+                                    [
+                                      "x",
+                                      {
+                                        "expr": {
+                                          "real": 10.0
+                                        }
+                                      }
+                                    ],
+                                    [
+                                      "y",
+                                      {
+                                        "expr": {
+                                          "real": 9.6
+                                        }
+                                      }
+                                    ]
+                                  ]
+                                }
+                              }
+                            }
+                          ],
+                          [
+                            "color",
+                            {
+                              "expr": {
+                                "const": "BLUE"
+                              }
+                            }
+                          ],
+                          [
+                            "stroke_width",
+                            {
+                              "expr": {
+                                "real": 5.0
+                              }
+                            }
+                          ]
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": 41,
+              "item": {
+                "let_object": {
+                  "var": 39,
+                  "value": {
+                    "id": 42,
+                    "item": {
+                      "chain": {
+                        "base": {
+                          "id": 40,
+                          "item": {
+                            "new": {
+                              "ctor": "MathTex",
+                              "args": [
+                                [
+                                  "tex_strings",
+                                  {
+                                    "expr": {
+                                      "str": "y \\approx 0.84\\,x + 1.2"
+                                    }
+                                  }
+                                ],
+                                [
+                                  "color",
+                                  {
+                                    "expr": {
+                                      "const": "BLUE"
+                                    }
+                                  }
+                                ]
+                              ]
+                            }
+                          }
+                        },
+                        "call": {
+                          "method": "move_to",
+                          "args": [
+                            [
+                              "point_or_mobject",
+                              {
+                                "expr": {
+                                  "vec3": [
+                                    {
+                                      "real": 4.6
+                                    },
+                                    {
+                                      "real": 2.4
+                                    },
+                                    {
+                                      "real": 0.0
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": 44,
+              "item": {
+                "play": {
+                  "anims": [
+                    {
+                      "id": 43,
+                      "item": {
+                        "prim": {
+                          "ctor": "Create",
+                          "args": [
+                            [
+                              "mobject",
+                              {
+                                "expr": {
+                                  "place": {
+                                    "root": 2
+                                  }
+                                }
+                              }
+                            ]
+                          ],
+                          "opts": {}
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "id": 46,
+              "item": {
+                "play": {
+                  "anims": [
+                    {
+                      "id": 45,
+                      "item": {
+                        "prim": {
+                          "ctor": "FadeIn",
+                          "args": [
+                            [
+                              "mobject",
+                              {
+                                "expr": {
+                                  "place": {
+                                    "root": 33
+                                  }
+                                }
+                              }
+                            ]
+                          ],
+                          "opts": {
+                            "run_time": 2.0
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "id": 49,
+              "item": {
+                "play": {
+                  "anims": [
+                    {
+                      "id": 47,
+                      "item": {
+                        "prim": {
+                          "ctor": "Create",
+                          "args": [
+                            [
+                              "mobject",
+                              {
+                                "expr": {
+                                  "place": {
+                                    "root": 36
+                                  }
+                                }
+                              }
+                            ]
+                          ],
+                          "opts": {}
+                        }
+                      }
+                    },
+                    {
+                      "id": 48,
+                      "item": {
+                        "prim": {
+                          "ctor": "Write",
+                          "args": [
+                            [
+                              "vmobject",
+                              {
+                                "expr": {
+                                  "place": {
+                                    "root": 39
+                                  }
+                                }
+                              }
+                            ]
+                          ],
+                          "opts": {}
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "names": {
+    "2": "axes",
+    "6": "point 1",
+    "9": "point 2",
+    "12": "point 3",
+    "15": "point 4",
+    "18": "point 5",
+    "21": "point 6",
+    "24": "point 7",
+    "27": "point 8",
+    "30": "point 9",
+    "33": "points",
+    "36": "fit",
+    "39": "rule"
+  },
+  "next_id": 49
+}

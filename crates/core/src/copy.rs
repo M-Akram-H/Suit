@@ -34,18 +34,49 @@ impl Deck {
         made: &mut BTreeMap<VarId, VarId>,
         name: &dyn Fn(&Deck, &str) -> String,
     ) -> Command {
+        self.copy_named(command, None, made, name)
+    }
+
+    /// The same for a step of another deck, `from`: a piece from the library, a slide of
+    /// a template. Every variable it mentions is one of `from`'s, so each becomes one of
+    /// this deck's; one it uses without its having been made in a step copied before is
+    /// made anew as well, under a name nothing has, and so is said to be used before it
+    /// is made rather than taken to mean something else.
+    pub fn copy_from(
+        &mut self,
+        from: &Deck,
+        command: &Command,
+        made: &mut BTreeMap<VarId, VarId>,
+        name: &dyn Fn(&Deck, &str) -> String,
+    ) -> Command {
+        self.copy_named(command, Some(&from.names), made, name)
+    }
+
+    fn copy_named(
+        &mut self,
+        command: &Command,
+        foreign: Option<&BTreeMap<VarId, String>>,
+        made: &mut BTreeMap<VarId, VarId>,
+        name: &dyn Fn(&Deck, &str) -> String,
+    ) -> Command {
         let mut copy = command.clone();
         let mut new = Vec::new();
         each_var(&mut copy, &mut |var, mention| {
-            if mention != Mention::Uses && *var != UNBOUND {
+            let unknown = foreign.is_some() && !made.contains_key(var);
+            if (mention != Mention::Uses || unknown) && *var != UNBOUND {
                 new.push((*var, mention));
             }
         });
         for (var, mention) in new {
-            let old = self.names.get(&var).cloned().unwrap_or_default();
+            if mention == Mention::Uses && made.contains_key(&var) {
+                // Used twice in the step, and made anew the first time.
+                continue;
+            }
+            let names = foreign.unwrap_or(&self.names);
+            let old = names.get(&var).cloned().unwrap_or_default();
             let called = match mention {
-                Mention::Makes => name(self, &old),
-                _ => old,
+                Mention::Makes | Mention::Uses => name(self, &old),
+                Mention::Binds => old,
             };
             made.insert(var, self.fresh_var(&called));
         }

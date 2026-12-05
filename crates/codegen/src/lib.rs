@@ -79,7 +79,18 @@ const MATHS: &str = include_str!("maths.py");
 
 /// What `MATHS` defines. The two that are Manim's names are defined only where they are
 /// used, so that an export that does not use them has Manim's own.
-const MATHS_CLASSES: [&str; 4] = ["Area", "AxisLabels", "Matrix", "Table"];
+const MATHS_CLASSES: [&str; 10] = [
+    "Area",
+    "AxisLabels",
+    "Matrix",
+    "Table",
+    "Listing",
+    "Highlight",
+    "Cells",
+    "Tree",
+    "Riemann",
+    "Mapping",
+];
 
 /// What a generated script is for.
 #[derive(Clone, Copy, PartialEq)]

@@ -285,7 +285,7 @@ impl SuitApp {
                 .small_button("Watch it")
                 .on_hover_text("Open the website in your browser")
                 .clicked()
-                && let Err(problem) = open_in_browser(&index)
+                && let Err(problem) = open_with_the_system(&index)
             {
                 self.notice = Some(problem);
             }
@@ -300,8 +300,9 @@ fn file_name(path: &Path) -> String {
         .into_owned()
 }
 
-/// Opens `page` in the browser the system uses for web pages.
-fn open_in_browser(page: &Path) -> Result<(), String> {
+/// Opens `page` with what the system opens it with: a web page in the browser, a folder
+/// in the file manager.
+pub(crate) fn open_with_the_system(page: &Path) -> Result<(), String> {
     let mut command = if cfg!(windows) {
         let mut command = std::process::Command::new("cmd");
         command.args(["/C", "start", ""]);
@@ -311,12 +312,10 @@ fn open_in_browser(page: &Path) -> Result<(), String> {
     } else {
         std::process::Command::new("xdg-open")
     };
-    let mut opened = command.arg(page).spawn().map_err(|e| {
-        format!(
-            "Could not open a browser ({e}). Open {} yourself.",
-            page.display()
-        )
-    })?;
+    let mut opened = command
+        .arg(page)
+        .spawn()
+        .map_err(|e| format!("Could not open it ({e}). Open {} yourself.", page.display()))?;
     // It hands the page on and leaves; somebody has to see it go.
     std::thread::spawn(move || opened.wait());
     Ok(())

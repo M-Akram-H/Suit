@@ -98,4 +98,4 @@ canvas is there for that.
 The rules behind this are written down formally in [the specification](spec/manim-core.md),
 sections 5 and 6.
 
-Next: [12. How it works](12-how-it-works.md) · or [15. Troubleshooting](15-troubleshooting.md)
+Next: [16. The library](16-the-library.md) · or [15. Troubleshooting](15-troubleshooting.md)

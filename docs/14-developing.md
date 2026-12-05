@@ -54,11 +54,12 @@ crates/check         the checker
 crates/codegen       export and probes; formula.rs; probe.py, plot.py, tangent.py
 crates/render        the Python sidecar; server.py
 crates/export        the PDF (pdf.rs), the website (site.rs, render.py, assets/site/)
-crates/engine        the session: edit.rs, preview.rs, present.rs, pictures.rs
+crates/engine        the session: edit.rs, preview.rs, present.rs, pictures.rs,
+                     recovery.rs, library.rs; library/ holds the built-in pieces
 crates/ui            the window: one file per panel
 docs/                these chapters, and spec/manim-core.md
 examples/            example decks; sample.suit.json is compiled into the editor
-tools/               checks against the installed Manim, and the smoke test
+tools/               checks against the installed Manim, the smoke test, the library
 docker/              what the Docker image needs besides the programs
 ```
 
@@ -105,6 +106,7 @@ All of them need the Python with Manim.
 | `tools/contact_sheet.py` | Tiles sampled frames of every slide of a render into one picture, for a look at a whole deck. |
 | `tools/introspect.py` | Prints Manim's real signatures for the names the catalogue uses. For when the catalogue is extended. |
 | `tools/gen_colors.py` | Regenerates `crates/sig/src/colors.rs` from Manim's colour constants. |
+| `tools/library.py` | Builds the pieces and templates that come with Suit ([chapter 16](16-the-library.md)): a deck file and a picture for each in `crates/engine/library/`, and the list that compiles them in, `crates/engine/src/builtin_library.rs`. Each is written with the skill's deck library and checked by `suit-cli`. Run it after `cargo build -p suit-cli`; `--pictures` draws every card again with Manim, otherwise only the new ones are. |
 | `tools/smoke.sh` | Starts the real window on a hidden display, presses the keys a presenter would, and saves a picture after each. Needs Xvfb, openbox, xdotool, ImageMagick and a software Vulkan driver. |
 
 The catalogue check is the one to run after any change to `crates/sig`:
@@ -144,7 +146,20 @@ Nothing in the checker or the code generator changes: they work from the catalog
 
 Something Manim does not have, like the graph that looks before it draws, is written in
 Python next to `crates/codegen/src/plot.py`, added to the catalogue the same way, and
-emitted into probes and exports by `crates/codegen/src/lib.rs`.
+emitted into probes and exports by `crates/codegen/src/lib.rs`. Smaller ones, like the code
+listing or the tree, go into `crates/codegen/src/maths.py` and are named in
+`MATHS_CLASSES` there. One that draws an outline of its own besides its parts (a card, a
+tree's edges) takes `_OnlyParts` first, so that its parts are counted from 0 as the deck
+counts them.
+
+## Adding to the library
+
+A piece or template that comes with Suit is a function in `tools/library.py`, under
+`@item(family, name, about)`, that writes a deck with the skill's deck library. A piece
+has one slide, a template more; the first slide's notes are what the presenter says.
+Run `python3 tools/library.py` and look at the new picture in `crates/engine/library/`;
+`cargo test -p suit-engine --test library` then checks that every item is a deck without
+problems that can be put on a slide twice, and with `--ignored` that Manim plays it.
 
 ## The specification comes first
 

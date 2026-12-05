@@ -1,0 +1,616 @@
+{
+  "config": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 60,
+    "background": "#000000",
+    "gap": 0.1,
+    "gap_on_loops": false
+  },
+  "slides": [
+    {
+      "id": 1,
+      "title": "Comparing two weeks",
+      "config": {
+        "looping": false,
+        "auto_next": false,
+        "skip": false,
+        "playback_rate": 1.0,
+        "reversed_playback_rate": 1.0,
+        "notes": "Which day changed most?",
+        "direction": "horizontal"
+      },
+      "content": {
+        "blueprint": {
+          "body": [
+            {
+              "id": 4,
+              "item": {
+                "let_object": {
+                  "var": 2,
+                  "value": {
+                    "id": 5,
+                    "item": {
+                      "chain": {
+                        "base": {
+                          "id": 3,
+                          "item": {
+                            "new": {
+                              "ctor": "BarChart",
+                              "args": [
+                                [
+                                  "values",
+                                  {
+                                    "expr": {
+                                      "real": 3.0
+                                    }
+                                  }
+                                ],
+                                [
+                                  "values",
+                                  {
+                                    "expr": {
+                                      "real": 5.0
+                                    }
+                                  }
+                                ],
+                                [
+                                  "values",
+                                  {
+                                    "expr": {
+                                      "real": 2.0
+                                    }
+                                  }
+                                ],
+                                [
+                                  "values",
+                                  {
+                                    "expr": {
+                                      "real": 4.0
+                                    }
+                                  }
+                                ],
+                                [
+                                  "values",
+                                  {
+                                    "expr": {
+                                      "real": 6.0
+                                    }
+                                  }
+                                ],
+                                [
+                                  "bar_names",
+                                  {
+                                    "expr": {
+                                      "str": "Mon"
+                                    }
+                                  }
+                                ],
+                                [
+                                  "bar_names",
+                                  {
+                                    "expr": {
+                                      "str": "Tue"
+                                    }
+                                  }
+                                ],
+                                [
+                                  "bar_names",
+                                  {
+                                    "expr": {
+                                      "str": "Wed"
+                                    }
+                                  }
+                                ],
+                                [
+                                  "bar_names",
+                                  {
+                                    "expr": {
+                                      "str": "Thu"
+                                    }
+                                  }
+                                ],
+                                [
+                                  "bar_names",
+                                  {
+                                    "expr": {
+                                      "str": "Fri"
+                                    }
+                                  }
+                                ],
+                                [
+                                  "y_range",
+                                  {
+                                    "expr": {
+                                      "vec3": [
+                                        {
+                                          "real": 0.0
+                                        },
+                                        {
+                                          "real": 8.0
+                                        },
+                                        {
+                                          "real": 2.0
+                                        }
+                                      ]
+                                    }
+                                  }
+                                ],
+                                [
+                                  "x_length",
+                                  {
+                                    "expr": {
+                                      "real": 8.0
+                                    }
+                                  }
+                                ],
+                                [
+                                  "y_length",
+                                  {
+                                    "expr": {
+                                      "real": 4.5
+                                    }
+                                  }
+                                ]
+                              ]
+                            }
+                          }
+                        },
+                        "call": {
+                          "method": "shift",
+                          "args": [
+                            [
+                              "vectors",
+                              {
+                                "expr": {
+                                  "call": {
+                                    "fun": "*",
+                                    "args": [
+                                      {
+                                        "real": 0.4
+                                      },
+                                      {
+                                        "const": "DOWN"
+                                      }
+                                    ]
+                                  }
+                                }
+                              }
+                            ]
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": 8,
+              "item": {
+                "let_object": {
+                  "var": 6,
+                  "value": {
+                    "id": 9,
+                    "item": {
+                      "chain": {
+                        "base": {
+                          "id": 7,
+                          "item": {
+                            "new": {
+                              "ctor": "BarChart",
+                              "args": [
+                                [
+                                  "values",
+                                  {
+                                    "expr": {
+                                      "real": 4.0
+                                    }
+                                  }
+                                ],
+                                [
+                                  "values",
+                                  {
+                                    "expr": {
+                                      "real": 3.0
+                                    }
+                                  }
+                                ],
+                                [
+                                  "values",
+                                  {
+                                    "expr": {
+                                      "real": 5.0
+                                    }
+                                  }
+                                ],
+                                [
+                                  "values",
+                                  {
+                                    "expr": {
+                                      "real": 4.0
+                                    }
+                                  }
+                                ],
+                                [
+                                  "values",
+                                  {
+                                    "expr": {
+                                      "real": 7.0
+                                    }
+                                  }
+                                ],
+                                [
+                                  "bar_names",
+                                  {
+                                    "expr": {
+                                      "str": "Mon"
+                                    }
+                                  }
+                                ],
+                                [
+                                  "bar_names",
+                                  {
+                                    "expr": {
+                                      "str": "Tue"
+                                    }
+                                  }
+                                ],
+                                [
+                                  "bar_names",
+                                  {
+                                    "expr": {
+                                      "str": "Wed"
+                                    }
+                                  }
+                                ],
+                                [
+                                  "bar_names",
+                                  {
+                                    "expr": {
+                                      "str": "Thu"
+                                    }
+                                  }
+                                ],
+                                [
+                                  "bar_names",
+                                  {
+                                    "expr": {
+                                      "str": "Fri"
+                                    }
+                                  }
+                                ],
+                                [
+                                  "y_range",
+                                  {
+                                    "expr": {
+                                      "vec3": [
+                                        {
+                                          "real": 0.0
+                                        },
+                                        {
+                                          "real": 8.0
+                                        },
+                                        {
+                                          "real": 2.0
+                                        }
+                                      ]
+                                    }
+                                  }
+                                ],
+                                [
+                                  "x_length",
+                                  {
+                                    "expr": {
+                                      "real": 8.0
+                                    }
+                                  }
+                                ],
+                                [
+                                  "y_length",
+                                  {
+                                    "expr": {
+                                      "real": 4.5
+                                    }
+                                  }
+                                ]
+                              ]
+                            }
+                          }
+                        },
+                        "call": {
+                          "method": "shift",
+                          "args": [
+                            [
+                              "vectors",
+                              {
+                                "expr": {
+                                  "call": {
+                                    "fun": "*",
+                                    "args": [
+                                      {
+                                        "real": 0.4
+                                      },
+                                      {
+                                        "const": "DOWN"
+                                      }
+                                    ]
+                                  }
+                                }
+                              }
+                            ]
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": 12,
+              "item": {
+                "let_object": {
+                  "var": 10,
+                  "value": {
+                    "id": 13,
+                    "item": {
+                      "chain": {
+                        "base": {
+                          "id": 11,
+                          "item": {
+                            "new": {
+                              "ctor": "Text",
+                              "args": [
+                                [
+                                  "text",
+                                  {
+                                    "expr": {
+                                      "str": "Week 1"
+                                    }
+                                  }
+                                ],
+                                [
+                                  "font_size",
+                                  {
+                                    "expr": {
+                                      "real": 40.0
+                                    }
+                                  }
+                                ]
+                              ]
+                            }
+                          }
+                        },
+                        "call": {
+                          "method": "to_edge",
+                          "args": [
+                            [
+                              "edge",
+                              {
+                                "expr": {
+                                  "const": "UP"
+                                }
+                              }
+                            ]
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": 16,
+              "item": {
+                "let_object": {
+                  "var": 14,
+                  "value": {
+                    "id": 17,
+                    "item": {
+                      "chain": {
+                        "base": {
+                          "id": 15,
+                          "item": {
+                            "new": {
+                              "ctor": "Text",
+                              "args": [
+                                [
+                                  "text",
+                                  {
+                                    "expr": {
+                                      "str": "Week 2"
+                                    }
+                                  }
+                                ],
+                                [
+                                  "font_size",
+                                  {
+                                    "expr": {
+                                      "real": 40.0
+                                    }
+                                  }
+                                ]
+                              ]
+                            }
+                          }
+                        },
+                        "call": {
+                          "method": "to_edge",
+                          "args": [
+                            [
+                              "edge",
+                              {
+                                "expr": {
+                                  "const": "UP"
+                                }
+                              }
+                            ]
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": 21,
+              "item": {
+                "play": {
+                  "anims": [
+                    {
+                      "id": 20,
+                      "item": {
+                        "par": {
+                          "items": [
+                            {
+                              "id": 18,
+                              "item": {
+                                "prim": {
+                                  "ctor": "Create",
+                                  "args": [
+                                    [
+                                      "mobject",
+                                      {
+                                        "expr": {
+                                          "place": {
+                                            "root": 2
+                                          }
+                                        }
+                                      }
+                                    ]
+                                  ],
+                                  "opts": {}
+                                }
+                              }
+                            },
+                            {
+                              "id": 19,
+                              "item": {
+                                "prim": {
+                                  "ctor": "Write",
+                                  "args": [
+                                    [
+                                      "vmobject",
+                                      {
+                                        "expr": {
+                                          "place": {
+                                            "root": 10
+                                          }
+                                        }
+                                      }
+                                    ]
+                                  ],
+                                  "opts": {}
+                                }
+                              }
+                            }
+                          ],
+                          "opts": {
+                            "run_time": 2.0
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "id": 25,
+              "item": {
+                "play": {
+                  "anims": [
+                    {
+                      "id": 24,
+                      "item": {
+                        "par": {
+                          "items": [
+                            {
+                              "id": 22,
+                              "item": {
+                                "prim": {
+                                  "ctor": "ReplacementTransform",
+                                  "args": [
+                                    [
+                                      "mobject",
+                                      {
+                                        "expr": {
+                                          "place": {
+                                            "root": 2
+                                          }
+                                        }
+                                      }
+                                    ],
+                                    [
+                                      "target_mobject",
+                                      {
+                                        "expr": {
+                                          "place": {
+                                            "root": 6
+                                          }
+                                        }
+                                      }
+                                    ]
+                                  ],
+                                  "opts": {}
+                                }
+                              }
+                            },
+                            {
+                              "id": 23,
+                              "item": {
+                                "prim": {
+                                  "ctor": "ReplacementTransform",
+                                  "args": [
+                                    [
+                                      "mobject",
+                                      {
+                                        "expr": {
+                                          "place": {
+                                            "root": 10
+                                          }
+                                        }
+                                      }
+                                    ],
+                                    [
+                                      "target_mobject",
+                                      {
+                                        "expr": {
+                                          "place": {
+                                            "root": 14
+                                          }
+                                        }
+                                      }
+                                    ]
+                                  ],
+                                  "opts": {}
+                                }
+                              }
+                            }
+                          ],
+                          "opts": {
+                            "run_time": 2.0
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "names": {
+    "2": "week 1",
+    "6": "week 2",
+    "10": "title",
+    "14": "later"
+  },
+  "next_id": 25
+}

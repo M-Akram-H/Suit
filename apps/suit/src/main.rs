@@ -118,6 +118,7 @@ fn app(launch: Launch) -> Result<SuitApp, String> {
         (Some(own), false) => app
             .remembering_decks_in(own.join("recent.json"))
             .keeping_preferences_in(own.join("settings.json"))
+            .keeping_library_in(own.join("library"))
             .recovering_in(own.join("recovery")),
         _ => app,
     };

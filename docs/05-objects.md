@@ -50,12 +50,18 @@ can be typed at once.
 | **Matrix** | A matrix in square brackets, its entries typeset by LaTeX |
 | **Table** | A table of plain text, with lines between the entries |
 | **Bar chart** | Bars over a pair of axes, one for every value, each with a name under it |
+| **Riemann sum under a graph…** | The rectangles of a Riemann sum under a graph of a function ([below](#riemann-sums-and-mappings)) |
+| **Mapping between two sets** | A function drawn as two sets in ovals, with an arrow from each element to its image ([below](#riemann-sums-and-mappings)) |
+| **Code** | Code, coloured as an editor colours it, on a card, with the lines numbered ([below](#code-arrays-and-trees)) |
+| **Highlight on a line of code…** | A bar that lights up one line of code, and can glide to another |
+| **Array of values** | Values in a row of boxes, as an array is drawn |
+| **Tree** | A tree drawn from its edges, each node a circle with its name |
 | **Bulleted list** | A list typeset by LaTeX, with a dot before every item |
 | **Title** | A title at the top of the slide, with a line under it |
 
 *Brace under…*, *Frame around…*, *Tangent to a graph*, *Area under a graph…* and *Labels
-for axes…* are made around another object: the one that is picked if it suits, otherwise
-the newest one that does. An angle is made between two lines (an arrow is a line too): the
+for axes…*, *Riemann sum under a graph…* and *Highlight on a line of code…* are made around
+another object: the one that is picked if it suits, otherwise the newest one that does. An angle is made between two lines (an arrow is a line too): the
 one that is picked and the newest other, or the two newest. If there is none, Suit says so.
 
 ### Matrices and tables
@@ -67,6 +73,45 @@ than the others is filled up with empty entries. **Add setting → rows** adds a
 
 In a matrix every entry is typeset by LaTeX: `\frac{1}{2}`, `\lambda`, `a_{11}`. In a table
 they are plain text. Colours given to either go to every entry.
+
+### Code, arrays and trees
+
+For lessons on programming. All three are made of parts that steps can move and colour one
+by one: in a step a part is written with its number after the object's name, counted from
+0, as `array[1]` for the second box. The pieces in the [library](16-the-library.md) show
+how they are used.
+
+- **Code** is given its **code** in a field of several lines, and the **language** it is
+  written in (python, c, cpp, java, javascript, rust, haskell, and every other language
+  [Pygments](https://pygments.org/languages/) knows), which decides the colours. **line
+  numbers** can be turned off and **style** chooses another set of colours (monokai unless
+  given another). Each line is a part: `code[0]` is the first, with its number.
+- **Highlight on a line of code…** lies across one **line** of a listing, counted from 1
+  as the numbers at the side count, and lets the line show through. To move it, animate a
+  change (*Move, turn, resize, recolour…* under **Change it**) and choose **do → to
+  line**: it glides to the other line, as a debugger steps through code.
+- **Array of values** is given its **values** as one line, separated by `,` or `|` (or
+  else spaces). Each box with its value is a part, counted from 0 as an array is.
+  **vertical** stacks them, the first at the top: a stack.
+- **Tree** is given its **edges** as one line: a parent and a child with `-` between them,
+  the edges separated by `,`, as in `8-3, 8-10, 3-1, 3-6`. The first parent is the root, at
+  the top. Each node is a part, in the order its name first appears (`tree[0]` is the
+  root), and is a circle with the name inside: `tree[4][0]` is the circle of the fifth.
+  **radius**, **level** and **spread** set the size of the circles, how far apart the levels
+  are, and how far apart the leaves.
+
+### Riemann sums and mappings
+
+- **Riemann sum under a graph…** draws rectangles under a graph of a function over its
+  **x range**: from, to, and how wide each rectangle is. Each is as high as the graph at
+  its left side, or at its middle (**at** ½) or right (**at** 1). They have the graph's
+  colour, a little see-through, and follow the graph if it is moved. To show the sum
+  getting finer, transform one Riemann sum into another with narrower rectangles.
+- **Mapping between two sets** is given its **domain** and **codomain**, each as one line
+  of elements separated by `,`, and **pairs** that say where each element goes: `1-a,
+  2-b`. The parts are the first set (`mapping[0]`), the second (`mapping[1]`) and the
+  arrows (`mapping[2]`), and in a set its elements come after the oval: `mapping[0][1]` is
+  the first element. **gap** is how far apart the two sets are.
 
 ### Angles
 
@@ -180,15 +225,19 @@ colour settings above, except Axes and NumberPlane.
 | BarChart | values, bar names, y range, x length, y length, bar width, bar fill opacity |
 | Brace | object, direction, buff |
 | BulletedList | items, buff, font size |
+| Cells (array of values) | values, vertical, side, font size |
 | Circle | radius |
 | DashedLine | start, end, buff, dash length, dashed ratio |
 | DecimalNumber | number, decimals, include sign, font size |
 | Dot | point, radius |
 | Ellipse | width, height |
 | FunctionGraph | function, x range |
+| Highlight (on a line of code) | listing, line |
 | ImageMobject (picture) | file |
 | Integer | number, font size |
 | Line | start, end, buff, path arc |
+| Listing (code) | code, language, line numbers, style, font size |
+| Mapping | domain, codomain, pairs, gap, font size |
 | MarkupText | text, font size, font |
 | MathTex, Tex | formula, font size |
 | Matrix | rows, v buff, h buff |
@@ -199,6 +248,7 @@ colour settings above, except Axes and NumberPlane.
 | Polygon | vertices |
 | Rectangle | width, height |
 | RegularPolygon | n |
+| Riemann (Riemann sum) | graph, x range, at |
 | RightAngle | line 1, line 2, length |
 | RoundedRectangle | corner radius, width, height |
 | Square | side length |
@@ -208,13 +258,15 @@ colour settings above, except Axes and NumberPlane.
 | Tangent | graph, at x, length, mark the point |
 | Text | text, font size, font, weight, slant, line spacing |
 | Title | text, include underline, match underline width to text, font size |
+| Tree | edges, radius, level, spread, font size |
 | Triangle | |
 | ValueTracker | value |
 | Vector | direction, buff |
 
-The names are Manim's, so Manim's own documentation says what each setting does. Four
+The names are Manim's, so Manim's own documentation says what each setting does. Ten
 are Suit's own, written into the export of any deck that uses them, so that it needs
-nothing but Manim: `Plot`, `Tangent`, `Area` and `AxisLabels`. `Matrix` and `Table` are
-Manim's, and the export adds the way of giving them their rows as text.
+nothing but Manim: `Plot`, `Tangent`, `Area`, `AxisLabels`, `Listing`, `Highlight`,
+`Cells`, `Tree`, `Riemann` and `Mapping`. `Matrix` and `Table` are Manim's, and the export
+adds the way of giving them their rows as text.
 
 Next: [6. Steps and animations](06-steps-and-animations.md)

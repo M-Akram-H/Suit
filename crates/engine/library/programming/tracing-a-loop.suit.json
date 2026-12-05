@@ -1,0 +1,1314 @@
+{
+  "config": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 60,
+    "background": "#000000",
+    "gap": 0.1,
+    "gap_on_loops": false
+  },
+  "slides": [
+    {
+      "id": 1,
+      "title": "Tracing a loop",
+      "config": {
+        "looping": false,
+        "auto_next": false,
+        "skip": false,
+        "playback_rate": 1.0,
+        "reversed_playback_rate": 1.0,
+        "notes": "Run the loop by hand: say each line as it lights up.",
+        "direction": "horizontal"
+      },
+      "content": {
+        "blueprint": {
+          "body": [
+            {
+              "id": 4,
+              "item": {
+                "let_object": {
+                  "var": 2,
+                  "value": {
+                    "id": 5,
+                    "item": {
+                      "chain": {
+                        "base": {
+                          "id": 3,
+                          "item": {
+                            "new": {
+                              "ctor": "Listing",
+                              "args": [
+                                [
+                                  "code",
+                                  {
+                                    "expr": {
+                                      "str": "def total(numbers):\n    sum = 0\n    for n in numbers:\n        sum += n\n    return sum"
+                                    }
+                                  }
+                                ],
+                                [
+                                  "font_size",
+                                  {
+                                    "expr": {
+                                      "real": 26.0
+                                    }
+                                  }
+                                ]
+                              ]
+                            }
+                          }
+                        },
+                        "call": {
+                          "method": "move_to",
+                          "args": [
+                            [
+                              "point_or_mobject",
+                              {
+                                "expr": {
+                                  "vec3": [
+                                    {
+                                      "real": -2.6
+                                    },
+                                    {
+                                      "real": 0.4
+                                    },
+                                    {
+                                      "real": 0.0
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": 8,
+              "item": {
+                "let_object": {
+                  "var": 6,
+                  "value": {
+                    "id": 7,
+                    "item": {
+                      "new": {
+                        "ctor": "Highlight",
+                        "args": [
+                          [
+                            "listing",
+                            {
+                              "expr": {
+                                "place": {
+                                  "root": 2
+                                }
+                              }
+                            }
+                          ],
+                          [
+                            "line",
+                            {
+                              "expr": {
+                                "int": 1
+                              }
+                            }
+                          ]
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": 11,
+              "item": {
+                "let_object": {
+                  "var": 9,
+                  "value": {
+                    "id": 12,
+                    "item": {
+                      "chain": {
+                        "base": {
+                          "id": 10,
+                          "item": {
+                            "new": {
+                              "ctor": "Cells",
+                              "args": [
+                                [
+                                  "values",
+                                  {
+                                    "expr": {
+                                      "str": "3, 1, 4"
+                                    }
+                                  }
+                                ]
+                              ]
+                            }
+                          }
+                        },
+                        "call": {
+                          "method": "move_to",
+                          "args": [
+                            [
+                              "point_or_mobject",
+                              {
+                                "expr": {
+                                  "vec3": [
+                                    {
+                                      "real": 3.6
+                                    },
+                                    {
+                                      "real": 1.6
+                                    },
+                                    {
+                                      "real": 0.0
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": 15,
+              "item": {
+                "let_object": {
+                  "var": 13,
+                  "value": {
+                    "id": 16,
+                    "item": {
+                      "chain": {
+                        "base": {
+                          "id": 14,
+                          "item": {
+                            "new": {
+                              "ctor": "Arrow",
+                              "args": [
+                                [
+                                  "start",
+                                  {
+                                    "expr": {
+                                      "vec3": [
+                                        {
+                                          "real": 0.0
+                                        },
+                                        {
+                                          "real": -1.0
+                                        },
+                                        {
+                                          "real": 0.0
+                                        }
+                                      ]
+                                    }
+                                  }
+                                ],
+                                [
+                                  "end",
+                                  {
+                                    "expr": {
+                                      "vec3": [
+                                        {
+                                          "real": 0.0
+                                        },
+                                        {
+                                          "real": 0.0
+                                        },
+                                        {
+                                          "real": 0.0
+                                        }
+                                      ]
+                                    }
+                                  }
+                                ],
+                                [
+                                  "buff",
+                                  {
+                                    "expr": {
+                                      "real": 0.0
+                                    }
+                                  }
+                                ],
+                                [
+                                  "color",
+                                  {
+                                    "expr": {
+                                      "const": "YELLOW"
+                                    }
+                                  }
+                                ]
+                              ]
+                            }
+                          }
+                        },
+                        "call": {
+                          "method": "next_to",
+                          "args": [
+                            [
+                              "mobject_or_point",
+                              {
+                                "expr": {
+                                  "place": {
+                                    "root": 9,
+                                    "path": [
+                                      0
+                                    ]
+                                  }
+                                }
+                              }
+                            ],
+                            [
+                              "direction",
+                              {
+                                "expr": {
+                                  "const": "DOWN"
+                                }
+                              }
+                            ],
+                            [
+                              "buff",
+                              {
+                                "expr": {
+                                  "real": 0.1
+                                }
+                              }
+                            ]
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": 19,
+              "item": {
+                "let_object": {
+                  "var": 17,
+                  "value": {
+                    "id": 20,
+                    "item": {
+                      "chain": {
+                        "base": {
+                          "id": 18,
+                          "item": {
+                            "new": {
+                              "ctor": "MathTex",
+                              "args": [
+                                [
+                                  "tex_strings",
+                                  {
+                                    "expr": {
+                                      "str": "n ="
+                                    }
+                                  }
+                                ],
+                                [
+                                  "font_size",
+                                  {
+                                    "expr": {
+                                      "real": 44.0
+                                    }
+                                  }
+                                ]
+                              ]
+                            }
+                          }
+                        },
+                        "call": {
+                          "method": "move_to",
+                          "args": [
+                            [
+                              "point_or_mobject",
+                              {
+                                "expr": {
+                                  "vec3": [
+                                    {
+                                      "real": 2.9
+                                    },
+                                    {
+                                      "real": -0.6
+                                    },
+                                    {
+                                      "real": 0.0
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": 23,
+              "item": {
+                "let_object": {
+                  "var": 21,
+                  "value": {
+                    "id": 24,
+                    "item": {
+                      "chain": {
+                        "base": {
+                          "id": 22,
+                          "item": {
+                            "new": {
+                              "ctor": "Integer",
+                              "args": [
+                                [
+                                  "number",
+                                  {
+                                    "expr": {
+                                      "real": 3.0
+                                    }
+                                  }
+                                ],
+                                [
+                                  "font_size",
+                                  {
+                                    "expr": {
+                                      "real": 44.0
+                                    }
+                                  }
+                                ]
+                              ]
+                            }
+                          }
+                        },
+                        "call": {
+                          "method": "next_to",
+                          "args": [
+                            [
+                              "mobject_or_point",
+                              {
+                                "expr": {
+                                  "place": {
+                                    "root": 17
+                                  }
+                                }
+                              }
+                            ],
+                            [
+                              "direction",
+                              {
+                                "expr": {
+                                  "const": "RIGHT"
+                                }
+                              }
+                            ]
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": 27,
+              "item": {
+                "let_object": {
+                  "var": 25,
+                  "value": {
+                    "id": 28,
+                    "item": {
+                      "chain": {
+                        "base": {
+                          "id": 26,
+                          "item": {
+                            "new": {
+                              "ctor": "MathTex",
+                              "args": [
+                                [
+                                  "tex_strings",
+                                  {
+                                    "expr": {
+                                      "str": "\\mathit{sum} ="
+                                    }
+                                  }
+                                ],
+                                [
+                                  "font_size",
+                                  {
+                                    "expr": {
+                                      "real": 44.0
+                                    }
+                                  }
+                                ]
+                              ]
+                            }
+                          }
+                        },
+                        "call": {
+                          "method": "move_to",
+                          "args": [
+                            [
+                              "point_or_mobject",
+                              {
+                                "expr": {
+                                  "vec3": [
+                                    {
+                                      "real": 2.6
+                                    },
+                                    {
+                                      "real": -1.6
+                                    },
+                                    {
+                                      "real": 0.0
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": 31,
+              "item": {
+                "let_object": {
+                  "var": 29,
+                  "value": {
+                    "id": 32,
+                    "item": {
+                      "chain": {
+                        "base": {
+                          "id": 30,
+                          "item": {
+                            "new": {
+                              "ctor": "Integer",
+                              "args": [
+                                [
+                                  "number",
+                                  {
+                                    "expr": {
+                                      "real": 0.0
+                                    }
+                                  }
+                                ],
+                                [
+                                  "font_size",
+                                  {
+                                    "expr": {
+                                      "real": 44.0
+                                    }
+                                  }
+                                ]
+                              ]
+                            }
+                          }
+                        },
+                        "call": {
+                          "method": "next_to",
+                          "args": [
+                            [
+                              "mobject_or_point",
+                              {
+                                "expr": {
+                                  "place": {
+                                    "root": 25
+                                  }
+                                }
+                              }
+                            ],
+                            [
+                              "direction",
+                              {
+                                "expr": {
+                                  "const": "RIGHT"
+                                }
+                              }
+                            ]
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": 35,
+              "item": {
+                "play": {
+                  "anims": [
+                    {
+                      "id": 33,
+                      "item": {
+                        "prim": {
+                          "ctor": "FadeIn",
+                          "args": [
+                            [
+                              "mobject",
+                              {
+                                "expr": {
+                                  "place": {
+                                    "root": 2
+                                  }
+                                }
+                              }
+                            ]
+                          ],
+                          "opts": {}
+                        }
+                      }
+                    },
+                    {
+                      "id": 34,
+                      "item": {
+                        "prim": {
+                          "ctor": "Create",
+                          "args": [
+                            [
+                              "mobject",
+                              {
+                                "expr": {
+                                  "place": {
+                                    "root": 9
+                                  }
+                                }
+                              }
+                            ]
+                          ],
+                          "opts": {}
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "id": 37,
+              "item": {
+                "play": {
+                  "anims": [
+                    {
+                      "id": 36,
+                      "item": {
+                        "prim": {
+                          "ctor": "FadeIn",
+                          "args": [
+                            [
+                              "mobject",
+                              {
+                                "expr": {
+                                  "place": {
+                                    "root": 6
+                                  }
+                                }
+                              }
+                            ]
+                          ],
+                          "opts": {}
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "id": 41,
+              "item": {
+                "play": {
+                  "anims": [
+                    {
+                      "id": 38,
+                      "item": {
+                        "animate": {
+                          "target": {
+                            "root": 6
+                          },
+                          "calls": [
+                            {
+                              "method": "to_line",
+                              "args": [
+                                [
+                                  "line",
+                                  {
+                                    "expr": {
+                                      "int": 2
+                                    }
+                                  }
+                                ]
+                              ]
+                            }
+                          ],
+                          "opts": {}
+                        }
+                      }
+                    },
+                    {
+                      "id": 39,
+                      "item": {
+                        "prim": {
+                          "ctor": "Write",
+                          "args": [
+                            [
+                              "vmobject",
+                              {
+                                "expr": {
+                                  "place": {
+                                    "root": 25
+                                  }
+                                }
+                              }
+                            ]
+                          ],
+                          "opts": {}
+                        }
+                      }
+                    },
+                    {
+                      "id": 40,
+                      "item": {
+                        "prim": {
+                          "ctor": "Write",
+                          "args": [
+                            [
+                              "vmobject",
+                              {
+                                "expr": {
+                                  "place": {
+                                    "root": 29
+                                  }
+                                }
+                              }
+                            ]
+                          ],
+                          "opts": {}
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "id": 46,
+              "item": {
+                "play": {
+                  "anims": [
+                    {
+                      "id": 42,
+                      "item": {
+                        "animate": {
+                          "target": {
+                            "root": 6
+                          },
+                          "calls": [
+                            {
+                              "method": "to_line",
+                              "args": [
+                                [
+                                  "line",
+                                  {
+                                    "expr": {
+                                      "int": 3
+                                    }
+                                  }
+                                ]
+                              ]
+                            }
+                          ],
+                          "opts": {}
+                        }
+                      }
+                    },
+                    {
+                      "id": 43,
+                      "item": {
+                        "prim": {
+                          "ctor": "GrowArrow",
+                          "args": [
+                            [
+                              "arrow",
+                              {
+                                "expr": {
+                                  "place": {
+                                    "root": 13
+                                  }
+                                }
+                              }
+                            ]
+                          ],
+                          "opts": {}
+                        }
+                      }
+                    },
+                    {
+                      "id": 44,
+                      "item": {
+                        "prim": {
+                          "ctor": "Write",
+                          "args": [
+                            [
+                              "vmobject",
+                              {
+                                "expr": {
+                                  "place": {
+                                    "root": 17
+                                  }
+                                }
+                              }
+                            ]
+                          ],
+                          "opts": {}
+                        }
+                      }
+                    },
+                    {
+                      "id": 45,
+                      "item": {
+                        "prim": {
+                          "ctor": "Write",
+                          "args": [
+                            [
+                              "vmobject",
+                              {
+                                "expr": {
+                                  "place": {
+                                    "root": 21
+                                  }
+                                }
+                              }
+                            ]
+                          ],
+                          "opts": {}
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "id": 49,
+              "item": {
+                "play": {
+                  "anims": [
+                    {
+                      "id": 47,
+                      "item": {
+                        "animate": {
+                          "target": {
+                            "root": 6
+                          },
+                          "calls": [
+                            {
+                              "method": "to_line",
+                              "args": [
+                                [
+                                  "line",
+                                  {
+                                    "expr": {
+                                      "int": 4
+                                    }
+                                  }
+                                ]
+                              ]
+                            }
+                          ],
+                          "opts": {}
+                        }
+                      }
+                    },
+                    {
+                      "id": 48,
+                      "item": {
+                        "animate": {
+                          "target": {
+                            "root": 29
+                          },
+                          "calls": [
+                            {
+                              "method": "set_value",
+                              "args": [
+                                [
+                                  "number",
+                                  {
+                                    "expr": {
+                                      "real": 3.0
+                                    }
+                                  }
+                                ]
+                              ]
+                            }
+                          ],
+                          "opts": {}
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "id": 53,
+              "item": {
+                "play": {
+                  "anims": [
+                    {
+                      "id": 50,
+                      "item": {
+                        "animate": {
+                          "target": {
+                            "root": 6
+                          },
+                          "calls": [
+                            {
+                              "method": "to_line",
+                              "args": [
+                                [
+                                  "line",
+                                  {
+                                    "expr": {
+                                      "int": 3
+                                    }
+                                  }
+                                ]
+                              ]
+                            }
+                          ],
+                          "opts": {}
+                        }
+                      }
+                    },
+                    {
+                      "id": 51,
+                      "item": {
+                        "animate": {
+                          "target": {
+                            "root": 13
+                          },
+                          "calls": [
+                            {
+                              "method": "next_to",
+                              "args": [
+                                [
+                                  "mobject_or_point",
+                                  {
+                                    "expr": {
+                                      "place": {
+                                        "root": 9,
+                                        "path": [
+                                          1
+                                        ]
+                                      }
+                                    }
+                                  }
+                                ],
+                                [
+                                  "direction",
+                                  {
+                                    "expr": {
+                                      "const": "DOWN"
+                                    }
+                                  }
+                                ],
+                                [
+                                  "buff",
+                                  {
+                                    "expr": {
+                                      "real": 0.1
+                                    }
+                                  }
+                                ]
+                              ]
+                            }
+                          ],
+                          "opts": {}
+                        }
+                      }
+                    },
+                    {
+                      "id": 52,
+                      "item": {
+                        "animate": {
+                          "target": {
+                            "root": 21
+                          },
+                          "calls": [
+                            {
+                              "method": "set_value",
+                              "args": [
+                                [
+                                  "number",
+                                  {
+                                    "expr": {
+                                      "real": 1.0
+                                    }
+                                  }
+                                ]
+                              ]
+                            }
+                          ],
+                          "opts": {}
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "id": 56,
+              "item": {
+                "play": {
+                  "anims": [
+                    {
+                      "id": 54,
+                      "item": {
+                        "animate": {
+                          "target": {
+                            "root": 6
+                          },
+                          "calls": [
+                            {
+                              "method": "to_line",
+                              "args": [
+                                [
+                                  "line",
+                                  {
+                                    "expr": {
+                                      "int": 4
+                                    }
+                                  }
+                                ]
+                              ]
+                            }
+                          ],
+                          "opts": {}
+                        }
+                      }
+                    },
+                    {
+                      "id": 55,
+                      "item": {
+                        "animate": {
+                          "target": {
+                            "root": 29
+                          },
+                          "calls": [
+                            {
+                              "method": "set_value",
+                              "args": [
+                                [
+                                  "number",
+                                  {
+                                    "expr": {
+                                      "real": 4.0
+                                    }
+                                  }
+                                ]
+                              ]
+                            }
+                          ],
+                          "opts": {}
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "id": 60,
+              "item": {
+                "play": {
+                  "anims": [
+                    {
+                      "id": 57,
+                      "item": {
+                        "animate": {
+                          "target": {
+                            "root": 6
+                          },
+                          "calls": [
+                            {
+                              "method": "to_line",
+                              "args": [
+                                [
+                                  "line",
+                                  {
+                                    "expr": {
+                                      "int": 3
+                                    }
+                                  }
+                                ]
+                              ]
+                            }
+                          ],
+                          "opts": {}
+                        }
+                      }
+                    },
+                    {
+                      "id": 58,
+                      "item": {
+                        "animate": {
+                          "target": {
+                            "root": 13
+                          },
+                          "calls": [
+                            {
+                              "method": "next_to",
+                              "args": [
+                                [
+                                  "mobject_or_point",
+                                  {
+                                    "expr": {
+                                      "place": {
+                                        "root": 9,
+                                        "path": [
+                                          2
+                                        ]
+                                      }
+                                    }
+                                  }
+                                ],
+                                [
+                                  "direction",
+                                  {
+                                    "expr": {
+                                      "const": "DOWN"
+                                    }
+                                  }
+                                ],
+                                [
+                                  "buff",
+                                  {
+                                    "expr": {
+                                      "real": 0.1
+                                    }
+                                  }
+                                ]
+                              ]
+                            }
+                          ],
+                          "opts": {}
+                        }
+                      }
+                    },
+                    {
+                      "id": 59,
+                      "item": {
+                        "animate": {
+                          "target": {
+                            "root": 21
+                          },
+                          "calls": [
+                            {
+                              "method": "set_value",
+                              "args": [
+                                [
+                                  "number",
+                                  {
+                                    "expr": {
+                                      "real": 4.0
+                                    }
+                                  }
+                                ]
+                              ]
+                            }
+                          ],
+                          "opts": {}
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "id": 63,
+              "item": {
+                "play": {
+                  "anims": [
+                    {
+                      "id": 61,
+                      "item": {
+                        "animate": {
+                          "target": {
+                            "root": 6
+                          },
+                          "calls": [
+                            {
+                              "method": "to_line",
+                              "args": [
+                                [
+                                  "line",
+                                  {
+                                    "expr": {
+                                      "int": 4
+                                    }
+                                  }
+                                ]
+                              ]
+                            }
+                          ],
+                          "opts": {}
+                        }
+                      }
+                    },
+                    {
+                      "id": 62,
+                      "item": {
+                        "animate": {
+                          "target": {
+                            "root": 29
+                          },
+                          "calls": [
+                            {
+                              "method": "set_value",
+                              "args": [
+                                [
+                                  "number",
+                                  {
+                                    "expr": {
+                                      "real": 8.0
+                                    }
+                                  }
+                                ]
+                              ]
+                            }
+                          ],
+                          "opts": {}
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "id": 66,
+              "item": {
+                "play": {
+                  "anims": [
+                    {
+                      "id": 64,
+                      "item": {
+                        "animate": {
+                          "target": {
+                            "root": 6
+                          },
+                          "calls": [
+                            {
+                              "method": "to_line",
+                              "args": [
+                                [
+                                  "line",
+                                  {
+                                    "expr": {
+                                      "int": 5
+                                    }
+                                  }
+                                ]
+                              ]
+                            }
+                          ],
+                          "opts": {}
+                        }
+                      }
+                    },
+                    {
+                      "id": 65,
+                      "item": {
+                        "prim": {
+                          "ctor": "FadeOut",
+                          "args": [
+                            [
+                              "mobject",
+                              {
+                                "expr": {
+                                  "place": {
+                                    "root": 13
+                                  }
+                                }
+                              }
+                            ]
+                          ],
+                          "opts": {}
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "id": 68,
+              "item": {
+                "play": {
+                  "anims": [
+                    {
+                      "id": 67,
+                      "item": {
+                        "prim": {
+                          "ctor": "Circumscribe",
+                          "args": [
+                            [
+                              "mobject",
+                              {
+                                "expr": {
+                                  "place": {
+                                    "root": 29
+                                  }
+                                }
+                              }
+                            ],
+                            [
+                              "color",
+                              {
+                                "expr": {
+                                  "const": "YELLOW"
+                                }
+                              }
+                            ]
+                          ],
+                          "opts": {}
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "names": {
+    "2": "code",
+    "6": "mark",
+    "9": "numbers",
+    "13": "pointer",
+    "17": "n is",
+    "21": "n",
+    "25": "sum is",
+    "29": "sum"
+  },
+  "next_id": 68
+}

@@ -2,7 +2,9 @@
 //! in step with it. No user interface lives here; every front end drives a [`Session`], and
 //! every change to the deck goes through one, so that all of them can be undone.
 
+mod builtin_library;
 mod edit;
+pub mod library;
 mod pictures;
 mod present;
 mod preview;

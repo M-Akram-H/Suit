@@ -256,3 +256,88 @@ centre of the frame. Animated, each point travels in a straight line to where th
 sends it: the usual picture of a linear map. It works on any object, a formula or a graph
 as well; give every object on the slide the same matrix to move the whole picture, which
 is what Suit's own *More → Apply a matrix to the slide* writes. Needs Suit 1.0 or newer.
+
+## 18. Code that runs, line by line
+
+```python
+code = s.new("code", "Listing",
+             "def total(numbers):\n    sum = 0\n    for n in numbers:\n        sum += n\n    return sum",
+             language="python", font_size=26).then("move_to", 2.5 * LEFT)
+mark = s.new("mark", "Highlight", code, line=1)
+s.play(FadeIn(code))
+s.play(FadeIn(mark))
+for line in [2, 3, 4, 3, 4, 5]:
+    s.play(animate(mark, "to_line", line), run_time=0.6)
+```
+
+A `Listing` colours the code as an editor would (`language` is any Pygments name: python,
+c, cpp, java, javascript, rust, haskell…) and numbers its lines. A `Highlight` lies across
+one line, counted from 1 as the numbers are; `to_line` animated makes it glide to another,
+as a debugger steps. `code[0]` is the first line as an object, to colour or circle.
+Animate other things in the same `play` (a variable's value changing beside the code)
+to keep them in step. Needs Suit 1.0 or newer.
+
+## 19. An array, and two values swapped
+
+```python
+array = s.new("array", "Cells", "5, 2, 8, 1, 9")
+name = s.new("name", "MathTex", "a =").then("next_to", array, LEFT)
+s.play(Write(name), Create(array))
+s.play(animate(array[1], "set_color", YELLOW), animate(array[3], "set_color", YELLOW))
+s.play(animate(array[1], "shift", 1.2 * UP), animate(array[3], "shift", 1.2 * DOWN))
+s.play(animate(array[1], "set_x", array[3].x), animate(array[3], "set_x", array[1].x))
+s.play(animate(array[1], "shift", 1.2 * DOWN), animate(array[3], "shift", 1.2 * UP))
+```
+
+`Cells` draws values in boxes; `array[i]` is the box with its value, counted from 0 as an
+array is. `vertical=True` stacks them, first at the top: a stack. Needs Suit 1.0 or newer.
+
+## 20. A tree
+
+```python
+tree = s.new("tree", "Tree", "8-3, 8-10, 3-1, 3-6, 10-14, 6-4, 6-7")
+s.play(Create(tree), run_time=2)
+for node in [0, 1, 4, 7]:                  # 8, 3, 6, 7: the path a search for 7 takes
+    s.play(animate(tree[node][0], "set_stroke", color=YELLOW, width=8), run_time=0.7)
+```
+
+The edges are `parent-child`, separated by commas; the first parent is the root. The nodes
+are counted in the order their names first appear in the edges (here 8, 3, 10, 1, 6, 14,
+4, 7), and `tree[i][0]` is the circle of node `i`, `tree[i][1]` its name. Needs Suit 1.0.
+
+## 21. A function as a mapping
+
+```python
+f = s.new("f", "Mapping", "1, 2, 3, 4", "a, b, c", pairs="1-a, 2-b, 3-b, 4-c")
+a = s.new("A", "MathTex", "A").then("next_to", f[0], UP)
+b = s.new("B", "MathTex", "B").then("next_to", f[1], UP)
+s.play(FadeIn(f[0]), FadeIn(f[1]), Write(a), Write(b))
+s.play(Create(f[2][0]), Create(f[2][1]), Create(f[2][2]), Create(f[2][3]), lag=0.6, run_time=3)
+s.play(Indicate(f[1][2], color=YELLOW))   # b, hit twice
+```
+
+`f[0]` and `f[1]` are the two sets, `f[2]` the arrows, one per pair in order. In a set the
+oval comes first, so `f[1][2]` is the second element of the second set. What came on part
+by part leaves part by part too: `FadeOut(f[0]), FadeOut(f[1]), FadeOut(f[2][0])`, … for
+every arrow (the checker cannot count the arrows, so `FadeOut(f)` is refused). Needs Suit 1.0.
+
+## 22. A Riemann sum getting finer
+
+```python
+axes = s.new("axes", "Axes", x_range=(0, 4, 1), y_range=(0, 4, 1), x_length=4, y_length=4)
+graph = s.new("graph", "Plot", lambda x: x * x / 5 + 0.6, on=[(0, 4)], color=BLUE)
+graph.then("shift", axes.c2p(0, 0))
+coarse = s.new("coarse", "Riemann", graph, x_range=(0, 4, 1))
+fine = s.new("fine", "Riemann", graph, x_range=(0, 4, 0.25))
+s.play(Create(axes), Create(graph))
+s.play(FadeIn(coarse))
+s.play(ReplacementTransform(coarse, fine))
+```
+
+`x_range` is from, to, and the width of a rectangle; `at=0.5` takes the height at the
+middle of each rectangle, `at=1` at the right. The rectangles take the graph's colour and
+follow the graph where it was moved. Needs Suit 1.0 or newer.
+
+Suit 1.0 also has a **Library** (on the Build ribbon) of finished slides like these, for
+programming, functions, linear algebra, calculus, geometry and statistics. Point the user
+to it when they want to build such a slide by hand.

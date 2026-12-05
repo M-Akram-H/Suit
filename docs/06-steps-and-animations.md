@@ -77,6 +77,7 @@ In Properties, **do** chooses what changes:
 | set color, set fill, set stroke, set opacity | Recolours it |
 | set x, set y | Sets one coordinate |
 | set value | Changes a number |
+| to line | Moves a highlight to another line of code ([chapter 5](05-objects.md#code-arrays-and-trees)) |
 | arrange | Lines up the members of a group |
 | become | Makes it look like another object |
 

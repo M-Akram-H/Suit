@@ -74,7 +74,9 @@ timeline it prints says how long each slide takes.
 
 `examples/derivative.py` is a complete five-slide deck to copy from.
 `references/recipes.md` has tested snippets for common things: titles, bullet lists,
-algebra steps, graphs, tangents, number lines, vectors, tables, matrices, pictures.
+algebra steps, graphs, tangents, number lines, vectors, tables, matrices, pictures, and
+for lessons on programming and functions: code whose lines light up as it runs, arrays,
+trees, mappings and Riemann sums.
 
 ### 4. Look at it
 

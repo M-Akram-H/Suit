@@ -1,0 +1,698 @@
+{
+  "config": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 60,
+    "background": "#000000",
+    "gap": 0.1,
+    "gap_on_loops": false
+  },
+  "slides": [
+    {
+      "id": 1,
+      "title": "Swapping two values",
+      "config": {
+        "looping": false,
+        "auto_next": false,
+        "skip": false,
+        "playback_rate": 1.0,
+        "reversed_playback_rate": 1.0,
+        "notes": "a[1] and a[3] trade places; the others stay.",
+        "direction": "horizontal"
+      },
+      "content": {
+        "blueprint": {
+          "body": [
+            {
+              "id": 4,
+              "item": {
+                "let_object": {
+                  "var": 2,
+                  "value": {
+                    "id": 5,
+                    "item": {
+                      "chain": {
+                        "base": {
+                          "id": 3,
+                          "item": {
+                            "new": {
+                              "ctor": "Cells",
+                              "args": [
+                                [
+                                  "values",
+                                  {
+                                    "expr": {
+                                      "str": "5, 2, 8, 1, 9"
+                                    }
+                                  }
+                                ]
+                              ]
+                            }
+                          }
+                        },
+                        "call": {
+                          "method": "move_to",
+                          "args": [
+                            [
+                              "point_or_mobject",
+                              {
+                                "expr": {
+                                  "vec3": [
+                                    {
+                                      "real": 0.4
+                                    },
+                                    {
+                                      "real": 0.0
+                                    },
+                                    {
+                                      "real": 0.0
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": 8,
+              "item": {
+                "let_object": {
+                  "var": 6,
+                  "value": {
+                    "id": 9,
+                    "item": {
+                      "chain": {
+                        "base": {
+                          "id": 7,
+                          "item": {
+                            "new": {
+                              "ctor": "MathTex",
+                              "args": [
+                                [
+                                  "tex_strings",
+                                  {
+                                    "expr": {
+                                      "str": "a ="
+                                    }
+                                  }
+                                ],
+                                [
+                                  "font_size",
+                                  {
+                                    "expr": {
+                                      "real": 48.0
+                                    }
+                                  }
+                                ]
+                              ]
+                            }
+                          }
+                        },
+                        "call": {
+                          "method": "next_to",
+                          "args": [
+                            [
+                              "mobject_or_point",
+                              {
+                                "expr": {
+                                  "place": {
+                                    "root": 2
+                                  }
+                                }
+                              }
+                            ],
+                            [
+                              "direction",
+                              {
+                                "expr": {
+                                  "const": "LEFT"
+                                }
+                              }
+                            ]
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": 12,
+              "item": {
+                "let_object": {
+                  "var": 10,
+                  "value": {
+                    "id": 13,
+                    "item": {
+                      "chain": {
+                        "base": {
+                          "id": 11,
+                          "item": {
+                            "new": {
+                              "ctor": "Text",
+                              "args": [
+                                [
+                                  "text",
+                                  {
+                                    "expr": {
+                                      "str": "swap a[1] and a[3]"
+                                    }
+                                  }
+                                ],
+                                [
+                                  "font_size",
+                                  {
+                                    "expr": {
+                                      "real": 34.0
+                                    }
+                                  }
+                                ]
+                              ]
+                            }
+                          }
+                        },
+                        "call": {
+                          "method": "move_to",
+                          "args": [
+                            [
+                              "point_or_mobject",
+                              {
+                                "expr": {
+                                  "vec3": [
+                                    {
+                                      "real": 0.0
+                                    },
+                                    {
+                                      "real": 2.4
+                                    },
+                                    {
+                                      "real": 0.0
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": 16,
+              "item": {
+                "play": {
+                  "anims": [
+                    {
+                      "id": 14,
+                      "item": {
+                        "prim": {
+                          "ctor": "Write",
+                          "args": [
+                            [
+                              "vmobject",
+                              {
+                                "expr": {
+                                  "place": {
+                                    "root": 6
+                                  }
+                                }
+                              }
+                            ]
+                          ],
+                          "opts": {}
+                        }
+                      }
+                    },
+                    {
+                      "id": 15,
+                      "item": {
+                        "prim": {
+                          "ctor": "Create",
+                          "args": [
+                            [
+                              "mobject",
+                              {
+                                "expr": {
+                                  "place": {
+                                    "root": 2
+                                  }
+                                }
+                              }
+                            ]
+                          ],
+                          "opts": {}
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "id": 20,
+              "item": {
+                "play": {
+                  "anims": [
+                    {
+                      "id": 17,
+                      "item": {
+                        "prim": {
+                          "ctor": "FadeIn",
+                          "args": [
+                            [
+                              "mobject",
+                              {
+                                "expr": {
+                                  "place": {
+                                    "root": 10
+                                  }
+                                }
+                              }
+                            ]
+                          ],
+                          "opts": {}
+                        }
+                      }
+                    },
+                    {
+                      "id": 18,
+                      "item": {
+                        "animate": {
+                          "target": {
+                            "root": 2,
+                            "path": [
+                              1
+                            ]
+                          },
+                          "calls": [
+                            {
+                              "method": "set_color",
+                              "args": [
+                                [
+                                  "color",
+                                  {
+                                    "expr": {
+                                      "const": "YELLOW"
+                                    }
+                                  }
+                                ]
+                              ]
+                            }
+                          ],
+                          "opts": {}
+                        }
+                      }
+                    },
+                    {
+                      "id": 19,
+                      "item": {
+                        "animate": {
+                          "target": {
+                            "root": 2,
+                            "path": [
+                              3
+                            ]
+                          },
+                          "calls": [
+                            {
+                              "method": "set_color",
+                              "args": [
+                                [
+                                  "color",
+                                  {
+                                    "expr": {
+                                      "const": "YELLOW"
+                                    }
+                                  }
+                                ]
+                              ]
+                            }
+                          ],
+                          "opts": {}
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "id": 23,
+              "item": {
+                "play": {
+                  "anims": [
+                    {
+                      "id": 21,
+                      "item": {
+                        "animate": {
+                          "target": {
+                            "root": 2,
+                            "path": [
+                              1
+                            ]
+                          },
+                          "calls": [
+                            {
+                              "method": "shift",
+                              "args": [
+                                [
+                                  "vectors",
+                                  {
+                                    "expr": {
+                                      "call": {
+                                        "fun": "*",
+                                        "args": [
+                                          {
+                                            "real": 1.2
+                                          },
+                                          {
+                                            "const": "UP"
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  }
+                                ]
+                              ]
+                            }
+                          ],
+                          "opts": {}
+                        }
+                      }
+                    },
+                    {
+                      "id": 22,
+                      "item": {
+                        "animate": {
+                          "target": {
+                            "root": 2,
+                            "path": [
+                              3
+                            ]
+                          },
+                          "calls": [
+                            {
+                              "method": "shift",
+                              "args": [
+                                [
+                                  "vectors",
+                                  {
+                                    "expr": {
+                                      "call": {
+                                        "fun": "*",
+                                        "args": [
+                                          {
+                                            "real": 1.2
+                                          },
+                                          {
+                                            "const": "DOWN"
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  }
+                                ]
+                              ]
+                            }
+                          ],
+                          "opts": {}
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "id": 27,
+              "item": {
+                "play": {
+                  "anims": [
+                    {
+                      "id": 26,
+                      "item": {
+                        "par": {
+                          "items": [
+                            {
+                              "id": 24,
+                              "item": {
+                                "animate": {
+                                  "target": {
+                                    "root": 2,
+                                    "path": [
+                                      1
+                                    ]
+                                  },
+                                  "calls": [
+                                    {
+                                      "method": "set_x",
+                                      "args": [
+                                        [
+                                          "x",
+                                          {
+                                            "expr": {
+                                              "query": {
+                                                "target": {
+                                                  "root": 2,
+                                                  "path": [
+                                                    3
+                                                  ]
+                                                },
+                                                "query": "get_x",
+                                                "args": []
+                                              }
+                                            }
+                                          }
+                                        ]
+                                      ]
+                                    }
+                                  ],
+                                  "opts": {}
+                                }
+                              }
+                            },
+                            {
+                              "id": 25,
+                              "item": {
+                                "animate": {
+                                  "target": {
+                                    "root": 2,
+                                    "path": [
+                                      3
+                                    ]
+                                  },
+                                  "calls": [
+                                    {
+                                      "method": "set_x",
+                                      "args": [
+                                        [
+                                          "x",
+                                          {
+                                            "expr": {
+                                              "query": {
+                                                "target": {
+                                                  "root": 2,
+                                                  "path": [
+                                                    1
+                                                  ]
+                                                },
+                                                "query": "get_x",
+                                                "args": []
+                                              }
+                                            }
+                                          }
+                                        ]
+                                      ]
+                                    }
+                                  ],
+                                  "opts": {}
+                                }
+                              }
+                            }
+                          ],
+                          "opts": {
+                            "run_time": 1.5
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "id": 30,
+              "item": {
+                "play": {
+                  "anims": [
+                    {
+                      "id": 28,
+                      "item": {
+                        "animate": {
+                          "target": {
+                            "root": 2,
+                            "path": [
+                              1
+                            ]
+                          },
+                          "calls": [
+                            {
+                              "method": "shift",
+                              "args": [
+                                [
+                                  "vectors",
+                                  {
+                                    "expr": {
+                                      "call": {
+                                        "fun": "*",
+                                        "args": [
+                                          {
+                                            "real": 1.2
+                                          },
+                                          {
+                                            "const": "DOWN"
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  }
+                                ]
+                              ]
+                            }
+                          ],
+                          "opts": {}
+                        }
+                      }
+                    },
+                    {
+                      "id": 29,
+                      "item": {
+                        "animate": {
+                          "target": {
+                            "root": 2,
+                            "path": [
+                              3
+                            ]
+                          },
+                          "calls": [
+                            {
+                              "method": "shift",
+                              "args": [
+                                [
+                                  "vectors",
+                                  {
+                                    "expr": {
+                                      "call": {
+                                        "fun": "*",
+                                        "args": [
+                                          {
+                                            "real": 1.2
+                                          },
+                                          {
+                                            "const": "UP"
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  }
+                                ]
+                              ]
+                            }
+                          ],
+                          "opts": {}
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "id": 33,
+              "item": {
+                "play": {
+                  "anims": [
+                    {
+                      "id": 31,
+                      "item": {
+                        "animate": {
+                          "target": {
+                            "root": 2,
+                            "path": [
+                              1
+                            ]
+                          },
+                          "calls": [
+                            {
+                              "method": "set_color",
+                              "args": [
+                                [
+                                  "color",
+                                  {
+                                    "expr": {
+                                      "const": "WHITE"
+                                    }
+                                  }
+                                ]
+                              ]
+                            }
+                          ],
+                          "opts": {}
+                        }
+                      }
+                    },
+                    {
+                      "id": 32,
+                      "item": {
+                        "animate": {
+                          "target": {
+                            "root": 2,
+                            "path": [
+                              3
+                            ]
+                          },
+                          "calls": [
+                            {
+                              "method": "set_color",
+                              "args": [
+                                [
+                                  "color",
+                                  {
+                                    "expr": {
+                                      "const": "WHITE"
+                                    }
+                                  }
+                                ]
+                              ]
+                            }
+                          ],
+                          "opts": {}
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "names": {
+    "2": "array",
+    "6": "name",
+    "10": "what"
+  },
+  "next_id": 33
+}

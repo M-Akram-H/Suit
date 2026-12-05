@@ -63,6 +63,13 @@
       "inside": null,
       "outline": null
     },
+    "Cells": {
+      "parent": "VMobject",
+      "elem": null,
+      "params": [],
+      "inside": "filled",
+      "outline": null
+    },
     "Circle": {
       "parent": "Arc",
       "elem": null,
@@ -119,6 +126,13 @@
       "inside": null,
       "outline": null
     },
+    "Highlight": {
+      "parent": "VMobject",
+      "elem": null,
+      "params": [],
+      "inside": "filled",
+      "outline": "bare"
+    },
     "ImageMobject": {
       "parent": "Mobject",
       "elem": null,
@@ -138,6 +152,20 @@
       "elem": null,
       "params": [],
       "inside": "open",
+      "outline": null
+    },
+    "Listing": {
+      "parent": "VMobject",
+      "elem": null,
+      "params": [],
+      "inside": "filled",
+      "outline": null
+    },
+    "Mapping": {
+      "parent": "VMobject",
+      "elem": null,
+      "params": [],
+      "inside": "filled",
       "outline": null
     },
     "MarkupText": {
@@ -233,6 +261,13 @@
       "inside": null,
       "outline": null
     },
+    "Riemann": {
+      "parent": "VMobject",
+      "elem": null,
+      "params": [],
+      "inside": "filled",
+      "outline": null
+    },
     "RightAngle": {
       "parent": "Angle",
       "elem": null,
@@ -302,6 +337,13 @@
       "params": [],
       "inside": null,
       "outline": "drawn"
+    },
+    "Tree": {
+      "parent": "VMobject",
+      "elem": null,
+      "params": [],
+      "inside": "filled",
+      "outline": null
     },
     "Triangle": {
       "parent": "RegularPolygon",
@@ -720,6 +762,43 @@
         }
       ]
     },
+    "Cells": {
+      "kind": "Cells",
+      "params": [
+        {
+          "name": "values",
+          "ty": {
+            "base": "str"
+          },
+          "required": true,
+          "pass": "positional"
+        },
+        {
+          "name": "vertical",
+          "ty": {
+            "base": "bool"
+          },
+          "required": false,
+          "pass": "keyword"
+        },
+        {
+          "name": "side",
+          "ty": {
+            "base": "real"
+          },
+          "required": false,
+          "pass": "keyword"
+        },
+        {
+          "name": "font_size",
+          "ty": {
+            "base": "real"
+          },
+          "required": false,
+          "pass": "keyword"
+        }
+      ]
+    },
     "Circle": {
       "kind": "Circle",
       "params": [
@@ -938,6 +1017,27 @@
         }
       ]
     },
+    "Highlight": {
+      "kind": "Highlight",
+      "params": [
+        {
+          "name": "listing",
+          "ty": {
+            "mob": "Listing"
+          },
+          "required": true,
+          "pass": "positional"
+        },
+        {
+          "name": "line",
+          "ty": {
+            "base": "int"
+          },
+          "required": false,
+          "pass": "keyword"
+        }
+      ]
+    },
     "ImageMobject": {
       "kind": "ImageMobject",
       "params": [
@@ -1015,6 +1115,96 @@
         },
         {
           "name": "path_arc",
+          "ty": {
+            "base": "real"
+          },
+          "required": false,
+          "pass": "keyword"
+        }
+      ]
+    },
+    "Listing": {
+      "kind": "Listing",
+      "params": [
+        {
+          "name": "code",
+          "ty": {
+            "base": "str"
+          },
+          "required": true,
+          "pass": "positional"
+        },
+        {
+          "name": "language",
+          "ty": {
+            "base": "str"
+          },
+          "required": false,
+          "pass": "keyword"
+        },
+        {
+          "name": "line_numbers",
+          "ty": {
+            "base": "bool"
+          },
+          "required": false,
+          "pass": "keyword"
+        },
+        {
+          "name": "style",
+          "ty": {
+            "base": "str"
+          },
+          "required": false,
+          "pass": "keyword"
+        },
+        {
+          "name": "font_size",
+          "ty": {
+            "base": "real"
+          },
+          "required": false,
+          "pass": "keyword"
+        }
+      ]
+    },
+    "Mapping": {
+      "kind": "Mapping",
+      "params": [
+        {
+          "name": "domain",
+          "ty": {
+            "base": "str"
+          },
+          "required": true,
+          "pass": "positional"
+        },
+        {
+          "name": "codomain",
+          "ty": {
+            "base": "str"
+          },
+          "required": true,
+          "pass": "positional"
+        },
+        {
+          "name": "pairs",
+          "ty": {
+            "base": "str"
+          },
+          "required": false,
+          "pass": "keyword"
+        },
+        {
+          "name": "gap",
+          "ty": {
+            "base": "real"
+          },
+          "required": false,
+          "pass": "keyword"
+        },
+        {
+          "name": "font_size",
           "ty": {
             "base": "real"
           },
@@ -1289,6 +1479,35 @@
           "name": "n",
           "ty": {
             "base": "int"
+          },
+          "required": false,
+          "pass": "keyword"
+        }
+      ]
+    },
+    "Riemann": {
+      "kind": "Riemann",
+      "params": [
+        {
+          "name": "graph",
+          "ty": {
+            "mob": "Plot"
+          },
+          "required": true,
+          "pass": "positional"
+        },
+        {
+          "name": "x_range",
+          "ty": {
+            "base": "vec"
+          },
+          "required": false,
+          "pass": "keyword"
+        },
+        {
+          "name": "at",
+          "ty": {
+            "base": "real"
           },
           "required": false,
           "pass": "keyword"
@@ -1595,6 +1814,51 @@
           "name": "match_underline_width_to_text",
           "ty": {
             "base": "bool"
+          },
+          "required": false,
+          "pass": "keyword"
+        },
+        {
+          "name": "font_size",
+          "ty": {
+            "base": "real"
+          },
+          "required": false,
+          "pass": "keyword"
+        }
+      ]
+    },
+    "Tree": {
+      "kind": "Tree",
+      "params": [
+        {
+          "name": "edges",
+          "ty": {
+            "base": "str"
+          },
+          "required": true,
+          "pass": "positional"
+        },
+        {
+          "name": "radius",
+          "ty": {
+            "base": "real"
+          },
+          "required": false,
+          "pass": "keyword"
+        },
+        {
+          "name": "level",
+          "ty": {
+            "base": "real"
+          },
+          "required": false,
+          "pass": "keyword"
+        },
+        {
+          "name": "spread",
+          "ty": {
+            "base": "real"
           },
           "required": false,
           "pass": "keyword"
@@ -2159,6 +2423,22 @@
             },
             "required": false,
             "pass": "keyword"
+          }
+        ],
+        "reshapes": false
+      }
+    ],
+    "to_line": [
+      {
+        "receiver": "Highlight",
+        "params": [
+          {
+            "name": "line",
+            "ty": {
+              "base": "int"
+            },
+            "required": true,
+            "pass": "positional"
           }
         ],
         "reshapes": false

@@ -336,12 +336,13 @@ fn every_object_in_the_catalogue_can_be_added() {
     for ctor in &kinds {
         let mut session = Session::blank();
         // Something to put a brace under, a graph for a tangent to touch, axes to label,
-        // and two lines to mark the angle between.
+        // two lines to mark the angle between, and code for a highlight to light up.
         session.add_object("Circle").unwrap();
         session.add_object("Axes").unwrap();
         session.add_object("Plot").unwrap();
         session.add_object("Line").unwrap();
         session.add_object("Arrow").unwrap();
+        session.add_object("Listing").unwrap();
         let added = session.add_object(ctor);
         assert!(added.is_some(), "{ctor} was not added");
         assert_eq!(session.checked.diagnostics, [], "{ctor}");

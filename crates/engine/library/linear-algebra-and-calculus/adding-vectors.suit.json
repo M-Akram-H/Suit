@@ -1,0 +1,661 @@
+{
+  "config": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 60,
+    "background": "#000000",
+    "gap": 0.1,
+    "gap_on_loops": false
+  },
+  "slides": [
+    {
+      "id": 1,
+      "title": "Adding vectors",
+      "config": {
+        "looping": false,
+        "auto_next": false,
+        "skip": false,
+        "playback_rate": 1.0,
+        "reversed_playback_rate": 1.0,
+        "notes": "Put the tail of v on the head of u.",
+        "direction": "horizontal"
+      },
+      "content": {
+        "blueprint": {
+          "body": [
+            {
+              "id": 4,
+              "item": {
+                "let_object": {
+                  "var": 2,
+                  "value": {
+                    "id": 5,
+                    "item": {
+                      "chain": {
+                        "base": {
+                          "id": 3,
+                          "item": {
+                            "new": {
+                              "ctor": "NumberPlane",
+                              "args": []
+                            }
+                          }
+                        },
+                        "call": {
+                          "method": "set_opacity",
+                          "args": [
+                            [
+                              "opacity",
+                              {
+                                "expr": {
+                                  "real": 0.4
+                                }
+                              }
+                            ]
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": 8,
+              "item": {
+                "let_object": {
+                  "var": 6,
+                  "value": {
+                    "id": 7,
+                    "item": {
+                      "new": {
+                        "ctor": "Vector",
+                        "args": [
+                          [
+                            "direction",
+                            {
+                              "expr": {
+                                "vec3": [
+                                  {
+                                    "real": 3.0
+                                  },
+                                  {
+                                    "real": 1.0
+                                  },
+                                  {
+                                    "real": 0.0
+                                  }
+                                ]
+                              }
+                            }
+                          ],
+                          [
+                            "color",
+                            {
+                              "expr": {
+                                "const": "BLUE"
+                              }
+                            }
+                          ]
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": 11,
+              "item": {
+                "let_object": {
+                  "var": 9,
+                  "value": {
+                    "id": 10,
+                    "item": {
+                      "new": {
+                        "ctor": "Vector",
+                        "args": [
+                          [
+                            "direction",
+                            {
+                              "expr": {
+                                "vec3": [
+                                  {
+                                    "real": 1.0
+                                  },
+                                  {
+                                    "real": 2.0
+                                  },
+                                  {
+                                    "real": 0.0
+                                  }
+                                ]
+                              }
+                            }
+                          ],
+                          [
+                            "color",
+                            {
+                              "expr": {
+                                "const": "GREEN"
+                              }
+                            }
+                          ]
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": 14,
+              "item": {
+                "let_object": {
+                  "var": 12,
+                  "value": {
+                    "id": 13,
+                    "item": {
+                      "copy": {
+                        "root": 9
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": 17,
+              "item": {
+                "let_object": {
+                  "var": 15,
+                  "value": {
+                    "id": 16,
+                    "item": {
+                      "new": {
+                        "ctor": "Vector",
+                        "args": [
+                          [
+                            "direction",
+                            {
+                              "expr": {
+                                "vec3": [
+                                  {
+                                    "real": 4.0
+                                  },
+                                  {
+                                    "real": 3.0
+                                  },
+                                  {
+                                    "real": 0.0
+                                  }
+                                ]
+                              }
+                            }
+                          ],
+                          [
+                            "color",
+                            {
+                              "expr": {
+                                "const": "YELLOW"
+                              }
+                            }
+                          ]
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": 20,
+              "item": {
+                "let_object": {
+                  "var": 18,
+                  "value": {
+                    "id": 21,
+                    "item": {
+                      "chain": {
+                        "base": {
+                          "id": 19,
+                          "item": {
+                            "new": {
+                              "ctor": "MathTex",
+                              "args": [
+                                [
+                                  "tex_strings",
+                                  {
+                                    "expr": {
+                                      "str": "\\vec u"
+                                    }
+                                  }
+                                ],
+                                [
+                                  "color",
+                                  {
+                                    "expr": {
+                                      "const": "BLUE"
+                                    }
+                                  }
+                                ]
+                              ]
+                            }
+                          }
+                        },
+                        "call": {
+                          "method": "move_to",
+                          "args": [
+                            [
+                              "point_or_mobject",
+                              {
+                                "expr": {
+                                  "vec3": [
+                                    {
+                                      "real": 1.6
+                                    },
+                                    {
+                                      "real": 0.2
+                                    },
+                                    {
+                                      "real": 0.0
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": 24,
+              "item": {
+                "let_object": {
+                  "var": 22,
+                  "value": {
+                    "id": 25,
+                    "item": {
+                      "chain": {
+                        "base": {
+                          "id": 23,
+                          "item": {
+                            "new": {
+                              "ctor": "MathTex",
+                              "args": [
+                                [
+                                  "tex_strings",
+                                  {
+                                    "expr": {
+                                      "str": "\\vec v"
+                                    }
+                                  }
+                                ],
+                                [
+                                  "color",
+                                  {
+                                    "expr": {
+                                      "const": "GREEN"
+                                    }
+                                  }
+                                ]
+                              ]
+                            }
+                          }
+                        },
+                        "call": {
+                          "method": "move_to",
+                          "args": [
+                            [
+                              "point_or_mobject",
+                              {
+                                "expr": {
+                                  "vec3": [
+                                    {
+                                      "real": 0.1
+                                    },
+                                    {
+                                      "real": 1.2
+                                    },
+                                    {
+                                      "real": 0.0
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": 28,
+              "item": {
+                "let_object": {
+                  "var": 26,
+                  "value": {
+                    "id": 29,
+                    "item": {
+                      "chain": {
+                        "base": {
+                          "id": 27,
+                          "item": {
+                            "new": {
+                              "ctor": "MathTex",
+                              "args": [
+                                [
+                                  "tex_strings",
+                                  {
+                                    "expr": {
+                                      "str": "\\vec u + \\vec v"
+                                    }
+                                  }
+                                ],
+                                [
+                                  "color",
+                                  {
+                                    "expr": {
+                                      "const": "YELLOW"
+                                    }
+                                  }
+                                ]
+                              ]
+                            }
+                          }
+                        },
+                        "call": {
+                          "method": "move_to",
+                          "args": [
+                            [
+                              "point_or_mobject",
+                              {
+                                "expr": {
+                                  "vec3": [
+                                    {
+                                      "real": 1.6
+                                    },
+                                    {
+                                      "real": 2.4
+                                    },
+                                    {
+                                      "real": 0.0
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": 31,
+              "item": {
+                "play": {
+                  "anims": [
+                    {
+                      "id": 30,
+                      "item": {
+                        "prim": {
+                          "ctor": "FadeIn",
+                          "args": [
+                            [
+                              "mobject",
+                              {
+                                "expr": {
+                                  "place": {
+                                    "root": 2
+                                  }
+                                }
+                              }
+                            ]
+                          ],
+                          "opts": {}
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "id": 34,
+              "item": {
+                "play": {
+                  "anims": [
+                    {
+                      "id": 32,
+                      "item": {
+                        "prim": {
+                          "ctor": "GrowArrow",
+                          "args": [
+                            [
+                              "arrow",
+                              {
+                                "expr": {
+                                  "place": {
+                                    "root": 6
+                                  }
+                                }
+                              }
+                            ]
+                          ],
+                          "opts": {}
+                        }
+                      }
+                    },
+                    {
+                      "id": 33,
+                      "item": {
+                        "prim": {
+                          "ctor": "Write",
+                          "args": [
+                            [
+                              "vmobject",
+                              {
+                                "expr": {
+                                  "place": {
+                                    "root": 18
+                                  }
+                                }
+                              }
+                            ]
+                          ],
+                          "opts": {}
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "id": 37,
+              "item": {
+                "play": {
+                  "anims": [
+                    {
+                      "id": 35,
+                      "item": {
+                        "prim": {
+                          "ctor": "GrowArrow",
+                          "args": [
+                            [
+                              "arrow",
+                              {
+                                "expr": {
+                                  "place": {
+                                    "root": 9
+                                  }
+                                }
+                              }
+                            ]
+                          ],
+                          "opts": {}
+                        }
+                      }
+                    },
+                    {
+                      "id": 36,
+                      "item": {
+                        "prim": {
+                          "ctor": "Write",
+                          "args": [
+                            [
+                              "vmobject",
+                              {
+                                "expr": {
+                                  "place": {
+                                    "root": 22
+                                  }
+                                }
+                              }
+                            ]
+                          ],
+                          "opts": {}
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "id": 38,
+              "item": {
+                "add": {
+                  "targets": [
+                    {
+                      "root": 12
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "id": 40,
+              "item": {
+                "play": {
+                  "anims": [
+                    {
+                      "id": 39,
+                      "item": {
+                        "animate": {
+                          "target": {
+                            "root": 12
+                          },
+                          "calls": [
+                            {
+                              "method": "shift",
+                              "args": [
+                                [
+                                  "vectors",
+                                  {
+                                    "expr": {
+                                      "vec3": [
+                                        {
+                                          "real": 3.0
+                                        },
+                                        {
+                                          "real": 1.0
+                                        },
+                                        {
+                                          "real": 0.0
+                                        }
+                                      ]
+                                    }
+                                  }
+                                ]
+                              ]
+                            }
+                          ],
+                          "opts": {
+                            "run_time": 1.5
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "id": 43,
+              "item": {
+                "play": {
+                  "anims": [
+                    {
+                      "id": 41,
+                      "item": {
+                        "prim": {
+                          "ctor": "GrowArrow",
+                          "args": [
+                            [
+                              "arrow",
+                              {
+                                "expr": {
+                                  "place": {
+                                    "root": 15
+                                  }
+                                }
+                              }
+                            ]
+                          ],
+                          "opts": {}
+                        }
+                      }
+                    },
+                    {
+                      "id": 42,
+                      "item": {
+                        "prim": {
+                          "ctor": "Write",
+                          "args": [
+                            [
+                              "vmobject",
+                              {
+                                "expr": {
+                                  "place": {
+                                    "root": 26
+                                  }
+                                }
+                              }
+                            ]
+                          ],
+                          "opts": {}
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "names": {
+    "2": "plane",
+    "6": "u",
+    "9": "v",
+    "12": "v moved",
+    "15": "u plus v",
+    "18": "u name",
+    "22": "v name",
+    "26": "sum name"
+  },
+  "next_id": 43
+}

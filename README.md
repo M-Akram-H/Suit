@@ -25,6 +25,12 @@ approximation.
   the function has a value, with its asymptotes found for you.
 - **Tangents** that touch a graph and glide along it, and numbers that show their slope.
   No derivative to work out.
+- **Matrices applied to anything**, the plane with them: the grid, vectors and shapes move
+  to where the matrix sends them, animated.
+- **A library** of slides that are already made, with their animations: code whose lines
+  light up as it runs, arrays, trees and stacks; functions as mappings; linear maps,
+  eigenvectors and Riemann sums; geometry and statistics; lecture templates. Keep your
+  own slides and decks in it too.
 - **Formulas instead of fixed values**: `2 * radius`, `circle.center + UP`,
   `tangent.slope`. Things can follow other things on every frame.
 - **Mistakes found before they happen**: a checker reads the deck and reports what Manim
@@ -38,7 +44,9 @@ approximation.
 - **Export a PDF**, a page per slide or per step, drawn as shapes so it is sharp at any
   zoom.
 - **Export** ordinary Python for manim-slides, to render the talk yourself.
-- **Undo for everything.**
+- **Undo for everything**, and nothing lost to a crash or a power cut: unsaved changes are
+  offered back the next time Suit starts.
+- **A light and a dark look**, or as the system is.
 
 ## Get it running
 
@@ -161,6 +169,7 @@ python3 -m venv .venv
 | [Objects](docs/05-objects.md) · [Steps and animations](docs/06-steps-and-animations.md) | What can be on a slide, and what can happen to it |
 | [Graphs and tangents](docs/07-graphs-and-tangents.md) · [Formulas](docs/08-formulas.md) | The mathematical side |
 | [Slides and presenting](docs/09-slides-and-presenting.md) · [Saving and exporting](docs/10-saving-and-exporting.md) | Giving the talk |
+| [The library](docs/16-the-library.md) | Pieces and templates to start from, and keeping your own |
 | [Problems](docs/11-problems.md) · [Troubleshooting](docs/15-troubleshooting.md) | When something is wrong |
 | [How it works](docs/12-how-it-works.md) · [The deck file](docs/13-deck-file-format.md) · [Developing](docs/14-developing.md) | The inside |
 | [The specification](docs/spec/manim-core.md) | The formal definition of what a deck means |

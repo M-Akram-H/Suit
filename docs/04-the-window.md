@@ -18,7 +18,7 @@ It comes in a light theme and a dark one: the button at the top right goes round
 | **Suit** and the deck's tab | The open deck's file name. A dot after it means there are unsaved changes. |
 | **+ New** | Starts a new, empty deck (asking first about unsaved changes). |
 | ☀ / ☾ at the right | The theme: light, dark, or as the system is. |
-| **Menu** | New deck, Open…, Open recent, Open the sample deck, Save, Save as…, Deck settings…, Gather pictures, Export PDF…, Export website…, Export Python ([chapter 10](10-saving-and-exporting.md)). |
+| **Menu** | New deck, New from a template…, Open…, Open recent, Open the sample deck, Save, Save as…, Library… ([chapter 16](16-the-library.md)), Deck settings…, Gather pictures, Export PDF…, Export website…, Export Python ([chapter 10](10-saving-and-exporting.md)). |
 | **Build**, **Slideshow**, **Export** | What the row of tools under them is for: putting things on slides; how a presentation runs; exporting. |
 | **Find tools and commands** (Ctrl+K) | The command search, [below](#the-command-search). |
 | ↶ ↷ | Undo and Redo. Every change to the deck can be undone; hover to see what would be. |
@@ -29,7 +29,7 @@ It comes in a light theme and a dark one: the button at the top right goes round
 
 | Mode | Tools |
 |---|---|
-| **Build** | Everything that can be put on a slide: Text, Formula, Circle, Square, Rectangle, Triangle, Star, Dot, Line, Arrow, Axes, Number line, Picture, and **More** for the rest ([chapter 5](05-objects.md)). |
+| **Build** | Everything that can be put on a slide: Text, Formula, Circle, Square, Rectangle, Triangle, Star, Dot, Line, Arrow, Axes, Number line, Picture, **More** for the rest ([chapter 5](05-objects.md)), and **Library**: pieces and templates to start from ([chapter 16](16-the-library.md)). |
 | **Slideshow** | **From the start**, and how a presentation runs, whether your notes get a window, and whether slides are made ready to play while you edit ([chapter 9](09-slides-and-presenting.md#how-a-presentation-runs)). |
 | **Export** | Export PDF…, Export website…, Export Python, Gather the pictures ([chapter 10](10-saving-and-exporting.md)). |
 
@@ -37,7 +37,8 @@ It comes in a light theme and a dark one: the button at the top right goes round
 
 **Ctrl+K**, or a click on **Find tools and commands**, opens a search over everything
 Suit can do: every object to add ("matrix", "angle"), the steps (Copy step, Clear the
-slide), slides, files, exports, the deck's settings, the theme. Type a few letters; the
+slide), slides, files, exports, the deck's settings, the theme, and every piece and
+template of the [library](16-the-library.md) ("binary tree"). Type a few letters; the
 best match is first. **↑** and **↓** choose, **Enter** does it, **Esc** closes. Words a
 command is known by also find it: "fps" finds Deck settings…, "web" finds Export
 website….

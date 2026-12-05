@@ -42,7 +42,7 @@ impl Session {
 
     /// Runs `edit` as one undo step called `label`. Changes to the same `target` in quick
     /// succession join the step before them.
-    fn change<R>(
+    pub(crate) fn change<R>(
         &mut self,
         label: &str,
         target: Option<Target>,
@@ -206,7 +206,7 @@ impl Session {
 
     // ── Steps ────────────────────────────────────────────────────────────────
 
-    fn body(&mut self) -> Option<&mut Vec<Node<Command>>> {
+    pub(crate) fn body(&mut self) -> Option<&mut Vec<Node<Command>>> {
         match &mut self.deck.slides.get_mut(self.slide)?.content {
             SlideContent::Blueprint(blueprint) => Some(&mut blueprint.body),
             SlideContent::Media { .. } => None,
@@ -214,7 +214,7 @@ impl Session {
     }
 
     /// Puts `commands` after the selected step, without touching the history.
-    fn insert(&mut self, commands: Vec<Command>) -> Option<NodeId> {
+    pub(crate) fn insert(&mut self, commands: Vec<Command>) -> Option<NodeId> {
         let first = self.step.map_or(0, |step| step + 1);
         let mut last = None;
         for (at, command) in (first..).zip(commands) {
@@ -702,6 +702,9 @@ fn everyday_name(ctor: &str) -> String {
         "BulletedList" => "list",
         "BarChart" => "bar chart",
         "AxisLabels" => "axis labels",
+        "Listing" => "code",
+        "Cells" => "array",
+        "Riemann" => "riemann sum",
         _ => return ctor.to_lowercase(),
     };
     name.to_owned()
@@ -722,6 +725,9 @@ fn writes(kind: &str) -> bool {
             | "AxisLabels"
             | "Matrix"
             | "Table"
+            | "Listing"
+            | "Cells"
+            | "Mapping"
     )
 }
 
@@ -794,6 +800,23 @@ fn starting_arguments(ctor: &str, about: Option<&Place>) -> Option<Vec<(&'static
             ("x_range", Expr::vec3(0.0, 3.0, 0.02).into()),
         ],
         "AxisLabels" => vec![("axes", about?.into())],
+        "Listing" => vec![(
+            "code",
+            "def total(numbers):\n    sum = 0\n    for n in numbers:\n        sum += n\n    return sum"
+                .into(),
+        )],
+        "Highlight" => vec![("listing", about?.into()), ("line", 1_i64.into())],
+        "Cells" => vec![("values", "3, 1, 4, 1, 5, 9".into())],
+        "Tree" => vec![("edges", "8-3, 8-10, 3-1, 3-6, 10-14".into())],
+        "Riemann" => vec![
+            ("graph", about?.into()),
+            ("x_range", Expr::vec3(0.0, 3.0, 0.5).into()),
+        ],
+        "Mapping" => vec![
+            ("domain", "1, 2, 3".into()),
+            ("codomain", "a, b, c".into()),
+            ("pairs", "1-a, 2-b, 3-b".into()),
+        ],
         "ParametricFunction" => {
             let twice = |fun: &str| Expr::call("*", vec![Expr::Real(2.0), call(fun)]);
             let circle = Expr::Vec3(Box::new([twice("cos"), twice("sin"), Expr::Real(0.0)]));
@@ -826,6 +849,15 @@ fn name_of_a_copy(deck: &Deck, name: &str) -> String {
         _ => name,
     };
     unused_name_in(deck, base)
+}
+
+/// What a thing called `name` in a piece from the library is called once it is put in
+/// `deck`: the same, if nothing there has that name yet; else as a copy is called.
+pub(crate) fn name_of_a_piece(deck: &Deck, name: &str) -> String {
+    match deck.names.values().any(|used| used == name) {
+        true => name_of_a_copy(deck, name),
+        false => name.to_owned(),
+    }
 }
 
 /// The change that moves an object by the matrix ⟨a b; c d⟩.

@@ -515,6 +515,69 @@ fn kinds_and_ctors(b: &mut Builder) {
         ],
     );
 
+    // Suit's own (`codegen/src/maths.py`), for lessons on programming: code coloured as an
+    // editor colours it, a bar across one of its lines, values in boxes as an array is
+    // drawn, and a tree drawn from its edges. Their parts are their lines, boxes and nodes.
+    b.ctor(
+        "Listing",
+        VMOBJECT,
+        vec![
+            req("code", STR),
+            kw("language", STR),
+            kw("line_numbers", BOOL),
+            kw("style", STR),
+            kw("font_size", REAL),
+        ],
+    );
+    b.ctor(
+        "Highlight",
+        VMOBJECT,
+        vec![req("listing", mob("Listing")), kw("line", INT)],
+    );
+    b.ctor(
+        "Cells",
+        VMOBJECT,
+        vec![
+            req("values", STR),
+            kw("vertical", BOOL),
+            kw("side", REAL),
+            kw("font_size", REAL),
+        ],
+    );
+    b.ctor(
+        "Tree",
+        VMOBJECT,
+        vec![
+            req("edges", STR),
+            kw("radius", REAL),
+            kw("level", REAL),
+            kw("spread", REAL),
+            kw("font_size", REAL),
+        ],
+    );
+    // And for functions and calculus: the rectangles of a Riemann sum under a graph, and
+    // a function drawn as a mapping from one set to another.
+    b.ctor(
+        "Riemann",
+        VMOBJECT,
+        vec![
+            req("graph", mob("Plot")),
+            kw("x_range", VEC),
+            kw("at", REAL),
+        ],
+    );
+    b.ctor(
+        "Mapping",
+        VMOBJECT,
+        vec![
+            req("domain", STR),
+            req("codomain", STR),
+            kw("pairs", STR),
+            kw("gap", REAL),
+            kw("font_size", REAL),
+        ],
+    );
+
     // Manim fills nothing unless told to: a fill colour alone leaves a shape as it was.
     b.inside(VMOBJECT, Inside::Clear);
     for filled in [
@@ -527,6 +590,12 @@ fn kinds_and_ctors(b: &mut Builder) {
         "Area",
         "AxisLabels",
         "Matrix",
+        "Listing",
+        "Highlight",
+        "Riemann",
+        "Cells",
+        "Tree",
+        "Mapping",
     ] {
         b.inside(filled, Inside::Filled);
     }
@@ -546,6 +615,7 @@ fn kinds_and_ctors(b: &mut Builder) {
         "Area",
         "AxisLabels",
         "Matrix",
+        "Highlight",
     ] {
         b.outline(bare, Outline::Bare);
     }
@@ -602,6 +672,8 @@ fn methods(b: &mut Builder) {
             kw("about_point", VEC),
         ],
     );
+    // Suit's own as well: a highlight moved to another line of its listing.
+    b.method("to_line", "Highlight", vec![req("line", INT)]);
     b.method("stretch", m, vec![req("factor", REAL), req("dim", INT)]);
     b.method("set_x", m, vec![req("x", REAL)]);
     b.method("set_y", m, vec![req("y", REAL)]);

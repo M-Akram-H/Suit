@@ -24,14 +24,21 @@ fn every_maths_object() -> (Session, Vec<(&'static str, suit_core::VarId)>) {
         "BarChart",
         "Matrix",
         "Table",
+        "Cells",
+        "Tree",
+        "Mapping",
     ] {
         add(&mut session, ctor);
         session.clear_slide();
     }
+    add(&mut session, "Listing");
+    add(&mut session, "Highlight");
+    session.clear_slide();
     session.add_object("Axes").unwrap();
     session.add_object("Plot").unwrap();
     add(&mut session, "Area");
     add(&mut session, "AxisLabels");
+    add(&mut session, "Riemann");
     session.clear_slide();
     session.add_object("Line").unwrap();
     let arrow = session.add_object("Arrow").unwrap();

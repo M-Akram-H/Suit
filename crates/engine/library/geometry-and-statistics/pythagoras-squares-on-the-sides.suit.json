@@ -1,0 +1,1005 @@
+{
+  "config": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 60,
+    "background": "#000000",
+    "gap": 0.1,
+    "gap_on_loops": false
+  },
+  "slides": [
+    {
+      "id": 1,
+      "title": "Pythagoras: squares on the sides",
+      "config": {
+        "looping": false,
+        "auto_next": false,
+        "skip": false,
+        "playback_rate": 1.0,
+        "reversed_playback_rate": 1.0,
+        "notes": "Sides 3, 4 and 5: 9 + 16 = 25.",
+        "direction": "horizontal"
+      },
+      "content": {
+        "blueprint": {
+          "body": [
+            {
+              "id": 4,
+              "item": {
+                "let_object": {
+                  "var": 2,
+                  "value": {
+                    "id": 3,
+                    "item": {
+                      "new": {
+                        "ctor": "Polygon",
+                        "args": [
+                          [
+                            "vertices",
+                            {
+                              "expr": {
+                                "vec3": [
+                                  {
+                                    "real": -1.6
+                                  },
+                                  {
+                                    "real": -0.8
+                                  },
+                                  {
+                                    "real": 0.0
+                                  }
+                                ]
+                              }
+                            }
+                          ],
+                          [
+                            "vertices",
+                            {
+                              "expr": {
+                                "vec3": [
+                                  {
+                                    "real": -0.10000000000000009
+                                  },
+                                  {
+                                    "real": -0.8
+                                  },
+                                  {
+                                    "real": 0.0
+                                  }
+                                ]
+                              }
+                            }
+                          ],
+                          [
+                            "vertices",
+                            {
+                              "expr": {
+                                "vec3": [
+                                  {
+                                    "real": -1.6
+                                  },
+                                  {
+                                    "real": 1.2
+                                  },
+                                  {
+                                    "real": 0.0
+                                  }
+                                ]
+                              }
+                            }
+                          ],
+                          [
+                            "color",
+                            {
+                              "expr": {
+                                "const": "WHITE"
+                              }
+                            }
+                          ]
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": 7,
+              "item": {
+                "let_object": {
+                  "var": 5,
+                  "value": {
+                    "id": 6,
+                    "item": {
+                      "new": {
+                        "ctor": "Polygon",
+                        "args": [
+                          [
+                            "vertices",
+                            {
+                              "expr": {
+                                "vec3": [
+                                  {
+                                    "real": -1.6
+                                  },
+                                  {
+                                    "real": -0.8
+                                  },
+                                  {
+                                    "real": 0.0
+                                  }
+                                ]
+                              }
+                            }
+                          ],
+                          [
+                            "vertices",
+                            {
+                              "expr": {
+                                "vec3": [
+                                  {
+                                    "real": -1.35
+                                  },
+                                  {
+                                    "real": -0.8
+                                  },
+                                  {
+                                    "real": 0.0
+                                  }
+                                ]
+                              }
+                            }
+                          ],
+                          [
+                            "vertices",
+                            {
+                              "expr": {
+                                "vec3": [
+                                  {
+                                    "real": -1.35
+                                  },
+                                  {
+                                    "real": -0.55
+                                  },
+                                  {
+                                    "real": 0.0
+                                  }
+                                ]
+                              }
+                            }
+                          ],
+                          [
+                            "vertices",
+                            {
+                              "expr": {
+                                "vec3": [
+                                  {
+                                    "real": -1.6
+                                  },
+                                  {
+                                    "real": -0.55
+                                  },
+                                  {
+                                    "real": 0.0
+                                  }
+                                ]
+                              }
+                            }
+                          ],
+                          [
+                            "color",
+                            {
+                              "expr": {
+                                "const": "WHITE"
+                              }
+                            }
+                          ]
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": 10,
+              "item": {
+                "let_object": {
+                  "var": 8,
+                  "value": {
+                    "id": 9,
+                    "item": {
+                      "new": {
+                        "ctor": "Polygon",
+                        "args": [
+                          [
+                            "vertices",
+                            {
+                              "expr": {
+                                "vec3": [
+                                  {
+                                    "real": -1.6
+                                  },
+                                  {
+                                    "real": -0.8
+                                  },
+                                  {
+                                    "real": 0.0
+                                  }
+                                ]
+                              }
+                            }
+                          ],
+                          [
+                            "vertices",
+                            {
+                              "expr": {
+                                "vec3": [
+                                  {
+                                    "real": -0.10000000000000009
+                                  },
+                                  {
+                                    "real": -0.8
+                                  },
+                                  {
+                                    "real": 0.0
+                                  }
+                                ]
+                              }
+                            }
+                          ],
+                          [
+                            "vertices",
+                            {
+                              "expr": {
+                                "vec3": [
+                                  {
+                                    "real": -0.10000000000000009
+                                  },
+                                  {
+                                    "real": -2.3
+                                  },
+                                  {
+                                    "real": 0.0
+                                  }
+                                ]
+                              }
+                            }
+                          ],
+                          [
+                            "vertices",
+                            {
+                              "expr": {
+                                "vec3": [
+                                  {
+                                    "real": -1.6
+                                  },
+                                  {
+                                    "real": -2.3
+                                  },
+                                  {
+                                    "real": 0.0
+                                  }
+                                ]
+                              }
+                            }
+                          ],
+                          [
+                            "color",
+                            {
+                              "expr": {
+                                "const": "BLUE"
+                              }
+                            }
+                          ],
+                          [
+                            "fill_opacity",
+                            {
+                              "expr": {
+                                "real": 0.5
+                              }
+                            }
+                          ]
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": 13,
+              "item": {
+                "let_object": {
+                  "var": 11,
+                  "value": {
+                    "id": 12,
+                    "item": {
+                      "new": {
+                        "ctor": "Polygon",
+                        "args": [
+                          [
+                            "vertices",
+                            {
+                              "expr": {
+                                "vec3": [
+                                  {
+                                    "real": -1.6
+                                  },
+                                  {
+                                    "real": -0.8
+                                  },
+                                  {
+                                    "real": 0.0
+                                  }
+                                ]
+                              }
+                            }
+                          ],
+                          [
+                            "vertices",
+                            {
+                              "expr": {
+                                "vec3": [
+                                  {
+                                    "real": -1.6
+                                  },
+                                  {
+                                    "real": 1.2
+                                  },
+                                  {
+                                    "real": 0.0
+                                  }
+                                ]
+                              }
+                            }
+                          ],
+                          [
+                            "vertices",
+                            {
+                              "expr": {
+                                "vec3": [
+                                  {
+                                    "real": -3.6
+                                  },
+                                  {
+                                    "real": 1.2
+                                  },
+                                  {
+                                    "real": 0.0
+                                  }
+                                ]
+                              }
+                            }
+                          ],
+                          [
+                            "vertices",
+                            {
+                              "expr": {
+                                "vec3": [
+                                  {
+                                    "real": -3.6
+                                  },
+                                  {
+                                    "real": -0.8
+                                  },
+                                  {
+                                    "real": 0.0
+                                  }
+                                ]
+                              }
+                            }
+                          ],
+                          [
+                            "color",
+                            {
+                              "expr": {
+                                "const": "GREEN"
+                              }
+                            }
+                          ],
+                          [
+                            "fill_opacity",
+                            {
+                              "expr": {
+                                "real": 0.5
+                              }
+                            }
+                          ]
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": 16,
+              "item": {
+                "let_object": {
+                  "var": 14,
+                  "value": {
+                    "id": 15,
+                    "item": {
+                      "new": {
+                        "ctor": "Polygon",
+                        "args": [
+                          [
+                            "vertices",
+                            {
+                              "expr": {
+                                "vec3": [
+                                  {
+                                    "real": -0.10000000000000009
+                                  },
+                                  {
+                                    "real": -0.8
+                                  },
+                                  {
+                                    "real": 0.0
+                                  }
+                                ]
+                              }
+                            }
+                          ],
+                          [
+                            "vertices",
+                            {
+                              "expr": {
+                                "vec3": [
+                                  {
+                                    "real": -1.6
+                                  },
+                                  {
+                                    "real": 1.2
+                                  },
+                                  {
+                                    "real": 0.0
+                                  }
+                                ]
+                              }
+                            }
+                          ],
+                          [
+                            "vertices",
+                            {
+                              "expr": {
+                                "vec3": [
+                                  {
+                                    "real": 0.3999999999999999
+                                  },
+                                  {
+                                    "real": 2.7
+                                  },
+                                  {
+                                    "real": 0.0
+                                  }
+                                ]
+                              }
+                            }
+                          ],
+                          [
+                            "vertices",
+                            {
+                              "expr": {
+                                "vec3": [
+                                  {
+                                    "real": 1.9
+                                  },
+                                  {
+                                    "real": 0.7
+                                  },
+                                  {
+                                    "real": 0.0
+                                  }
+                                ]
+                              }
+                            }
+                          ],
+                          [
+                            "color",
+                            {
+                              "expr": {
+                                "const": "YELLOW"
+                              }
+                            }
+                          ],
+                          [
+                            "fill_opacity",
+                            {
+                              "expr": {
+                                "real": 0.5
+                              }
+                            }
+                          ]
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": 19,
+              "item": {
+                "let_object": {
+                  "var": 17,
+                  "value": {
+                    "id": 20,
+                    "item": {
+                      "chain": {
+                        "base": {
+                          "id": 18,
+                          "item": {
+                            "new": {
+                              "ctor": "MathTex",
+                              "args": [
+                                [
+                                  "tex_strings",
+                                  {
+                                    "expr": {
+                                      "str": "a^2"
+                                    }
+                                  }
+                                ]
+                              ]
+                            }
+                          }
+                        },
+                        "call": {
+                          "method": "move_to",
+                          "args": [
+                            [
+                              "point_or_mobject",
+                              {
+                                "expr": {
+                                  "vec3": [
+                                    {
+                                      "real": -0.8500000000000001
+                                    },
+                                    {
+                                      "real": -1.55
+                                    },
+                                    {
+                                      "real": 0.0
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": 23,
+              "item": {
+                "let_object": {
+                  "var": 21,
+                  "value": {
+                    "id": 24,
+                    "item": {
+                      "chain": {
+                        "base": {
+                          "id": 22,
+                          "item": {
+                            "new": {
+                              "ctor": "MathTex",
+                              "args": [
+                                [
+                                  "tex_strings",
+                                  {
+                                    "expr": {
+                                      "str": "b^2"
+                                    }
+                                  }
+                                ]
+                              ]
+                            }
+                          }
+                        },
+                        "call": {
+                          "method": "move_to",
+                          "args": [
+                            [
+                              "point_or_mobject",
+                              {
+                                "expr": {
+                                  "vec3": [
+                                    {
+                                      "real": -2.6
+                                    },
+                                    {
+                                      "real": 0.19999999999999996
+                                    },
+                                    {
+                                      "real": 0.0
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": 27,
+              "item": {
+                "let_object": {
+                  "var": 25,
+                  "value": {
+                    "id": 28,
+                    "item": {
+                      "chain": {
+                        "base": {
+                          "id": 26,
+                          "item": {
+                            "new": {
+                              "ctor": "MathTex",
+                              "args": [
+                                [
+                                  "tex_strings",
+                                  {
+                                    "expr": {
+                                      "str": "c^2"
+                                    }
+                                  }
+                                ]
+                              ]
+                            }
+                          }
+                        },
+                        "call": {
+                          "method": "move_to",
+                          "args": [
+                            [
+                              "point_or_mobject",
+                              {
+                                "expr": {
+                                  "vec3": [
+                                    {
+                                      "real": 0.1499999999999999
+                                    },
+                                    {
+                                      "real": 0.95
+                                    },
+                                    {
+                                      "real": 0.0
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": 31,
+              "item": {
+                "let_object": {
+                  "var": 29,
+                  "value": {
+                    "id": 32,
+                    "item": {
+                      "chain": {
+                        "base": {
+                          "id": 30,
+                          "item": {
+                            "new": {
+                              "ctor": "MathTex",
+                              "args": [
+                                [
+                                  "tex_strings",
+                                  {
+                                    "expr": {
+                                      "str": "a^2 + b^2 = c^2"
+                                    }
+                                  }
+                                ],
+                                [
+                                  "font_size",
+                                  {
+                                    "expr": {
+                                      "real": 56.0
+                                    }
+                                  }
+                                ]
+                              ]
+                            }
+                          }
+                        },
+                        "call": {
+                          "method": "move_to",
+                          "args": [
+                            [
+                              "point_or_mobject",
+                              {
+                                "expr": {
+                                  "vec3": [
+                                    {
+                                      "real": 4.4
+                                    },
+                                    {
+                                      "real": -2.6
+                                    },
+                                    {
+                                      "real": 0.0
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": 35,
+              "item": {
+                "play": {
+                  "anims": [
+                    {
+                      "id": 33,
+                      "item": {
+                        "prim": {
+                          "ctor": "Create",
+                          "args": [
+                            [
+                              "mobject",
+                              {
+                                "expr": {
+                                  "place": {
+                                    "root": 2
+                                  }
+                                }
+                              }
+                            ]
+                          ],
+                          "opts": {}
+                        }
+                      }
+                    },
+                    {
+                      "id": 34,
+                      "item": {
+                        "prim": {
+                          "ctor": "Create",
+                          "args": [
+                            [
+                              "mobject",
+                              {
+                                "expr": {
+                                  "place": {
+                                    "root": 5
+                                  }
+                                }
+                              }
+                            ]
+                          ],
+                          "opts": {}
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "id": 38,
+              "item": {
+                "play": {
+                  "anims": [
+                    {
+                      "id": 36,
+                      "item": {
+                        "prim": {
+                          "ctor": "DrawBorderThenFill",
+                          "args": [
+                            [
+                              "vmobject",
+                              {
+                                "expr": {
+                                  "place": {
+                                    "root": 8
+                                  }
+                                }
+                              }
+                            ]
+                          ],
+                          "opts": {}
+                        }
+                      }
+                    },
+                    {
+                      "id": 37,
+                      "item": {
+                        "prim": {
+                          "ctor": "Write",
+                          "args": [
+                            [
+                              "vmobject",
+                              {
+                                "expr": {
+                                  "place": {
+                                    "root": 17
+                                  }
+                                }
+                              }
+                            ]
+                          ],
+                          "opts": {}
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "id": 41,
+              "item": {
+                "play": {
+                  "anims": [
+                    {
+                      "id": 39,
+                      "item": {
+                        "prim": {
+                          "ctor": "DrawBorderThenFill",
+                          "args": [
+                            [
+                              "vmobject",
+                              {
+                                "expr": {
+                                  "place": {
+                                    "root": 11
+                                  }
+                                }
+                              }
+                            ]
+                          ],
+                          "opts": {}
+                        }
+                      }
+                    },
+                    {
+                      "id": 40,
+                      "item": {
+                        "prim": {
+                          "ctor": "Write",
+                          "args": [
+                            [
+                              "vmobject",
+                              {
+                                "expr": {
+                                  "place": {
+                                    "root": 21
+                                  }
+                                }
+                              }
+                            ]
+                          ],
+                          "opts": {}
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "id": 44,
+              "item": {
+                "play": {
+                  "anims": [
+                    {
+                      "id": 42,
+                      "item": {
+                        "prim": {
+                          "ctor": "DrawBorderThenFill",
+                          "args": [
+                            [
+                              "vmobject",
+                              {
+                                "expr": {
+                                  "place": {
+                                    "root": 14
+                                  }
+                                }
+                              }
+                            ]
+                          ],
+                          "opts": {}
+                        }
+                      }
+                    },
+                    {
+                      "id": 43,
+                      "item": {
+                        "prim": {
+                          "ctor": "Write",
+                          "args": [
+                            [
+                              "vmobject",
+                              {
+                                "expr": {
+                                  "place": {
+                                    "root": 25
+                                  }
+                                }
+                              }
+                            ]
+                          ],
+                          "opts": {}
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "id": 46,
+              "item": {
+                "play": {
+                  "anims": [
+                    {
+                      "id": 45,
+                      "item": {
+                        "prim": {
+                          "ctor": "Write",
+                          "args": [
+                            [
+                              "vmobject",
+                              {
+                                "expr": {
+                                  "place": {
+                                    "root": 29
+                                  }
+                                }
+                              }
+                            ]
+                          ],
+                          "opts": {}
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "names": {
+    "2": "triangle",
+    "5": "corner",
+    "8": "a square",
+    "11": "b square",
+    "14": "c square",
+    "17": "a squared",
+    "21": "b squared",
+    "25": "c squared",
+    "29": "law"
+  },
+  "next_id": 46
+}

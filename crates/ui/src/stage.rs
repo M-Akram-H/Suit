@@ -46,7 +46,7 @@ pub(crate) const PALETTE: [(&str, &str, &str); 12] = [
 ];
 
 /// The rest of the catalogue, in a menu.
-pub(crate) const MORE: [(&str, &str); 28] = [
+pub(crate) const MORE: [(&str, &str); 34] = [
     ("Ellipse", "Ellipse"),
     ("Rounded rectangle", "RoundedRectangle"),
     ("Regular polygon", "RegularPolygon"),
@@ -73,6 +73,12 @@ pub(crate) const MORE: [(&str, &str); 28] = [
     ("Matrix", "Matrix"),
     ("Table", "Table"),
     ("Bar chart", "BarChart"),
+    ("Riemann sum under a graph…", "Riemann"),
+    ("Mapping between two sets", "Mapping"),
+    ("Code", "Listing"),
+    ("Highlight on a line of code…", "Highlight"),
+    ("Array of values", "Cells"),
+    ("Tree", "Tree"),
     ("Bulleted list", "BulletedList"),
     ("Title", "Title"),
 ];
@@ -82,7 +88,16 @@ pub(crate) const MORE: [(&str, &str); 28] = [
 pub(crate) fn written(ctor: &str) -> bool {
     matches!(
         ctor,
-        "Text" | "MarkupText" | "MathTex" | "Tex" | "Plot" | "BulletedList" | "Title" | "Matrix"
+        "Text"
+            | "MarkupText"
+            | "MathTex"
+            | "Tex"
+            | "Plot"
+            | "BulletedList"
+            | "Title"
+            | "Matrix"
+            | "Listing"
+            | "Cells"
     )
 }
 
@@ -145,6 +160,9 @@ impl SuitApp {
                         "An angle is between two lines that meet: add them first.".to_owned()
                     }
                     "AxisLabels" => "Labels for axes need axes: add them first.".to_owned(),
+                    "Riemann" => "A Riemann sum is under a graph: add a graph of a function first."
+                        .to_owned(),
+                    "Highlight" => "A highlight is on a line of code: add code first.".to_owned(),
                     _ => format!("A {what} needs an object: add one first."),
                 });
             }
@@ -195,6 +213,18 @@ impl SuitApp {
         .response
         .on_hover_text("The rest of what can be put on a slide");
         theme::name(&more, true, "More objects");
+        if theme::tool(
+            ui,
+            icon::BOOKS,
+            "Library",
+            "Pieces to put on a slide, with their animations, and decks to start from: \
+             for programming, functions, linear algebra, calculus, geometry, statistics, \
+             and your own",
+        )
+        .clicked()
+        {
+            self.open_library(crate::library::LibraryView::default());
+        }
     }
 
     pub(crate) fn stage(&mut self, ui: &mut egui::Ui) {

@@ -181,6 +181,7 @@ pub fn args(ui: &mut egui::Ui, scope: &Scope, slots: &[Slot], args: &mut Args) -
                     ui.push_id((slot.name.as_str(), nth), |ui| {
                         changed |= match &mut args[index].1 {
                             Arg::Expr(expr) if slot.is_range() => range(ui, scope, expr),
+                            Arg::Expr(Expr::Str(text)) if &*slot.name == "code" => code(ui, text),
                             arg => value(ui, scope, &slot.ty, arg),
                         };
                     });
@@ -471,6 +472,18 @@ fn take_the_keyboard(ui: &egui::Ui, output: &mut egui::text_edit::TextEditOutput
         output.state.cursor.set_char_range(Some(all));
         output.state.clone().store(ui.ctx(), response.id);
     }
+}
+
+/// Code, which has lines and is laid out in columns: a field of several lines, in a face
+/// whose letters are all as wide.
+fn code(ui: &mut egui::Ui, text: &mut String) -> bool {
+    let mut output = egui::TextEdit::multiline(text)
+        .code_editor()
+        .desired_rows(6)
+        .desired_width(260.0)
+        .show(ui);
+    take_the_keyboard(ui, &mut output, text.chars().count());
+    output.response.response.changed()
 }
 
 fn text(ui: &mut egui::Ui, scope: &Scope, expr: &mut Expr) -> bool {

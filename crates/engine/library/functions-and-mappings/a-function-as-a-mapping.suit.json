@@ -1,0 +1,599 @@
+{
+  "config": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 60,
+    "background": "#000000",
+    "gap": 0.1,
+    "gap_on_loops": false
+  },
+  "slides": [
+    {
+      "id": 1,
+      "title": "A function as a mapping",
+      "config": {
+        "looping": false,
+        "auto_next": false,
+        "skip": false,
+        "playback_rate": 1.0,
+        "reversed_playback_rate": 1.0,
+        "notes": "Every element of A has exactly one arrow; b is hit twice.",
+        "direction": "horizontal"
+      },
+      "content": {
+        "blueprint": {
+          "body": [
+            {
+              "id": 4,
+              "item": {
+                "let_object": {
+                  "var": 2,
+                  "value": {
+                    "id": 5,
+                    "item": {
+                      "chain": {
+                        "base": {
+                          "id": 3,
+                          "item": {
+                            "new": {
+                              "ctor": "Mapping",
+                              "args": [
+                                [
+                                  "domain",
+                                  {
+                                    "expr": {
+                                      "str": "1, 2, 3, 4"
+                                    }
+                                  }
+                                ],
+                                [
+                                  "codomain",
+                                  {
+                                    "expr": {
+                                      "str": "a, b, c"
+                                    }
+                                  }
+                                ],
+                                [
+                                  "pairs",
+                                  {
+                                    "expr": {
+                                      "str": "1-a, 2-b, 3-b, 4-c"
+                                    }
+                                  }
+                                ]
+                              ]
+                            }
+                          }
+                        },
+                        "call": {
+                          "method": "shift",
+                          "args": [
+                            [
+                              "vectors",
+                              {
+                                "expr": {
+                                  "call": {
+                                    "fun": "*",
+                                    "args": [
+                                      {
+                                        "real": 0.3
+                                      },
+                                      {
+                                        "const": "DOWN"
+                                      }
+                                    ]
+                                  }
+                                }
+                              }
+                            ]
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": 8,
+              "item": {
+                "let_object": {
+                  "var": 6,
+                  "value": {
+                    "id": 9,
+                    "item": {
+                      "chain": {
+                        "base": {
+                          "id": 7,
+                          "item": {
+                            "new": {
+                              "ctor": "MathTex",
+                              "args": [
+                                [
+                                  "tex_strings",
+                                  {
+                                    "expr": {
+                                      "str": "A"
+                                    }
+                                  }
+                                ],
+                                [
+                                  "font_size",
+                                  {
+                                    "expr": {
+                                      "real": 48.0
+                                    }
+                                  }
+                                ]
+                              ]
+                            }
+                          }
+                        },
+                        "call": {
+                          "method": "next_to",
+                          "args": [
+                            [
+                              "mobject_or_point",
+                              {
+                                "expr": {
+                                  "place": {
+                                    "root": 2,
+                                    "path": [
+                                      0
+                                    ]
+                                  }
+                                }
+                              }
+                            ],
+                            [
+                              "direction",
+                              {
+                                "expr": {
+                                  "const": "UP"
+                                }
+                              }
+                            ]
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": 12,
+              "item": {
+                "let_object": {
+                  "var": 10,
+                  "value": {
+                    "id": 13,
+                    "item": {
+                      "chain": {
+                        "base": {
+                          "id": 11,
+                          "item": {
+                            "new": {
+                              "ctor": "MathTex",
+                              "args": [
+                                [
+                                  "tex_strings",
+                                  {
+                                    "expr": {
+                                      "str": "B"
+                                    }
+                                  }
+                                ],
+                                [
+                                  "font_size",
+                                  {
+                                    "expr": {
+                                      "real": 48.0
+                                    }
+                                  }
+                                ]
+                              ]
+                            }
+                          }
+                        },
+                        "call": {
+                          "method": "next_to",
+                          "args": [
+                            [
+                              "mobject_or_point",
+                              {
+                                "expr": {
+                                  "place": {
+                                    "root": 2,
+                                    "path": [
+                                      1
+                                    ]
+                                  }
+                                }
+                              }
+                            ],
+                            [
+                              "direction",
+                              {
+                                "expr": {
+                                  "const": "UP"
+                                }
+                              }
+                            ]
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": 16,
+              "item": {
+                "let_object": {
+                  "var": 14,
+                  "value": {
+                    "id": 17,
+                    "item": {
+                      "chain": {
+                        "base": {
+                          "id": 15,
+                          "item": {
+                            "new": {
+                              "ctor": "MathTex",
+                              "args": [
+                                [
+                                  "tex_strings",
+                                  {
+                                    "expr": {
+                                      "str": "f\\colon A \\to B"
+                                    }
+                                  }
+                                ],
+                                [
+                                  "font_size",
+                                  {
+                                    "expr": {
+                                      "real": 48.0
+                                    }
+                                  }
+                                ]
+                              ]
+                            }
+                          }
+                        },
+                        "call": {
+                          "method": "to_edge",
+                          "args": [
+                            [
+                              "edge",
+                              {
+                                "expr": {
+                                  "const": "UP"
+                                }
+                              }
+                            ]
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": 22,
+              "item": {
+                "play": {
+                  "anims": [
+                    {
+                      "id": 18,
+                      "item": {
+                        "prim": {
+                          "ctor": "FadeIn",
+                          "args": [
+                            [
+                              "mobject",
+                              {
+                                "expr": {
+                                  "place": {
+                                    "root": 2,
+                                    "path": [
+                                      0
+                                    ]
+                                  }
+                                }
+                              }
+                            ]
+                          ],
+                          "opts": {}
+                        }
+                      }
+                    },
+                    {
+                      "id": 19,
+                      "item": {
+                        "prim": {
+                          "ctor": "FadeIn",
+                          "args": [
+                            [
+                              "mobject",
+                              {
+                                "expr": {
+                                  "place": {
+                                    "root": 2,
+                                    "path": [
+                                      1
+                                    ]
+                                  }
+                                }
+                              }
+                            ]
+                          ],
+                          "opts": {}
+                        }
+                      }
+                    },
+                    {
+                      "id": 20,
+                      "item": {
+                        "prim": {
+                          "ctor": "Write",
+                          "args": [
+                            [
+                              "vmobject",
+                              {
+                                "expr": {
+                                  "place": {
+                                    "root": 6
+                                  }
+                                }
+                              }
+                            ]
+                          ],
+                          "opts": {}
+                        }
+                      }
+                    },
+                    {
+                      "id": 21,
+                      "item": {
+                        "prim": {
+                          "ctor": "Write",
+                          "args": [
+                            [
+                              "vmobject",
+                              {
+                                "expr": {
+                                  "place": {
+                                    "root": 10
+                                  }
+                                }
+                              }
+                            ]
+                          ],
+                          "opts": {}
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "id": 24,
+              "item": {
+                "play": {
+                  "anims": [
+                    {
+                      "id": 23,
+                      "item": {
+                        "prim": {
+                          "ctor": "Write",
+                          "args": [
+                            [
+                              "vmobject",
+                              {
+                                "expr": {
+                                  "place": {
+                                    "root": 14
+                                  }
+                                }
+                              }
+                            ]
+                          ],
+                          "opts": {}
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "id": 30,
+              "item": {
+                "play": {
+                  "anims": [
+                    {
+                      "id": 29,
+                      "item": {
+                        "par": {
+                          "items": [
+                            {
+                              "id": 25,
+                              "item": {
+                                "prim": {
+                                  "ctor": "Create",
+                                  "args": [
+                                    [
+                                      "mobject",
+                                      {
+                                        "expr": {
+                                          "place": {
+                                            "root": 2,
+                                            "path": [
+                                              2,
+                                              0
+                                            ]
+                                          }
+                                        }
+                                      }
+                                    ]
+                                  ],
+                                  "opts": {}
+                                }
+                              }
+                            },
+                            {
+                              "id": 26,
+                              "item": {
+                                "prim": {
+                                  "ctor": "Create",
+                                  "args": [
+                                    [
+                                      "mobject",
+                                      {
+                                        "expr": {
+                                          "place": {
+                                            "root": 2,
+                                            "path": [
+                                              2,
+                                              1
+                                            ]
+                                          }
+                                        }
+                                      }
+                                    ]
+                                  ],
+                                  "opts": {}
+                                }
+                              }
+                            },
+                            {
+                              "id": 27,
+                              "item": {
+                                "prim": {
+                                  "ctor": "Create",
+                                  "args": [
+                                    [
+                                      "mobject",
+                                      {
+                                        "expr": {
+                                          "place": {
+                                            "root": 2,
+                                            "path": [
+                                              2,
+                                              2
+                                            ]
+                                          }
+                                        }
+                                      }
+                                    ]
+                                  ],
+                                  "opts": {}
+                                }
+                              }
+                            },
+                            {
+                              "id": 28,
+                              "item": {
+                                "prim": {
+                                  "ctor": "Create",
+                                  "args": [
+                                    [
+                                      "mobject",
+                                      {
+                                        "expr": {
+                                          "place": {
+                                            "root": 2,
+                                            "path": [
+                                              2,
+                                              3
+                                            ]
+                                          }
+                                        }
+                                      }
+                                    ]
+                                  ],
+                                  "opts": {}
+                                }
+                              }
+                            }
+                          ],
+                          "opts": {
+                            "run_time": 3.0,
+                            "lag": 0.6
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "id": 32,
+              "item": {
+                "play": {
+                  "anims": [
+                    {
+                      "id": 31,
+                      "item": {
+                        "prim": {
+                          "ctor": "Indicate",
+                          "args": [
+                            [
+                              "mobject",
+                              {
+                                "expr": {
+                                  "place": {
+                                    "root": 2,
+                                    "path": [
+                                      1,
+                                      2
+                                    ]
+                                  }
+                                }
+                              }
+                            ],
+                            [
+                              "color",
+                              {
+                                "expr": {
+                                  "const": "YELLOW"
+                                }
+                              }
+                            ],
+                            [
+                              "scale_factor",
+                              {
+                                "expr": {
+                                  "real": 1.6
+                                }
+                              }
+                            ]
+                          ],
+                          "opts": {}
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "names": {
+    "2": "f",
+    "6": "A",
+    "10": "B",
+    "14": "name"
+  },
+  "next_id": 32
+}

@@ -1,6 +1,6 @@
 # Manim Core — abstract syntax, AST, type system and semantics
 
-Draft 0.14 · 2026-12-04 · pinned to **manim 0.21.0** and **manim-slides 5.7.0**
+Draft 0.15 · 2026-12-06 · pinned to **manim 0.21.0** and **manim-slides 5.7.0**
 
 Manim has no syntax of its own: a scene is a Python method that calls a library. What this
 document formalises is the small language *embedded* in those calls — make objects, change
@@ -1203,7 +1203,7 @@ third `PREVIOUS`, a swipe either of the two.
 ## Appendix A — starting catalogue
 
 Enough to make real slides. It lives in `crates/sig/src/builtin.rs`, and `suit-cli signature`
-prints all of it: 47 kinds, 42 of them with a constructor, 22 methods and 17 queries (a name
+prints all of it: 53 kinds, 48 of them with a constructor, 24 methods and 17 queries (a name
 counted once), 31 animations, 45 rate functions, 28 functions and 103 constants.
 `tools/check_catalog.py` checks every kind and its parent, every parameter name, every
 method and query, the defaults of the animations, and every rate function, constant,
@@ -1260,11 +1260,17 @@ Mobject                               no constructor
     Plot                              Suit's own (§2)
     Area                              Suit's own (below)
     AxisLabels                        Suit's own (below)
+    Listing                           Suit's own (below)
+    Highlight                         Suit's own (below)
+    Cells                             Suit's own (below)
+    Tree                              Suit's own (below)
+    Riemann                           Suit's own (below)
+    Mapping                           Suit's own (below)
     Angle
       RightAngle
 ```
 
-The other 42 kinds each have a constructor of their own name. Every one of them takes
+The other 48 kinds each have a constructor of their own name. Every one of them takes
 `color`, which is `Mobject`'s, and those below `VMobject` take its `fill_color`,
 `fill_opacity`, `stroke_color`, `stroke_opacity` and `stroke_width` as well (§2). The four
 below `VGroup` take all six and show none of them: they are `unseen` there (§2).
@@ -1274,7 +1280,7 @@ below `VGroup` take all six and show none of them: they are `unseen` there (§2)
 (`mut`, on a `Tangent`); the catalogue check holds these to their own definitions instead of
 to Manim.
 
-Four more are written for the export, in `crates/codegen/src/maths.py`, and carried by every
+Ten more are written for the export, in `crates/codegen/src/maths.py`, and carried by every
 file that uses them; the catalogue check holds them to that file:
 
 ```
@@ -1282,6 +1288,16 @@ Area       : (graph: Plot, x_range: Vec)                         → Area       
 AxisLabels : (axes: Axes, x_label: Str = "x", y_label: Str = "y") → AxisLabels  AxisLabels ≤ VMobject
 Matrix     : (rows: Str⁺ (list), v_buff: Real, h_buff: Real)      → Matrix      Matrix ≤ VMobject
 Table      : (rows: Str⁺ (list), include_outer_lines: Bool, …)    → Table       Table ≤ VGroup
+Listing    : (code: Str, language: Str, line_numbers: Bool,
+              style: Str, font_size: Real)                         → Listing     Listing ≤ VMobject
+Highlight  : (listing: Listing, line: Int = 1)                     → Highlight   Highlight ≤ VMobject
+Cells      : (values: Str, vertical: Bool, side: Real, font_size: Real)
+                                                                   → Cells       Cells ≤ VMobject
+Tree       : (edges: Str, radius: Real, level: Real, spread: Real, font_size: Real)
+                                                                   → Tree        Tree ≤ VMobject
+Riemann    : (graph: Plot, x_range: Vec, at: Real = 0)             → Riemann     Riemann ≤ VMobject
+Mapping    : (domain: Str, codomain: Str, pairs: Str, gap: Real, font_size: Real)
+                                                                   → Mapping     Mapping ≤ VMobject
 ```
 
 `Area(g, ⟨a, b, s⟩)` is the closed polygon through `g`'s points at `x = a, a + s, …, b`
@@ -1296,6 +1312,41 @@ as a single shape would show it; Manim's own leaves it on the matrix, where noth
 it. A `Matrix` or `Table` given its table the way Manim's is behaves as Manim's, so code in
 a `raw` command that uses them is unaffected.
 
+The last six are for lessons on programming and on functions. Each is made of parts, and
+the parts are exactly what the definitions below put in it, in that order, counted from 0
+(§5.1): an outline the object draws of its own (the card behind a listing, the edges of a
+tree) is not a part. Manim would count such an outline as a first part; `maths.py` makes
+indexing, iteration, length and splitting see only the parts, so that `p[0]` is the first
+line or node in the deck and in the export alike.
+
+- `Listing(c, ℓ, …)` is Manim's `Code` of the text `c` in the language `ℓ` (a Pygments
+  lexer name), on a card with rounded corners. Its parts are the lines of `c`, each with
+  its number in front unless `line_numbers` is false; a line with nothing on it is kept, so
+  that the parts and the lines of `c` are counted alike.
+- `Highlight(L, n)` is a rectangle across the width of `L` and the height of one line,
+  centred on the line `n` (counted from 1, as the numbers at the side; clamped to the lines
+  there are), yellow and a quarter opaque with no outline unless given others. The method
+  `to_line(n)` puts it on line `n` instead, so animated (`Animate`, §4) it slides there.
+  It is placed by `L` as `L` stands when it is made or moved by `to_line`, and does not
+  follow `L` in between.
+- `Cells(v, …)` is one square per entry of `v` (split as the rows of a matrix are), each
+  with its entry in it, side by side or, `vertical`, one under another, first at the top.
+  Its parts are the squares with their entries.
+- `Tree(e, …)` reads `e` as edges `p-c` separated by `,`. A name that is no one's child is
+  a root, drawn at the top (with one tree, the first name); a child given a second parent
+  keeps the first. Its parts are the nodes, a circle with its
+  name, in the order the names first appear in `e`; the edges are its outline, drawn under
+  them. Leaves are spread evenly, `spread` apart, and every other node is centred over its
+  children, `level` above them.
+- `Riemann(g, ⟨a, b, w⟩, t)` is one rectangle per `w` from `a` to `b` (at most 400), each
+  as high as `g`'s rule at the point `t` of the way across it (`t` = 0 left, ½ middle, 1
+  right), a value the rule lacks taken as 0, its corners placed by `g` as `Area`'s are. The
+  rectangles are its parts, from the left, in `g`'s colour with a fill opacity of 0.55.
+- `Mapping(D, C, P, …)` is two ovals `gap` apart, `D`'s elements in the first and `C`'s in
+  the second, and an arrow for every pair `d-c` in `P` whose ends are both there. Its parts
+  are the first set, the second and the arrows; in a set the oval is part 0 and the
+  elements follow.
+
 Two of the new kinds stand on others in a way the checker cannot see: an `Angle` is drawn
 where its two lines meet once both are extended, and empty if they are parallel; a
 `RightAngle` marks the corner as square whether it is or not. Both are Manim's behaviour
@@ -1306,7 +1357,7 @@ where its two lines meet once both are extended, and empty if they are parallel;
 `flip`, `stretch`, `transform_by`, `arrange`, `set_color`, `become`. On `VMobject`:
 `set_opacity`, `set_fill`, `set_stroke`. `set_value` on `ValueTracker` and on
 `DecimalNumber`, whose parameter Manim calls `value` on the one and `number` on the other.
-`touch` on `Tangent`.
+`touch` on `Tangent`. `to_line` on `Highlight` (above).
 
 - `transform_by(a, b, c, d)`, with `about_point: Vec` as a keyword, is Suit's, written for
   the export in `maths.py` like the four kinds above and held to that file by the catalogue

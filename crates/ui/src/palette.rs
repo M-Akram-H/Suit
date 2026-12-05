@@ -2,10 +2,13 @@
 
 use eframe::egui::{self, Align2, Key, RichText, vec2};
 
+use suit_engine::library::Library;
+
 use crate::{
     SuitApp,
     bar::{AfterDiscard, Dialog, Mode},
     exports::{PdfForm, WebsiteForm},
+    library::LibraryView,
     settings::DeckForm,
     stage::{MORE, PALETTE},
     theme::{self, icon},
@@ -40,6 +43,12 @@ enum Act {
     Redo,
     Theme(theme::Choice),
     Mode(Mode),
+    Library,
+    Templates,
+    /// Put the piece at this place in the library on the slide.
+    Piece(usize),
+    /// Start a deck from the template at this place in the library.
+    Template(usize),
 }
 
 /// One thing the search can find.
@@ -47,7 +56,7 @@ struct Entry {
     glyph: &'static str,
     label: String,
     /// Other words it is found by.
-    also: &'static str,
+    also: String,
     act: Act,
 }
 
@@ -60,11 +69,11 @@ pub struct Palette {
     focused: bool,
 }
 
-fn entries() -> Vec<Entry> {
-    let entry = |glyph, label: &str, also, act| Entry {
+fn entries(library: &Library) -> Vec<Entry> {
+    let entry = |glyph, label: &str, also: &str, act| Entry {
         glyph,
         label: label.to_owned(),
-        also,
+        also: also.to_owned(),
         act,
     };
     let mut all = Vec::new();
@@ -219,6 +228,35 @@ fn entries() -> Vec<Entry> {
     for (glyph, label, also, act) in fixed {
         all.push(entry(glyph, label, also, act));
     }
+    all.push(entry(
+        icon::BOOKS,
+        "Library",
+        "templates pieces examples snippets mine own",
+        Act::Library,
+    ));
+    all.push(entry(
+        icon::CARDS,
+        "New from a template…",
+        "deck start library",
+        Act::Templates,
+    ));
+    for (index, item) in library.items.iter().enumerate() {
+        let also = format!("library {} {}", item.family, item.about).to_lowercase();
+        all.push(match item.is_template() {
+            true => entry(
+                icon::CARDS,
+                &format!("New deck from {}", item.name),
+                &format!("template {also}"),
+                Act::Template(index),
+            ),
+            false => entry(
+                icon::PUZZLE_PIECE,
+                &format!("Put on the slide: {}", item.name),
+                &format!("piece add {also}"),
+                Act::Piece(index),
+            ),
+        });
+    }
     all
 }
 
@@ -261,7 +299,7 @@ impl SuitApp {
         let Some(palette) = &mut self.palette else {
             return;
         };
-        let all = entries();
+        let all = entries(&self.library);
         let found = matching(&all, &palette.typed);
         let (escape, up, down, enter) = ctx.input_mut(|input| {
             (
@@ -295,6 +333,13 @@ impl SuitApp {
                     .font(egui::FontId::proportional(15.0))
                     .margin(vec2(10.0, 8.0));
                 let typed = ui.add(field);
+                typed.widget_info(|| {
+                    egui::WidgetInfo::labeled(
+                        egui::WidgetType::TextEdit,
+                        true,
+                        "Find tools and commands",
+                    )
+                });
                 if !palette.focused {
                     typed.request_focus();
                     palette.focused = true;
@@ -318,12 +363,18 @@ impl SuitApp {
                     );
                     let row = egui::Button::new(text)
                         .frame(chosen)
-                        .fill(p.accent_bg)
+                        // A fill shows even on a button without a frame: only the chosen one has it.
+                        .fill(match chosen {
+                            true => p.accent_bg,
+                            false => egui::Color32::TRANSPARENT,
+                        })
                         .stroke(egui::Stroke::NONE)
                         .min_size(vec2(ui.available_width(), 30.0));
                     let row = ui.add(row);
                     theme::name(&row, true, &entry.label);
-                    if row.hovered() {
+                    // A pointer that only happens to rest there does not take the choice
+                    // from the keys: one that moves onto a row does.
+                    if row.hovered() && ui.input(|input| input.pointer.is_moving()) {
                         palette.chosen = index;
                     }
                     if row.clicked() {
@@ -402,6 +453,10 @@ impl SuitApp {
             Act::Redo => self.session.redo(),
             Act::Theme(choice) => self.set_theme(choice, ctx),
             Act::Mode(mode) => self.mode = mode,
+            Act::Library => self.open_library(LibraryView::default()),
+            Act::Templates => self.open_library(LibraryView::decks()),
+            Act::Piece(index) => self.put_piece(index, false),
+            Act::Template(index) => self.leave(AfterDiscard::Template(index), ctx),
         }
     }
 }
@@ -412,7 +467,7 @@ mod tests {
 
     #[test]
     fn what_is_typed_finds_what_is_meant_first() {
-        let all = entries();
+        let all = entries(&Library::builtin());
         let names = |typed: &str| -> Vec<String> {
             matching(&all, typed)
                 .into_iter()
@@ -429,6 +484,11 @@ mod tests {
             "found by its other words"
         );
         assert!(names("zzz").is_empty());
+        assert_eq!(
+            names("binary tree")[0],
+            "Put on the slide: Searching a binary tree"
+        );
+        assert_eq!(names("lecture")[0], "New deck from Lecture");
         assert_eq!(
             matching(&all, "").len(),
             all.len(),
