@@ -221,8 +221,11 @@ Suit is at version 1.0. These are its edges:
 - It has been built and tested on **Linux (x86-64)**: directly, in Docker, from the
   Fedora package, and from the AppImage on six distributions. The **Windows** installer is
   built on Linux and has been tried under Wine, where it installs, updates and uninstalls;
-  it has not been run on a real Windows PC yet. Docker on macOS, Windows and ARM is
-  untried as well. Reports are welcome.
+  it has not been run on a real Windows PC yet. The **Mac** disk image (Apple silicon,
+  macOS 14 on) is built and tested on GitHub's Macs, on macOS 15 and 26, where Suit draws,
+  exports and opens decks from the Finder; nobody has used it on a Mac by hand yet, and it
+  is not notarized, so macOS asks once before it first starts. Docker on macOS, Windows
+  and ARM is untried as well. Reports are welcome.
 - It knows a catalogue of 48 kinds of object and 31 animations, not all of Manim. A
   *Python code* step covers the rest.
 - Every edit takes a moment to show, because Manim is asked each time: up to about a

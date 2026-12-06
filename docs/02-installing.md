@@ -107,14 +107,14 @@ doctor` ([chapter 15](15-troubleshooting.md)) says what Suit found; please
 
 ### What you need
 
-A Mac with Apple silicon (M1 or newer) and macOS 14 Sonoma or newer, and about 1.2 GB of
+A Mac with Apple silicon (M1 or newer) and macOS 14 Sonoma or newer, and about 800 MB of
 free space. Macs with an Intel processor can run Suit in [Docker](#with-docker-on-any-machine).
 You do not need to be an administrator, nor an internet connection once you have the disk
 image.
 
 ### Installing
 
-1. Download `Suit-1.0.0-arm64.dmg` (MACOS_SIZE) and open it.
+1. Download `Suit-1.0.0-arm64.dmg` (210 MB) and open it.
 2. macOS shows Suit's licence agreement first. Suit is not open source; **Agree** accepts
    the agreement and opens the disk image.
 3. In the window that opens, drag **Suit** onto **Applications**. Then eject the disk
@@ -169,7 +169,18 @@ your library and settings back (Finder → **Go → Go to Folder…** reaches th
 
 ### What it was tested on
 
-MACOS_TESTED
+The disk image is built on GitHub's Macs with Apple silicon, on macOS 15, by
+`.github/workflows/macos.yml`; there all of Suit's tests pass with the Python and the LaTeX
+inside Suit.app. The disk image is then used as someone who downloaded it would, on macOS
+15.8 and on macOS 26.7: declined, its licence agreement keeps it shut, and agreed to, it
+opens; Suit.app copied out of it is signed whole and uses the Python and the LaTeX it
+brings; Manim draws a text and a formula; a deck becomes a PDF and a website; the window
+opens on the sample deck, its slides drawn by Manim; and a deck handed over as the Finder
+does it (`open -a Suit deck.suit.json`) opens in it. Suit.app takes 590 MB once
+installed. It has not been tried on a Mac with someone at it, where Gatekeeper's
+**Open Anyway**, dragging to Applications and double-clicking a deck come into play, nor
+on macOS 14, which GitHub no longer offers. `packaging/macos/test-macos.sh` repeats the
+tests on a Mac.
 
 ## With the AppImage, on any Linux
 
