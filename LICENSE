@@ -31,7 +31,13 @@ do not accept it, do not install or use Suit.
    d. reverse engineer, decompile or disassemble Suit, except as far as the
       law allows it whatever an agreement says (for instance to make it work
       with other programs);
-   e. remove or change copyright notices, licence notices or other marks of
+   e. reverse engineer, decompile, disassemble or analyse Suit with
+      artificial intelligence (such as large language models, AI coding
+      assistants or AI decompilers), give Suit's program files, source code
+      or documentation to such tools for that purpose, or have them recreate
+      Suit or any part of it; this holds even where reverse engineering by
+      other means is allowed by d, as far as the law permits;
+   f. remove or change copyright notices, licence notices or other marks of
       ownership in Suit.
 
 3. What you make with Suit is yours
