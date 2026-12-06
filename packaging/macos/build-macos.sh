@@ -129,6 +129,9 @@ cp examples/*.suit.json "$resources/examples/"
 # Signing, from the inside out: every program and library, then Suit's second program,
 # then Suit.app, which seals everything in it. A Developer ID signs under the hardened
 # runtime, with a time stamp, as notarization asks.
+# Extended attributes (what the Finder or a download left on a file) are not allowed in a
+# signed app.
+xattr -cr "$app"
 options=(--force --sign "$identity")
 if [[ "$identity" != "-" ]]; then
     options+=(--options runtime --timestamp --entitlements packaging/macos/entitlements.plist)

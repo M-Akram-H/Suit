@@ -175,7 +175,9 @@ WINDOWS_EXTRA = ["colorama==0.4.6"]
 
 
 def say(*words):
-    print("bundle:", *words, flush=True)
+    # What it does goes to the error stream: the commands that say where something is
+    # print that alone, for the build scripts to read.
+    print("bundle:", *words, file=sys.stderr, flush=True)
 
 
 def sha256(path):

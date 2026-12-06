@@ -33,7 +33,15 @@ command -v pkg-config >/dev/null || {
 }
 
 rm -rf "$prefix"
-mkdir -p "$prefix"
+mkdir -p "$prefix/lib/pkgconfig"
+# macOS has zlib, which libpng asks for, but no pkg-config file for it.
+cat >"$prefix/lib/pkgconfig/zlib.pc" <<EOF
+Name: zlib
+Description: The zlib of macOS
+Version: 1.2.12
+Libs: -lz
+Cflags:
+EOF
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 for source in "$@"; do
@@ -54,8 +62,7 @@ meson_build pixman -Dtests=disabled -Ddemos=disabled -Dgtk=disabled -Dlibpng=dis
 
 (
     cd "$work"/libpng-*
-    ./configure --prefix="$prefix" --enable-shared --disable-static --disable-tools \
-        --disable-tests >/dev/null
+    ./configure --prefix="$prefix" --enable-shared --disable-static >/dev/null
     make -j "$jobs" install >/dev/null
 )
 
