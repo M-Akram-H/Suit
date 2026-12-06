@@ -48,12 +48,16 @@ hdiutil imageinfo "$dmg" | grep -q 'Software License Agreement: true' ||
     fail "the disk image has no licence agreement"
 mount="$test/mount"
 mkdir -p "$mount"
+# hdiutil shows the agreement and asks; `yes` answers until hdiutil is done, and is then
+# stopped, which is no failure.
 if echo n | PAGER="cat" hdiutil attach -nobrowse -noautoopen -mountpoint "$mount" "$dmg" \
-    >"$test/declined.log" 2>&1; then
-    hdiutil detach -quiet "$mount"
+    >"$test/declined.log" 2>&1 || [[ -d "$mount/Suit.app" ]]; then
+    hdiutil detach -quiet "$mount" || true
     fail "the disk image opened although its licence agreement was declined"
 fi
-yes | PAGER="cat" hdiutil attach -nobrowse -noautoopen -mountpoint "$mount" "$dmg" \
+grep -q "Suit licence agreement" "$test/declined.log" ||
+    fail "the disk image was not declined at its licence agreement: $(tail -3 "$test/declined.log")"
+{ yes || true; } | PAGER="cat" hdiutil attach -nobrowse -noautoopen -mountpoint "$mount" "$dmg" \
     >"$test/agreed.log" 2>&1 || {
     cat "$test/agreed.log"
     fail "the disk image did not open"

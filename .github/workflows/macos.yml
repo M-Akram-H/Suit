@@ -39,7 +39,9 @@ jobs:
           sw_vers
           xcodebuild -version
           rustc --version
-      - uses: actions/cache@v6
+      # Kept as soon as the build has worked, whatever the tests after it say.
+      - uses: actions/cache/restore@v6
+        id: cache
         with:
           path: |
             ~/.cargo/registry/index
@@ -52,6 +54,17 @@ jobs:
           restore-keys: macos-
       - name: Build the disk image
         run: packaging/macos/build-macos.sh
+      - uses: actions/cache/save@v6
+        if: steps.cache.outputs.cache-hit != 'true'
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            target/bundle/downloads
+            target/macos/cairo
+            target/macos/release
+            target/macos/aarch64-apple-darwin
+          key: ${{ steps.cache.outputs.cache-primary-key }}
       - name: Run Suit's tests
         run: |
           resources="$PWD/target/macos/Suit.app/Contents/Resources"
