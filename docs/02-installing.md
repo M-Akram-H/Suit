@@ -1,18 +1,19 @@
 # 2. Installing
 
-There are five ways to run Suit.
+There are six ways to run Suit.
 
 | Way | For whom | What you install |
 |---|---|---|
 | [**The Windows installer**](#with-the-installer-on-windows) | Windows 10 and 11 | One setup program. It brings everything: Suit, a Python of its own with Manim, and LaTeX. |
+| [**The disk image for Macs**](#with-the-disk-image-on-a-mac) | Macs with Apple silicon (M1 and newer), macOS 14 Sonoma and newer | One disk image. Suit.app in it brings everything, as the Windows installer does. |
 | [**The AppImage**](#with-the-appimage-on-any-linux) | Any Linux distribution of the last years | Nothing: one file, which you run. It brings everything, as the Windows installer does. |
 | [**The Fedora package**](#with-the-package-on-fedora) | Fedora Linux | One RPM. It brings Suit and a Python of its own with Manim; `dnf` adds LaTeX from Fedora. |
-| [**Docker**](#with-docker-on-any-machine) | Everyone, on Linux, macOS or Windows | Git and Docker. Manim, LaTeX and Suit itself come in the image. Suit is shown in a web browser. |
+| [**Docker**](#with-docker-on-any-machine) | Everyone, on Linux, macOS (also on Intel) or Windows | Git and Docker. Manim, LaTeX and Suit itself come in the image. Suit is shown in a web browser. |
 | [**From the source**](#without-docker-on-linux) | Developers | Rust, Python, Manim, LaTeX |
 
 The installers are on the [Releases page](https://github.com/M-Akram-H/Suit/releases).
 
-All three bring the Python Suit draws with, with Manim and everything Manim needs
+All four bring the Python Suit draws with, with Manim and everything Manim needs
 installed into it, in Suit's own folder. It is for Suit alone: no other program uses it,
 it uses no other Python that may be on the computer, and nothing of it is installed for
 the whole computer. Nothing has to be downloaded or set up after installing.
@@ -101,6 +102,74 @@ Windows' C library (`crealf`) that Wine 9 does not have, and Wine stops it. Draw
 Manim could therefore not be tried there. If something fails on your PC, `suit-cli
 doctor` ([chapter 15](15-troubleshooting.md)) says what Suit found; please
 [report it](15-troubleshooting.md#reporting-a-problem).
+
+## With the disk image, on a Mac
+
+### What you need
+
+A Mac with Apple silicon (M1 or newer) and macOS 14 Sonoma or newer, and about 1.2 GB of
+free space. Macs with an Intel processor can run Suit in [Docker](#with-docker-on-any-machine).
+You do not need to be an administrator, nor an internet connection once you have the disk
+image.
+
+### Installing
+
+1. Download `Suit-1.0.0-arm64.dmg` (MACOS_SIZE) and open it.
+2. macOS shows Suit's licence agreement first. Suit is not open source; **Agree** accepts
+   the agreement and opens the disk image.
+3. In the window that opens, drag **Suit** onto **Applications**. Then eject the disk
+   image (the ⏏ beside it in the Finder's sidebar); the `.dmg` file can go.
+4. Open **Suit** from Applications. The first time, macOS says *"Suit" Not Opened*:
+   Apple could not check it for malicious software. It says that of every app Apple has
+   not notarized, and Suit is not yet. Choose **Done**, then open **System Settings →
+   Privacy & Security**, find *"Suit" was blocked to protect your Mac* near the bottom,
+   and choose **Open Anyway**, then once more **Open Anyway** with your password or Touch
+   ID. macOS asks this only once.
+
+Suit's keys are those of [chapter 4](04-the-window.md#the-keyboard), with ⌘ for Ctrl. Its
+command-line tool is in the app:
+`/Applications/Suit.app/Contents/MacOS/suit-cli doctor` says what Suit found
+([chapter 10](10-saving-and-exporting.md#the-command-line)); to have it as `suit-cli` in
+the Terminal, add `export PATH="/Applications/Suit.app/Contents/MacOS:$PATH"` to
+`~/.zshrc`.
+
+**Opening decks with a double-click.** macOS, like Windows, tells files apart by their
+last ending alone, and a deck (`name.suit.json`) ends in `.json`. Suit says it edits JSON
+files: a double-click on a deck opens Suit unless another app has been chosen for them,
+and Suit is offered under right-click → **Open With** everywhere. To make Suit the app for
+every `.json` file, select one, **File → Get Info** (⌘I), choose Suit under **Open with**,
+and **Change All…**. A deck opened while Suit is open takes the place of the one in its
+window, after asking about unsaved changes, as **File → Open…** does. A `.json` file that
+is not a deck opens Suit with a message saying so.
+
+### Updating
+
+Quit Suit, open the newer disk image, agree to the licence agreement, and drag Suit onto
+Applications again; choose **Replace**. Your decks, your library and your settings stay:
+they are not in the app. macOS may ask once more to allow the newer Suit, as in step 4.
+
+### What goes where
+
+| What | Where |
+|---|---|
+| Suit, its Python with Manim, LaTeX ([TinyTeX](https://yihui.org/tinytex/)), the example decks, the licences | Inside `Suit.app`, in `Contents/Resources` (right-click → **Show Package Contents**) |
+| What Manim has typeset | `~/Library/Caches/Suit` |
+| The decks opened lately, the theme, your library, copies of unsaved decks | `~/Library/Application Support/Suit` |
+
+**More LaTeX.** The LaTeX inside Suit.app has what Manim's ordinary formulas need, and is
+not to be added to (that would break the app's signature). A formula that needs more (the
+status bar names the file LaTeX could not find) can use a LaTeX of the Mac's own instead,
+[MacTeX](https://tug.org/mactex/): install it, and start Suit from the Terminal with
+`SUIT_LATEX=system /Applications/Suit.app/Contents/MacOS/suit`.
+
+**Removing**: quit Suit and drag it from Applications to the Bin. That takes its Python
+and LaTeX with it. What Suit kept is in the two folders of your Library above: delete
+`~/Library/Caches/Suit` too, and `~/Library/Application Support/Suit` if you do not want
+your library and settings back (Finder → **Go → Go to Folder…** reaches them).
+
+### What it was tested on
+
+MACOS_TESTED
 
 ## With the AppImage, on any Linux
 
@@ -411,8 +480,10 @@ If the `.venv` was made inside a [distrobox](https://distrobox.it/) container an
 
 ### macOS
 
-Suit is plain Rust and needs nothing from Linux in particular, so it may well build on
-macOS, given a Python with Manim. This has not been tried. Docker is the way that is
-known to work there.
+On a Mac with Apple silicon, the [disk image](#with-the-disk-image-on-a-mac) is the way.
+To build it from the source, `packaging/macos/build-macos.sh` makes Suit.app with its own
+Python and LaTeX ([chapter 14](14-developing.md#building-the-installers)); a Suit built
+with `cargo` alone runs as well, given a `.venv` with Manim, which needs Cairo, Pango and
+LaTeX from Homebrew and MacTeX. On an Intel Mac, Docker is the way.
 
 Next: [3. Your first deck](03-first-deck.md)

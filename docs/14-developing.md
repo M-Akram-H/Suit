@@ -25,11 +25,13 @@ for an exact copy: `pip install -r requirements.txt -c docker/constraints.txt`.
 
 Suit looks for its Python in this order: the `SUIT_PYTHON` environment variable; the
 Python that came with an installed Suit (`python\python.exe` next to `suit.exe` on
-Windows, `/usr/lib64/suit/python` for `/usr/bin/suit`); a `.venv` next to the deck or in a
+Windows, `/usr/lib64/suit/python` for `/usr/bin/suit`, `Contents/Resources/python` in
+Suit.app); a `.venv` next to the deck or in a
 folder above it; a `.venv` above the working directory; the environment Suit 0.1's set-up
 made (`~/.local/share/suit/venv`, on Windows `%LOCALAPPDATA%\Suit\venv`); and finally
 `python3` (on Windows `python`). A LaTeX that came with Suit (`TinyTeX\bin\windows` next
-to `suit.exe`) is put first on the `PATH` of the Python it starts. A Suit built from its
+to `suit.exe`, `TinyTeX/bin/universal-darwin` in Suit.app) is put first on the `PATH` of
+the Python it starts. A Suit built from its
 source has neither, and uses the `.venv`.
 
 ## Running
@@ -61,6 +63,8 @@ docs/                these chapters, and spec/manim-core.md
 examples/            example decks; sample.suit.json is compiled into the editor
 tools/               checks against the installed Manim, the smoke test, the library
 docker/              what the Docker image needs besides the programs
+packaging/           the installers: appimage/, linux/, macos/, windows/, bundle.py
+.github/workflows/   the build and tests on GitHub's Macs
 ```
 
 ## Tests
@@ -172,10 +176,10 @@ Changes that are only about the window need no change to the specification.
 
 ## Building the installers
 
-All three are built on Linux and land in `out/dist/`. Each brings everything Suit needs: a
-Python of Suit's own ([python-build-standalone](https://github.com/astral-sh/python-build-standalone),
+Three are built on Linux, and the disk image for Macs on a Mac; all land in `out/dist/`.
+Each brings everything Suit needs: a Python of Suit's own ([python-build-standalone](https://github.com/astral-sh/python-build-standalone),
 3.12) with exactly the packages of `docker/constraints.txt` installed into it, and on
-Windows and in the AppImage a LaTeX ([TinyTeX](https://yihui.org/tinytex/)'s smallest
+Windows, on Macs and in the AppImage a LaTeX ([TinyTeX](https://yihui.org/tinytex/)'s smallest
 edition, with the four packages Manim's formulas need besides). `packaging/bundle.py` downloads them, checks each
 download against a checksum written in it (the LaTeX packages against TeX Live's own
 list), and keeps them in `target/bundle/downloads`, so that only the first build needs
@@ -186,7 +190,8 @@ licences ask for it.
 
 **Licences.** Suit is proprietary (`LICENSE`), and every installer carries that licence
 agreement; the Windows setup asks for it to be accepted, and again on an update when its
-wording changed (it keeps a checksum of `LICENSE` in the registry). The Rust crates Suit is
+wording changed (it keeps a checksum of `LICENSE` in the registry), and the Mac's disk
+image asks before it opens. The Rust crates Suit is
 built with are under their own licences, which ask for their notices to come with the
 programs: `packaging/licenses/RUST-CRATES.txt` has them, every installer carries it, and
 `packaging/rust-notices.py` writes it from `Cargo.lock` and the crates' sources. Run it
@@ -286,7 +291,49 @@ but NumPy calls `crealf` in Windows' C library, which Wine 9 does not have, so M
 cannot draw there. Output of a Windows program under Wine is best piped (`| cat`): sent
 to a file, Python finds no usable standard output.
 
-Neither installer is signed. Windows therefore warns before running the setup program.
+**The disk image for Macs** with Apple silicon is built on such a Mac, with Xcode's command
+line tools, Rust, Python 3.10 or newer and `pkg-config` (`brew install pkgconf`); nothing
+else is installed:
+
+```bash
+packaging/macos/build-macos.sh            # out/dist/Suit-<version>-arm64.dmg
+packaging/macos/test-macos.sh             # tries it as someone who downloaded it would
+```
+
+Suit is compiled for macOS 14 and newer (`MACOSX_DEPLOYMENT_TARGET`), which is what the
+Mac wheels of PyAV and SciPy need. The Python for Macs is run to install Manim's packages
+into it, from their wheels for Macs, all but pycairo's, which has none: `build-cairo.sh`
+compiles Cairo for it first, with Pixman and libpng (sources pinned in `bundle.py`, what
+is compiled kept in `target/macos/cairo`), without FreeType and Fontconfig, since Manim
+gives Cairo shapes only; pycairo is compiled against that, and `delocate` puts the three
+libraries into its wheel, as the other packages' wheels carry theirs. ManimPango's wheel
+for Macs has Pango built into it. `bundle.py macos-latex` adds TinyTeX for Macs, whose
+programs are then cut to their Apple silicon half (`lipo -thin`), and `bundle.py finish`
+compiles the Python, since Suit.app is not to be written into. Suit.app holds Suit and
+suit-cli in `Contents/MacOS`, and the Python, TinyTeX, the licences and the examples in
+`Contents/Resources`, where Suit looks for them; `packaging/macos/Info.plist` is what
+macOS knows of it. Every program and library in it is signed, from the inside out, then
+the app; [dmgbuild](https://github.com/dmgbuild/dmgbuild), in a Python environment of its
+own with Meson, Ninja and delocate (`target/bundle/tools-macos`), makes the disk image:
+the window `art.py` draws (its picture, and `suit.icns`, from the logo and Inter), and the
+licence agreement, which macOS shows before opening it.
+
+A deck opened from the Finder reaches Suit as an Apple event, not an argument;
+`apps/suit/src/macos.rs` takes it, as the application is about to finish launching, and
+hands the deck to the window, which opens it as File → Open would. It is the only file
+of Suit with `unsafe` code, which talking to AppKit needs; the workspace forbids it
+everywhere else.
+
+GitHub's Macs build and test it (`.github/workflows/macos.yml`) when the branch `macos` is
+pushed: the disk image is built on macOS 15, Suit's tests run there with the Python and
+TinyTeX in Suit.app, and `test-macos.sh` tries the disk image on macOS 15 and 26. The
+build is signed ad hoc, which a Mac it is downloaded to accepts only once it is allowed
+in System Settings. With an Apple Developer ID, `SUIT_SIGN_IDENTITY` signs it under the
+hardened runtime (`entitlements.plist` says what Suit's Python needs there) and
+`SUIT_NOTARY_PROFILE` has Apple notarize it; `build-macos.sh` says how. This has not been
+tried yet, for want of a Developer ID.
+
+The Windows setup is not signed either. Windows therefore warns before running it.
 
 ## The Docker image
 

@@ -22,8 +22,8 @@ As a program:
     python3 suitdeck.py where                    which suit-cli and which Python are used
 
 Needs only Python 3.9 or newer. The checking needs `suit-cli`, which comes with Suit (its
-Windows setup, AppImage and Fedora package, or a checkout of its source) and is found by
-itself; without it the deck is still written, unchecked.
+Windows setup, Suit.app on a Mac, AppImage and Fedora package, or a checkout of its source)
+and is found by itself; without it the deck is still written, unchecked.
 """
 
 from __future__ import annotations
@@ -73,6 +73,8 @@ def _own_folder():
     if os.name == "nt":
         local = os.environ.get("LOCALAPPDATA")
         return Path(local) / "Suit" if local else None
+    if sys.platform == "darwin":
+        return Path.home() / "Library" / "Application Support" / "Suit"
     shared = os.environ.get("XDG_DATA_HOME") or str(Path.home() / ".local" / "share")
     return Path(shared) / "suit"
 
@@ -129,11 +131,20 @@ def _windows_install():
         return Path(local) / "Programs" / "Suit" if local else None
 
 
+def _mac_app():
+    """The suit-cli in Suit.app, in Applications (everyone's, or this person's)."""
+    for applications in (Path("/Applications"), Path.home() / "Applications"):
+        candidate = applications / "Suit.app" / "Contents" / "MacOS" / "suit-cli"
+        if candidate.is_file():
+            return candidate
+    return None
+
+
 def find_cli():
     """The command that runs `suit-cli`, as a list, or None: `SUIT_CLI` (a suit-cli, or a
     Suit AppImage); one built in a checkout of Suit's source; one on the PATH (the Fedora
-    package's); the one Suit's Windows setup installed; the AppImage Suit was started
-    from, which runs it as `Suit-….AppImage cli`."""
+    package's); the one Suit's Windows setup installed; the one in Suit.app on a Mac; the
+    AppImage Suit was started from, which runs it as `Suit-….AppImage cli`."""
     named = os.environ.get("SUIT_CLI")
     if named:
         return _appimage_command(named) if named.endswith(".AppImage") else [named]
@@ -151,6 +162,9 @@ def find_cli():
         if folder and (folder / exe).is_file():
             return [str(folder / exe)]
         return None
+    if sys.platform == "darwin":
+        app = _mac_app()
+        return [str(app)] if app else None
     appimage = _installed_appimage()
     return _appimage_command(appimage) if appimage else None
 

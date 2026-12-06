@@ -222,6 +222,7 @@ Suit keeps nothing but a cache of typeset texts. Deleting it is always safe:
 
 ```bash
 rm -rf ~/.cache/suit                 # without Docker
+rm -rf ~/Library/Caches/Suit         # on a Mac
 docker compose down --volumes        # with Docker
 ```
 

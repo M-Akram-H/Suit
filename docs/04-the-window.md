@@ -153,8 +153,8 @@ status bar shows or hides it at any time. Click a problem to go to its step.
 | Esc | Stop playing |
 | F5 | Present |
 
-Plain keys go to a text field while one is being typed in. On a Mac, running Suit
-directly, Ctrl is ⌘. In Docker the keys go through the web browser, which keeps some for
+Plain keys go to a text field while one is being typed in. On a Mac (Suit.app, or Suit
+run directly), Ctrl is ⌘. In Docker the keys go through the web browser, which keeps some for
 itself: use the **Present** button if F5 reloads the page.
 
 The keys while presenting are in [chapter 9](09-slides-and-presenting.md#keys).

@@ -71,6 +71,13 @@ the computer is used or changed.
    **Run anyway**: the installer is not signed. No administrator is needed.
 2. Start **Suit** from the last page, the Start menu or the desktop.
 
+**A Mac with Apple silicon, macOS 14 or newer**: `Suit-1.0.0-arm64.dmg`
+
+1. Open it and agree to the licence agreement.
+2. Drag **Suit** onto **Applications**, and open it from there. The first time, macOS
+   blocks it, as it does every app Apple has not notarized: allow it under **System
+   Settings → Privacy & Security → Open Anyway**.
+
 **Any Linux**: `Suit-1.0.0-x86_64.AppImage`, one file that installs nothing
 
 ```bash

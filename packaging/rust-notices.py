@@ -5,7 +5,7 @@ licences (MIT, Apache-2.0, BSD and the like) ask to come with the programs:
     python3 packaging/rust-notices.py           writes packaging/licenses/RUST-CRATES.txt
     python3 packaging/rust-notices.py --check   says whether that file is up to date
 
-Every installer brings the file. It lists the crates of Windows and of Linux, those
+Every installer brings the file. It lists the crates of Windows, Linux and Macs, those
 built into the programs only (not those used only while building them), each with the
 licence Suit uses it under where it offers a choice, and that licence's text as the crate
 has it. It is made from Cargo.lock and the crates' sources Cargo has downloaded; the
@@ -22,7 +22,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "packaging" / "licenses" / "RUST-CRATES.txt"
 PROGRAMS = ("suit", "suit-cli")
-PLATFORMS = ("x86_64-unknown-linux-gnu", "x86_64-pc-windows-gnu")
+PLATFORMS = ("x86_64-unknown-linux-gnu", "x86_64-pc-windows-gnu", "aarch64-apple-darwin")
 
 # Where a crate offers a choice, the first of these it offers. None is copyleft.
 PREFERRED = [

@@ -13,5 +13,20 @@ suit-render.workspace = true
 suit-ui.workspace = true
 eframe.workspace = true
 
-[lints]
-workspace = true
+# As the workspace's, except that the Apple event a Mac sends with decks opened from the
+# Finder cannot be taken without `unsafe` (src/macos.rs): it is denied here rather than
+# forbidden, and allowed in that one file.
+[lints.rust]
+unsafe_code = "deny"
+
+# Decks opened from the Finder come as an Apple event, which Suit takes itself.
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-foundation = { version = "0.3", default-features = false, features = [
+    "std",
+    "NSAppleEventDescriptor",
+    "NSAppleEventManager",
+    "NSNotification",
+    "NSString",
+    "NSURL",
+] }

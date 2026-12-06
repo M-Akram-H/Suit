@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """What Suit's installers bring with them besides Suit: a Python of Suit's own, Manim and
-everything it needs installed into it, and on Windows and in the AppImage a LaTeX
+everything it needs installed into it, and on Windows, on a Mac and in the AppImage a LaTeX
 (TinyTeX) for formulas.
 
     python3 packaging/bundle.py windows OUT    puts OUT/python and OUT/TinyTeX together,
@@ -22,10 +22,21 @@ everything it needs installed into it, and on Windows and in the AppImage a LaTe
                                                use into PYTHON-FOLDER/lib/native, and their
                                                licences into LICENCES, for the AppImage
                                                (build-appimage.sh)
+    python3 packaging/bundle.py macos-python   fetches the Python of Suit for Macs, and
+                                               says where it is
+    python3 packaging/bundle.py macos-latex OUT
+                                               puts TinyTeX for Macs into OUT/TinyTeX
+    python3 packaging/bundle.py cairo-sources  fetches the sources of Cairo and what it
+                                               needs, compiled for pycairo on a Mac, and
+                                               says where they are, one on a line
+    python3 packaging/bundle.py macos-tools    makes a Python environment with the tools
+                                               the Mac build uses, and says where its
+                                               commands are
     PYTHON packaging/bundle.py finish PYTHON-FOLDER
                                                takes out of a Python with Manim installed
                                                what Manim does not use, and compiles the
-                                               rest; run with that Python (build-rpm.sh)
+                                               rest; run with that Python (build-rpm.sh,
+                                               build-appimage.sh, build-macos.sh)
 
 Everything is downloaded once into target/bundle/downloads and checked against the
 checksums written below, or, for the few LaTeX packages added to TinyTeX, against TeX
@@ -66,6 +77,10 @@ PYTHONS = {
         "x86_64-unknown-linux-gnu",
         "6a9e62dad033790aef722dbd370e0ce76ce17b73627ba3ae679f537049350b39",
     ),
+    "macos": (
+        "aarch64-apple-darwin",
+        "2f11b8aa3726bdbd87dd9eb76568412faddf4f47e26913fa45d6a2e424972acd",
+    ),
 }
 
 # TinyTeX (https://yihui.org/tinytex/): TeX Live, small. Its first edition has LaTeX and
@@ -73,6 +88,7 @@ PYTHONS = {
 TINYTEX = "v2026.11"
 TINYTEX_WINDOWS_SHA256 = "375e8adec0177cd9ec6a1f8c76efe0c22b1a0c260e76a00386bcea52d88e5354"
 TINYTEX_LINUX_SHA256 = "5b75befa848deae702ae6fa12ff0eef3f110d7e4e2a979ae99f101eba3c9c70d"
+TINYTEX_MACOS_SHA256 = "9416a257c4caea2f82351fa2f89252b8bd75dceeb0ce6e442d25530b1922a02d"
 CTAN = "https://mirror.ctan.org/systems/texlive/tlnet"
 # What Manim's formulas use that TinyTeX's first edition does not have: the document
 # class, the package it is cut out with, English for babel, and what turns the result
@@ -84,7 +100,11 @@ LATEX_PACKAGES = [
     ("dvisvgm", "macros"),
 ]
 # dvisvgm's program, for each system TinyTeX is put together for.
-LATEX_PROGRAMS = {"windows": "dvisvgm.windows", "linux": "dvisvgm.x86_64-linux"}
+LATEX_PROGRAMS = {
+    "windows": "dvisvgm.windows",
+    "linux": "dvisvgm.x86_64-linux",
+    "macos": "dvisvgm.universal-darwin",
+}
 
 # The program an AppImage starts with, which mounts the files after it and runs AppRun
 # (https://github.com/AppImage/type2-runtime): a release of it, and its checksum as
@@ -123,8 +143,31 @@ TEXT_LIBRARIES = [
     ),
 ]
 
+# Cairo, which pycairo draws with, and what it needs, compiled for Macs
+# (macos/build-cairo.sh), in the order they are built: pycairo has no ready-made wheel for
+# Macs, and the Cairo of Homebrew would bring a dozen libraries more, made for the newest
+# macOS only. libpng is compiled rather than taken from Cairo's own recipe, which names an
+# older one. Each with its checksum as its makers publish it.
+CAIRO_LIBRARIES = [
+    (
+        "https://cairographics.org/releases/pixman-0.46.4.tar.xz",
+        "a098c33924754ad43f981b740f6d576c70f9ed1006e12221b1845431ebce1239",
+    ),
+    (
+        "https://download.sourceforge.net/libpng/libpng-1.6.59.tar.xz",
+        "d80dd2a38a37f803cb9b6ac7b14bd6e74ddc3b654780a8380bdf93523fdb4389",
+    ),
+    (
+        "https://cairographics.org/releases/cairo-1.18.6.tar.xz",
+        "1c767308174337a74694da0f3ec069c271452163a1ef4540964c50c301f157d4",
+    ),
+]
+
 # py7zr, which reads 7-Zip archives, for TinyTeX's Windows download.
 TOOLS = ["py7zr==1.0.0"]
+# What the Mac build uses: Meson and Ninja compile Cairo; delocate puts the libraries
+# pycairo uses into its wheel; dmgbuild makes the disk image.
+MACOS_TOOLS = ["meson==1.12.1", "ninja==1.13.2", "delocate==0.13.0", "dmgbuild==2.0.0"]
 
 # What the packages need on Windows besides what they need on Linux, which pip, unpacking
 # for another system, cannot see: the colours of the command line.
@@ -182,14 +225,17 @@ def requirements():
     return [line.strip() for line in lines if line.strip() and not line.startswith("#")]
 
 
-def tools():
+def tools(name="tools", packages=TOOLS):
     """The Python environment with what this script needs beyond Python itself."""
-    venv = WORK / "tools"
+    venv = WORK / name
     python = venv / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
-    if not python.is_file():
+    wanted, made = "\n".join(packages), venv / "wanted.txt"
+    if not python.is_file() or not made.is_file() or made.read_text() != wanted:
         say("making", venv)
+        shutil.rmtree(venv, ignore_errors=True)
         subprocess.run([sys.executable, "-m", "venv", str(venv)], check=True)
-        subprocess.run([str(python), "-m", "pip", "install", "-q", *TOOLS], check=True)
+        subprocess.run([str(python), "-m", "pip", "install", "-q", *packages], check=True)
+        made.write_text(wanted)
     return python
 
 
@@ -368,8 +414,34 @@ def linux_latex(out):
     say(f"TinyTeX: {size / 1e6:.0f} MB")
 
 
+def macos_latex(out):
+    """Puts TinyTeX for Macs, with what Manim needs added, into out/TinyTeX."""
+    out = Path(out).resolve()
+    out.mkdir(parents=True, exist_ok=True)
+    target = out / "TinyTeX"
+    shutil.rmtree(target, ignore_errors=True)
+    archive_path = fetch(
+        f"https://github.com/rstudio/tinytex-releases/releases/download/{TINYTEX}/"
+        f"TinyTeX-1-darwin-{TINYTEX}.tar.xz",
+        f"TinyTeX-1-darwin-{TINYTEX}.tar.xz",
+        pinned(TINYTEX_MACOS_SHA256),
+    )
+    say("unpacking TinyTeX for Macs")
+    with tarfile.open(archive_path) as archive:
+        archive.extractall(out, filter="data")
+    if not (target / "bin" / "universal-darwin" / "latex").exists():
+        sys.exit("bundle: TinyTeX for Macs is not laid out as expected")
+    add_latex_packages(target, "macos")
+    size = sum(path.stat().st_size for path in target.rglob("*") if path.is_file())
+    say(f"TinyTeX: {size / 1e6:.0f} MB")
+
+
 def text_sources():
     return [fetch(url, url.rsplit("/", 1)[1], pinned(digest)) for url, digest in TEXT_LIBRARIES]
+
+
+def cairo_sources():
+    return [fetch(url, url.rsplit("/", 1)[1], pinned(digest)) for url, digest in CAIRO_LIBRARIES]
 
 
 def appimage_runtime():
@@ -476,18 +548,19 @@ def windows(out):
 
 
 def finish(folder):
-    """What a Linux Python with Manim does not need goes, and the rest is compiled, so that
-    Python finds it ready where it cannot write: in /usr. Run with that Python."""
+    """What a Python with Manim does not need goes, and the rest is compiled, so that
+    Python finds it ready where it cannot write: in /usr, or in Suit.app, whose signature
+    a change would break. Run with that Python."""
     folder = Path(folder).resolve()
     if Path(sys.executable).resolve().parent.parent != folder:
         sys.exit("bundle: finish is to be run with the Python in the folder it finishes")
     library = folder / "lib" / f"python{sys.version_info[0]}.{sys.version_info[1]}"
-    for unused in ["tkinter", "idlelib", "turtledemo", "test", "lib-dynload/_tkinter.cpython-312-x86_64-linux-gnu.so"]:
+    for unused in ["tkinter", "idlelib", "turtledemo", "test"]:
         path = library / unused
         if path.is_dir():
             shutil.rmtree(path)
-        else:
-            path.unlink(missing_ok=True)
+    for path in (library / "lib-dynload").glob("_tkinter.*"):
+        path.unlink()
     for pattern in ["tcl*", "tk*", "itcl*", "thread*", "libtcl*", "libtk*"]:
         for path in (folder / "lib").glob(pattern):
             shutil.rmtree(path) if path.is_dir() else path.unlink()
@@ -526,6 +599,15 @@ def main():
                 print(path)
         case ["native-libraries", folder, licences]:
             native_libraries(folder, licences)
+        case ["macos-python"]:
+            print(python_download("macos"))
+        case ["macos-latex", out]:
+            macos_latex(out)
+        case ["cairo-sources"]:
+            for path in cairo_sources():
+                print(path)
+        case ["macos-tools"]:
+            print(tools("tools-macos", MACOS_TOOLS).parent)
         case ["finish", folder]:
             finish(folder)
         case _:

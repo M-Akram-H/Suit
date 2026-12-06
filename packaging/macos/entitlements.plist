@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- What Suit may do under the hardened runtime, which signing with a Developer ID for
+     notarization turns on (build-macos.sh; not used when Suit is signed ad hoc). Its own
+     Python loads the libraries of Manim's packages, which were not signed by the same
+     team when they were made, and some of them (NumPy's, SciPy's) need memory they may
+     write and run. -->
+<plist version="1.0">
+<dict>
+    <key>com.apple.security.cs.disable-library-validation</key>
+    <true/>
+    <key>com.apple.security.cs.allow-unsigned-executable-memory</key>
+    <true/>
+</dict>
+</plist>

@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- What macOS knows of Suit.app. build-macos.sh writes the version in for @VERSION@. -->
+<plist version="1.0">
+<dict>
+    <key>CFBundleDevelopmentRegion</key>
+    <string>en</string>
+    <key>CFBundleName</key>
+    <string>Suit</string>
+    <key>CFBundleDisplayName</key>
+    <string>Suit</string>
+    <key>CFBundleIdentifier</key>
+    <string>io.github.m-akram-h.suit</string>
+    <key>CFBundleVersion</key>
+    <string>@VERSION@</string>
+    <key>CFBundleShortVersionString</key>
+    <string>@VERSION@</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>CFBundleExecutable</key>
+    <string>suit</string>
+    <key>CFBundleIconFile</key>
+    <string>suit</string>
+    <key>CFBundleInfoDictionaryVersion</key>
+    <string>6.0</string>
+    <key>LSMinimumSystemVersion</key>
+    <string>14.0</string>
+    <key>LSArchitecturePriority</key>
+    <array>
+        <string>arm64</string>
+    </array>
+    <key>LSApplicationCategoryType</key>
+    <string>public.app-category.education</string>
+    <key>NSHighResolutionCapable</key>
+    <true/>
+    <key>NSSupportsAutomaticGraphicsSwitching</key>
+    <true/>
+    <key>NSHumanReadableCopyright</key>
+    <string>Copyright © 2026 Mohamed Akram Hlali. All rights reserved.</string>
+
+    <!-- What macOS says when Suit first opens or saves a deck in these places. -->
+    <key>NSDocumentsFolderUsageDescription</key>
+    <string>Suit opens and saves your decks, and exports them, where you choose.</string>
+    <key>NSDesktopFolderUsageDescription</key>
+    <string>Suit opens and saves your decks, and exports them, where you choose.</string>
+    <key>NSDownloadsFolderUsageDescription</key>
+    <string>Suit opens and saves your decks, and exports them, where you choose.</string>
+    <key>NSRemovableVolumesUsageDescription</key>
+    <string>Suit opens and saves your decks, and exports them, where you choose.</string>
+    <key>NSNetworkVolumesUsageDescription</key>
+    <string>Suit opens and saves your decks, and exports them, where you choose.</string>
+
+    <!-- Decks are files ending in .suit.json, and macOS goes by the last ending alone:
+         there is no telling a deck from any other JSON file. So Suit is an editor of JSON
+         files, the default one for them unless another has been chosen, and offered under
+         Open With in any case. -->
+    <key>CFBundleDocumentTypes</key>
+    <array>
+        <dict>
+            <key>CFBundleTypeName</key>
+            <string>Suit deck</string>
+            <key>CFBundleTypeRole</key>
+            <string>Editor</string>
+            <key>LSHandlerRank</key>
+            <string>Default</string>
+            <key>LSItemContentTypes</key>
+            <array>
+                <string>public.json</string>
+            </array>
+            <key>CFBundleTypeIconFile</key>
+            <string>suit</string>
+        </dict>
+    </array>
+</dict>
+</plist>

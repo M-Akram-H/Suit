@@ -80,6 +80,9 @@ pub enum AfterDiscard {
     Sample,
     /// Start a new deck from the template at this place in the library.
     Template(usize),
+    /// Open the deck the system asked Suit to open (a Mac's Finder does so while Suit
+    /// runs): the one kept in `SuitApp::asked`.
+    Asked,
     Quit,
 }
 
@@ -619,6 +622,17 @@ impl SuitApp {
                             recent.forget(&deck);
                         }
                         self.notice = Some(reason);
+                    }
+                }
+            }
+            AfterDiscard::Asked => {
+                let Some(deck) = self.asked.take() else {
+                    return;
+                };
+                match Session::open(&deck) {
+                    Ok(session) => self.open(session, ctx),
+                    Err(problem) => {
+                        self.notice = Some(format!("Suit could not open this file: {problem}"));
                     }
                 }
             }

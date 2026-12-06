@@ -73,7 +73,8 @@ object on this slide too.
 ### Where it is kept
 
 Your own are deck files, kept in a folder: `library` in `~/.local/share/suit` (or
-`$XDG_DATA_HOME/suit`; on Windows `%LOCALAPPDATA%\Suit\library`). **Open the folder**
+`$XDG_DATA_HOME/suit`; on Windows `%LOCALAPPDATA%\Suit\library`; on a Mac
+`~/Library/Application Support/Suit/library`). **Open the folder**
 shows it. Each family is a folder in it, and each piece or template a `.suit.json` file
 with a `.png` beside it for its card.
 

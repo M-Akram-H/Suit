@@ -1,0 +1,101 @@
+# Suit for Macs with Apple silicon, built and tested on GitHub's Macs: the disk image is
+# built on macOS 15 (packaging/macos/build-macos.sh), all of Suit's tests run there with
+# the Python and TinyTeX it brings, and the disk image is tested as it would be used
+# (packaging/macos/test-macos.sh) on macOS 15 and macOS 26.
+#
+# It runs when the branch `macos` is pushed, or when started by hand. A Mac's minutes
+# count ten times against the account's Actions minutes, so what can be kept between runs
+# is kept: the downloads, the Cairo compiled for pycairo and the Rust build. The disk
+# image is kept for two days only, being large.
+name: macOS
+
+on:
+  push:
+    branches: [macos]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build and test on macOS 15
+    runs-on: macos-15
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Tools
+        run: |
+          command -v pkg-config || brew install pkgconf
+          rustup toolchain install stable --profile minimal --target aarch64-apple-darwin
+          rustup default stable
+          sw_vers
+          xcodebuild -version
+          rustc --version
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            target/bundle/downloads
+            target/macos/cairo
+            target/macos/release
+            target/macos/aarch64-apple-darwin
+          key: macos-${{ hashFiles('Cargo.lock', 'rust-toolchain*', 'packaging/bundle.py', 'packaging/macos/build-cairo.sh') }}
+          restore-keys: macos-
+      - name: Build the disk image
+        run: packaging/macos/build-macos.sh
+      - name: Run Suit's tests
+        run: |
+          resources="$PWD/target/macos/Suit.app/Contents/Resources"
+          export SUIT_PYTHON="$resources/python/bin/python3"
+          export PATH="$resources/TinyTeX/bin/universal-darwin:$PATH"
+          cargo test --release --locked --workspace --target aarch64-apple-darwin \
+            --target-dir target/macos --no-fail-fast -- --include-ignored
+      - name: Test the disk image
+        run: packaging/macos/test-macos.sh out/dist/Suit-*-arm64.dmg out/macos-test
+      - uses: actions/upload-artifact@v7
+        with:
+          name: suit-macos
+          path: out/dist/Suit-*-arm64.dmg
+          compression-level: 0
+          retention-days: 2
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: test-macos-15
+          path: |
+            out/macos-test/*.png
+            out/macos-test/*.log
+            out/macos-test/*.pdf
+          retention-days: 7
+
+  test:
+    name: Test on macOS 26
+    needs: build
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: suit-macos
+          path: out/dist
+      - name: Test the disk image
+        run: packaging/macos/test-macos.sh out/dist/Suit-*-arm64.dmg out/macos-test
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: test-macos-26
+          path: |
+            out/macos-test/*.png
+            out/macos-test/*.log
+            out/macos-test/*.pdf
+          retention-days: 7

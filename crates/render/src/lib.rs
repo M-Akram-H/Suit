@@ -236,28 +236,34 @@ impl Bundled {
 
     /// What came with a program in `programs`. On Windows Suit's setup puts it in the
     /// program's own folder; a Linux package puts it under `lib64/suit` (or `lib/suit`)
-    /// beside the `bin` the program is in; a folder of its own has it next to the program.
+    /// beside the `bin` the program is in; Suit.app on a Mac has it in `Resources`, beside
+    /// the `MacOS` the program is in; a folder of its own has it next to the program.
     pub fn next_to(programs: &Path, windows: bool) -> Bundled {
         let homes = [
             programs.to_path_buf(),
             programs.join("../lib64/suit"),
             programs.join("../lib/suit"),
+            programs.join("../Resources"),
         ];
-        let (python, tex) = match windows {
-            true => ("python/python.exe", "TinyTeX/bin/windows"),
-            false => ("python/bin/python3", "TinyTeX/bin/x86_64-linux"),
+        let (python, tex): (&str, &[&str]) = match windows {
+            true => ("python/python.exe", &["TinyTeX/bin/windows"]),
+            // TeX Live names its programs' folder after the system they are made for.
+            false => (
+                "python/bin/python3",
+                &["TinyTeX/bin/x86_64-linux", "TinyTeX/bin/universal-darwin"],
+            ),
         };
         // The folder is written out in full, but not what is in it: a Python is often a
         // link to another, which runs as another Python where it is.
-        let found = |inside: &str, is: fn(&Path) -> bool| {
+        let found = |inside: &[&str], is: fn(&Path) -> bool| {
             homes
                 .iter()
                 .filter_map(|home| home.canonicalize().ok())
-                .map(|home| plain(home).join(inside))
+                .flat_map(|home| inside.iter().map(move |inside| plain(home.join(inside))))
                 .find(|path| is(path))
         };
         Bundled {
-            python: found(python, Path::is_file),
+            python: found(&[python], Path::is_file),
             tex: found(tex, Path::is_dir),
         }
     }
@@ -366,23 +372,58 @@ const IN_ENVIRONMENT: &str = if cfg!(windows) {
 };
 const ANY_PYTHON: &str = if cfg!(windows) { "python" } else { "python3" };
 
+/// The systems that keep a person's things in different places.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum System {
+    Windows,
+    Mac,
+    /// Linux and the other systems that follow freedesktop.org's rules.
+    Other,
+}
+
+impl System {
+    const HERE: System = if cfg!(windows) {
+        System::Windows
+    } else if cfg!(target_os = "macos") {
+        System::Mac
+    } else {
+        System::Other
+    };
+}
+
 /// The folder an installed Suit keeps what is its own in, for whoever is using it:
-/// `~/.local/share/suit` (or under `$XDG_DATA_HOME`), and on Windows `%LOCALAPPDATA%\Suit`.
-/// The Manim that Suit's set-up installs lives there, in `venv`.
+/// `~/.local/share/suit` (or under `$XDG_DATA_HOME`), on Windows `%LOCALAPPDATA%\Suit`,
+/// and on a Mac `~/Library/Application Support/Suit`. The Manim that Suit 0.1's set-up
+/// installed lives there, in `venv`.
 pub fn own_folder() -> Option<PathBuf> {
-    own_folder_in(cfg!(windows), |variable| env::var_os(variable))
+    own_folder_in(System::HERE, |variable| env::var_os(variable))
 }
 
 /// The same, worked out from the environment variables `set` gives.
-fn own_folder_in(windows: bool, set: impl Fn(&str) -> Option<OsString>) -> Option<PathBuf> {
+fn own_folder_in(system: System, set: impl Fn(&str) -> Option<OsString>) -> Option<PathBuf> {
     let under = |variable: &str| set(variable).map(PathBuf::from);
-    if windows {
-        return under("LOCALAPPDATA").map(|local| local.join("Suit"));
+    match system {
+        System::Windows => under("LOCALAPPDATA").map(|local| local.join("Suit")),
+        System::Mac => under("HOME").map(|home| home.join("Library/Application Support/Suit")),
+        System::Other => under("XDG_DATA_HOME")
+            .filter(|shared| shared.is_absolute())
+            .or_else(|| under("HOME").map(|home| home.join(".local/share")))
+            .map(|shared| shared.join("suit")),
     }
-    under("XDG_DATA_HOME")
-        .filter(|shared| shared.is_absolute())
-        .or_else(|| under("HOME").map(|home| home.join(".local/share")))
-        .map(|shared| shared.join("suit"))
+}
+
+/// The folder Manim is run in, where what it makes once is kept for the next time:
+/// `~/.cache/suit` (or under `$XDG_CACHE_HOME`), on a Mac `~/Library/Caches/Suit`, and on
+/// Windows in Suit's own folder.
+fn cache_folder_in(system: System, set: impl Fn(&str) -> Option<OsString>) -> Option<PathBuf> {
+    let under = |variable: &str| set(variable).map(PathBuf::from);
+    let cache = match system {
+        System::Mac => under("HOME").map(|home| home.join("Library/Caches/Suit")),
+        _ => under("XDG_CACHE_HOME")
+            .or_else(|| under("HOME").map(|home| home.join(".cache")))
+            .map(|cache| cache.join("suit")),
+    };
+    cache.or_else(|| own_folder_in(system, set).map(|own| own.join("cache")))
 }
 
 /// A path the way people write it. On Windows a path that has been made whole starts
@@ -437,11 +478,7 @@ impl Sidecar {
 
         // Manim caches typeset formulas under the working directory, so a stable one makes
         // every run after the first much faster.
-        let cache = env::var_os("XDG_CACHE_HOME")
-            .map(PathBuf::from)
-            .or_else(|| env::var_os("HOME").map(|home| PathBuf::from(home).join(".cache")))
-            .map(|cache| cache.join("suit"))
-            .or_else(|| own_folder().map(|own| own.join("cache")))
+        let cache = cache_folder_in(System::HERE, |variable| env::var_os(variable))
             .unwrap_or_else(|| env::temp_dir().join("suit"));
         let system_latex = env::var("SUIT_LATEX").is_ok_and(|which| which == "system");
         let home = python
@@ -488,10 +525,13 @@ impl Sidecar {
             command.env("FONTCONFIG_FILE", fonts);
         }
         if self.own_python {
+            // What it runs was compiled when Suit was built; anything it wrote next to it
+            // would break the signature of Suit.app on a Mac.
             command
                 .env_remove("PYTHONHOME")
                 .env_remove("PYTHONPATH")
-                .env_remove("PYTHONSTARTUP");
+                .env_remove("PYTHONSTARTUP")
+                .env("PYTHONDONTWRITEBYTECODE", "1");
         }
         // A program with a window of its own would otherwise have Windows open a black
         // one next to it for every Python it starts.
@@ -513,6 +553,10 @@ impl Sidecar {
     fn how_to_get_manim() -> &'static str {
         if cfg!(windows) {
             "Suit's setup brings Manim with it: install Suit again, or name a Python that \
+             has Manim in SUIT_PYTHON."
+        } else if cfg!(target_os = "macos") {
+            "Suit.app brings Manim with it: drag it from Suit's disk image into Applications \
+             again (or, from Suit's source, start Suit with run.sh), or name a Python that \
              has Manim in SUIT_PYTHON."
         } else {
             "Suit's package brings Manim with it: install it again (or, from Suit's source, \
@@ -874,6 +918,21 @@ mod places {
                 None
             )
         );
+        // Suit.app on a Mac: Contents/MacOS, and Contents/Resources.
+        file("Suit.app/Contents/MacOS/suit");
+        file("Suit.app/Contents/Resources/python/bin/python3");
+        file("Suit.app/Contents/Resources/TinyTeX/bin/universal-darwin/latex");
+        assert_eq!(
+            found("Suit.app/Contents/MacOS", false),
+            (
+                Some(PathBuf::from(
+                    "Suit.app/Contents/Resources/python/bin/python3"
+                )),
+                Some(PathBuf::from(
+                    "Suit.app/Contents/Resources/TinyTeX/bin/universal-darwin"
+                ))
+            )
+        );
         // Nothing came with a Suit built from its source.
         file("target/debug/suit");
         assert_eq!(found("target/debug", false), (None, None));
@@ -924,26 +983,66 @@ mod places {
         };
         let home = with(&[("HOME", "/home/ada")]);
         assert_eq!(
-            own_folder_in(false, home),
+            own_folder_in(System::Other, home),
             Some(PathBuf::from("/home/ada/.local/share/suit"))
         );
         let moved = with(&[("HOME", "/home/ada"), ("XDG_DATA_HOME", "/data")]);
         assert_eq!(
-            own_folder_in(false, moved),
+            own_folder_in(System::Other, moved),
             Some(PathBuf::from("/data/suit"))
         );
         // A relative one is to be ignored, the standard says.
         let wrong = with(&[("HOME", "/home/ada"), ("XDG_DATA_HOME", "data")]);
         assert_eq!(
-            own_folder_in(false, wrong),
+            own_folder_in(System::Other, wrong),
             Some(PathBuf::from("/home/ada/.local/share/suit"))
         );
         let windows = with(&[("LOCALAPPDATA", r"C:\Users\ada\AppData\Local")]);
         assert_eq!(
-            own_folder_in(true, windows),
+            own_folder_in(System::Windows, windows),
             Some(PathBuf::from(r"C:\Users\ada\AppData\Local").join("Suit"))
         );
-        assert_eq!(own_folder_in(false, with(&[])), None);
+        assert_eq!(own_folder_in(System::Other, with(&[])), None);
+        // A Mac keeps it in the Library, whatever freedesktop.org's variables say.
+        let mac = with(&[("HOME", "/Users/ada"), ("XDG_DATA_HOME", "/data")]);
+        assert_eq!(
+            own_folder_in(System::Mac, mac),
+            Some(PathBuf::from("/Users/ada/Library/Application Support/Suit"))
+        );
+    }
+
+    #[test]
+    fn manim_runs_where_the_system_keeps_caches() {
+        let with = |pairs: &'static [(&'static str, &'static str)]| {
+            move |variable: &str| {
+                let found = pairs.iter().find(|(name, _)| *name == variable);
+                found.map(|(_, value)| OsString::from(value))
+            }
+        };
+        let home = with(&[("HOME", "/home/ada")]);
+        assert_eq!(
+            cache_folder_in(System::Other, home),
+            Some(PathBuf::from("/home/ada/.cache/suit"))
+        );
+        let moved = with(&[("HOME", "/home/ada"), ("XDG_CACHE_HOME", "/cache")]);
+        assert_eq!(
+            cache_folder_in(System::Other, moved),
+            Some(PathBuf::from("/cache/suit"))
+        );
+        let mac = with(&[("HOME", "/Users/ada"), ("XDG_CACHE_HOME", "/cache")]);
+        assert_eq!(
+            cache_folder_in(System::Mac, mac),
+            Some(PathBuf::from("/Users/ada/Library/Caches/Suit"))
+        );
+        let windows = with(&[("LOCALAPPDATA", r"C:\Users\ada\AppData\Local")]);
+        assert_eq!(
+            cache_folder_in(System::Windows, windows),
+            Some(
+                PathBuf::from(r"C:\Users\ada\AppData\Local")
+                    .join("Suit")
+                    .join("cache")
+            )
+        );
     }
 
     #[test]

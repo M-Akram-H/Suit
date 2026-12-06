@@ -24,7 +24,7 @@ pub mod theme;
 
 use std::{
     path::PathBuf,
-    sync::{Arc, OnceLock},
+    sync::{Arc, OnceLock, mpsc::Receiver},
 };
 
 use eframe::egui;
@@ -37,7 +37,7 @@ use suit_engine::{
 use suit_render::Sidecar;
 
 use crate::{
-    bar::{Dialog, Mode},
+    bar::{AfterDiscard, Dialog, Mode},
     canvas::Cached,
     library::{LibraryView, Pictures},
     palette::Palette,
@@ -114,6 +114,10 @@ pub struct SuitApp {
     /// The library, while it is open.
     library_view: Option<LibraryView>,
     library_pictures: Pictures,
+    /// Decks the system asks Suit to open while it runs, if it can.
+    inbox: Option<Receiver<PathBuf>>,
+    /// The deck asked for last, while unsaved changes are asked about.
+    asked: Option<PathBuf>,
 }
 
 impl SuitApp {
@@ -155,7 +159,41 @@ impl SuitApp {
             library: Library::builtin(),
             library_view: None,
             library_pictures: Pictures::default(),
+            inbox: None,
+            asked: None,
         }
+    }
+
+    /// Opens the decks that come from `inbox`, as if chosen with Open…: on a Mac, those
+    /// opened from the Finder, also the one Suit was started for.
+    pub fn opening_files_from(mut self, inbox: Receiver<PathBuf>) -> SuitApp {
+        self.inbox = Some(inbox);
+        self
+    }
+
+    /// Opens the deck the system asked for last, unless it is open already or Suit is
+    /// presenting. Before the first preview, the deck Suit started with is not shown at all.
+    fn take_asked(&mut self, ctx: &egui::Context) {
+        if self.presenting.is_some() || self.dialog.is_some() {
+            return;
+        }
+        let Some(deck) = self
+            .inbox
+            .as_ref()
+            .and_then(|inbox| inbox.try_iter().last())
+        else {
+            return;
+        };
+        let open = self
+            .session
+            .path
+            .as_deref()
+            .and_then(|open| open.canonicalize().ok());
+        if open.is_some() && open == deck.canonicalize().ok() {
+            return;
+        }
+        self.asked = Some(deck);
+        self.leave(AfterDiscard::Asked, ctx);
     }
 
     /// Keeps the person's own pieces and templates in `folder`, besides Suit's.
@@ -290,6 +328,7 @@ impl SuitApp {
 
     /// Draws the whole window into `ui` and handles what the user did.
     pub fn show(&mut self, ui: &mut egui::Ui) {
+        self.take_asked(ui.ctx());
         if !self.looks_installed {
             // Faces put into egui count from the next frame: this one draws nothing.
             self.looks_installed = true;

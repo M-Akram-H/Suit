@@ -5,6 +5,8 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
 mod appimage;
+#[cfg(target_os = "macos")]
+mod macos;
 
 use std::{
     env,
@@ -151,13 +153,26 @@ fn app(launch: Launch) -> Result<SuitApp, String> {
 
 /// The ways of drawing a window that are tried, in turn, when the one the system offers
 /// first does not start. Each is tried in a fresh run of the program, because a program
-/// gets to open its window system once.
-const OTHER_WAYS: [&str; 2] = ["vulkan", "gl"];
+/// gets to open its window system once. A Mac has only Metal.
+const OTHER_WAYS: &[&str] = if cfg!(target_os = "macos") {
+    &[]
+} else {
+    &["vulkan", "gl"]
+};
 /// How many of them the run that started this one has been through.
 const TRIES: &str = "SUIT_DRAWING_TRIES";
 
+/// Whether Suit runs from Suit.app on a Mac.
+fn in_its_app() -> bool {
+    #[cfg(target_os = "macos")]
+    return macos::in_its_app();
+    #[cfg(not(target_os = "macos"))]
+    return false;
+}
+
 /// Says what went wrong where someone will see it. On Windows a program with a window has
-/// nowhere to print to, so the message is written down and opened.
+/// nowhere to print to, so the message is written down and opened; on a Mac, Suit started
+/// from the Finder has nowhere either, so it is shown in an alert.
 fn say(message: &str) {
     eprintln!("suit: {message}");
     if cfg!(windows)
@@ -168,9 +183,27 @@ fn say(message: &str) {
             let _ = Command::new("notepad").arg(note).spawn();
         }
     }
+    if in_its_app() {
+        // The message goes in as an argument, so nothing in it is read as AppleScript.
+        let _ = Command::new("osascript")
+            .args([
+                "-e",
+                "on run {reason}",
+                "-e",
+                "display alert \"Suit did not start\" message reason as critical",
+                "-e",
+                "end run",
+                message,
+            ])
+            .status();
+    }
 }
 
 fn main() {
+    // Decks opened from the Finder are told of once the window is about to open, and
+    // must be listened for before that.
+    #[cfg(target_os = "macos")]
+    let from_finder = macos::files_opened();
     let app = match launch().and_then(app) {
         Ok(app) => app,
         Err(message) => {
@@ -178,14 +211,18 @@ fn main() {
             std::process::exit(2);
         }
     };
+    #[cfg(target_os = "macos")]
+    let app = app.opening_files_from(from_finder);
     let viewport = egui::ViewportBuilder::default()
         .with_title("Suit")
         .with_app_id("suit")
         .with_inner_size([1480.0, 920.0])
         .with_min_inner_size([1000.0, 640.0]);
+    // Suit.app has its own icon, drawn for the Dock; the window's would replace it.
+    let own_icon = cfg!(target_os = "macos") && in_its_app();
     let viewport = match SuitApp::icon() {
-        Some(icon) => viewport.with_icon(icon),
-        None => viewport,
+        Some(icon) if !own_icon => viewport.with_icon(icon),
+        _ => viewport,
     };
     let options = eframe::NativeOptions {
         viewport,
@@ -197,6 +234,8 @@ fn main() {
         options,
         Box::new(move |creation| {
             OPENED.store(true, Ordering::Relaxed);
+            #[cfg(target_os = "macos")]
+            macos::wake(&creation.egui_ctx);
             SuitApp::install_fonts(&creation.egui_ctx);
             Ok(Box::new(app))
         }),

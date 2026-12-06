@@ -238,8 +238,8 @@ number), and check the result with `python3 scripts/suitdeck.py check NAME.suit.
 ## When things are missing
 
 `python3 scripts/suitdeck.py where` says which `suit-cli` and which Python with Manim are
-used. Both come with Suit and are found by themselves: from its Windows setup, its Fedora
-package, its AppImage (which runs suit-cli as `Suit-….AppImage cli`; the one Suit was last
+used. Both come with Suit and are found by themselves: from its Windows setup, Suit.app in
+Applications on a Mac, its Fedora package, its AppImage (which runs suit-cli as `Suit-….AppImage cli`; the one Suit was last
 started from, else the newest in `~/Applications`, `~/Downloads`, …), or a checkout of its
 source (`cargo build -p suit-cli`, and its `.venv`). An installed Suit's own Python, with
 the LaTeX that came with it, is reached through `suit-cli python`, which Suit has since
