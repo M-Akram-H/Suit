@@ -287,8 +287,10 @@ a smaller picture with the command line tool below (`--height 270`).
 
 ## The command line
 
-`suit-cli` does without a window what does not need one. From the project folder it is
-run as `cargo run -p suit-cli -- …`; in Docker as `docker compose run --rm suit suit-cli …`.
+`suit-cli` does without a window what does not need one. The Fedora package installs it
+as `suit-cli`, the Windows setup as `suit-cli.exe` in Suit's folder, and the AppImage runs
+it as `./Suit-….AppImage cli …`. From the project folder it is run as
+`cargo run -p suit-cli -- …`; in Docker as `docker compose run --rm suit suit-cli …`.
 
 | Command | What it does |
 |---|---|
@@ -300,6 +302,7 @@ run as `cargo run -p suit-cli -- …`; in Docker as `docker compose run --rm sui
 | `suit-cli sample -o sample.suit.json` | Writes the sample deck |
 | `suit-cli doctor` | Says which Python and which LaTeX Suit uses, and has them draw a text and a formula: what to run when the canvas stays empty. |
 | `suit-cli signature` | Prints the catalogue of objects, actions and animations as JSON |
+| `suit-cli python script.py` | Runs a Python script, or anything Python is given (`-c CODE`, `-m MODULE`), in the Python Suit draws with, as Suit runs it: with the LaTeX that came with Suit found first. For scripts that use Manim the way Suit does, such as the preview of the suit-slides skill. Ends as Python ends. |
 | `suit-cli probe talk.suit.json` | Writes the script Suit runs in Manim to see the scene after every step. For the curious and for debugging. |
 
 `timeline` is a quick way to see where the time of a talk goes:

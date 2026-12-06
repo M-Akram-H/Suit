@@ -1,17 +1,18 @@
 # 2. Installing
 
-There are four ways to run Suit.
+There are five ways to run Suit.
 
 | Way | For whom | What you install |
 |---|---|---|
 | [**The Windows installer**](#with-the-installer-on-windows) | Windows 10 and 11 | One setup program. It brings everything: Suit, a Python of its own with Manim, and LaTeX. |
+| [**The AppImage**](#with-the-appimage-on-any-linux) | Any Linux distribution of the last years | Nothing: one file, which you run. It brings everything, as the Windows installer does. |
 | [**The Fedora package**](#with-the-package-on-fedora) | Fedora Linux | One RPM. It brings Suit and a Python of its own with Manim; `dnf` adds LaTeX from Fedora. |
 | [**Docker**](#with-docker-on-any-machine) | Everyone, on Linux, macOS or Windows | Git and Docker. Manim, LaTeX and Suit itself come in the image. Suit is shown in a web browser. |
-| [**From the source**](#without-docker-on-linux) | Linux users on other distributions, and developers | Rust, Python, Manim, LaTeX |
+| [**From the source**](#without-docker-on-linux) | Developers | Rust, Python, Manim, LaTeX |
 
 The installers are on the [Releases page](https://github.com/M-Akram-H/Suit/releases).
 
-Both installers bring the Python Suit draws with, with Manim and everything Manim needs
+All three bring the Python Suit draws with, with Manim and everything Manim needs
 installed into it, in Suit's own folder. It is for Suit alone: no other program uses it,
 it uses no other Python that may be on the computer, and nothing of it is installed for
 the whole computer. Nothing has to be downloaded or set up after installing.
@@ -26,54 +27,150 @@ goes into your own account.
 
 ### Installing
 
-1. Download `Suit-0.2.0-Setup.exe` (156 MB) and run it.
+1. Download `Suit-1.0.0-Setup.exe` (157 MB) and run it.
 2. Windows may say ***Windows protected your PC***. That is what it says about any
    program whose maker has not bought a signing certificate. Choose **More info**, then
    **Run anyway**.
-3. Go through the pages. The last one starts Suit.
+3. Click through the four pages: what Suit is, its licence, and then **Where and how**:
+   the folder Suit goes into, whether it gets a shortcut on the desktop, and whether
+   decks open in Suit with a double-click. The last page starts Suit.
 
-If an earlier Suit had Manim set up for your account, the setup program asks whether
-that may go: Suit no longer uses it.
+Afterwards Suit is in the Start menu (type *Suit*), and typing `suit` in **Run**
+(Windows+R) starts it too.
+
+**Opening decks with a double-click.** Windows tells files apart by their last ending
+alone, and a deck (`name.suit.json`) ends in `.json`, as many other files do. So Suit is
+made the program that opens `.json` files only on a computer where no other program has
+been chosen for them, by you or by a program you installed; it never takes them over
+from another. Everywhere, a deck can be opened with a right-click → **Open with** →
+**Suit**, where **Always** makes Suit the program for every `.json` file. A `.json` file
+that is not a deck opens Suit with a message saying so.
+
+### Updating
+
+Run the setup program of the newer Suit. It sees the Suit that is there, says which
+version it will replace, and updates it in the same folder with the choices made the first
+time, asking nothing else. Your decks, your library and your settings stay. If Suit is
+open, it asks you to close it first.
+
+Updating from Suit 0.2 also tidies up after it: its folder in the Start menu becomes a
+single entry. If an earlier Suit had Manim set up for your account (Suit 0.1), the setup
+program asks whether that may go: Suit no longer uses it.
+
+### For many computers
+
+`Suit-1.0.0-Setup.exe /S` installs, or updates, without a window and without asking;
+`/D=C:\Path\To\Suit`, last on the line, chooses the folder. It installs for the account
+that runs it. `uninstall.exe /S`, in Suit's folder, removes it the same way.
 
 ### What goes where
 
 | What | Where |
 |---|---|
-| Suit, its examples, the uninstaller | `%LOCALAPPDATA%\Programs\Suit` |
+| Suit, its examples, the uninstaller, the licences | `%LOCALAPPDATA%\Programs\Suit` |
 | The Python with Manim, and the LaTeX ([TinyTeX](https://yihui.org/tinytex/)) | `python` and `TinyTeX`, in the same folder |
-| What Manim has typeset, the decks opened lately | `%LOCALAPPDATA%\Suit` |
-| Shortcuts | The Start menu, under *Suit*, and the desktop |
+| What Manim has typeset, the decks opened lately, the chosen theme, your library, copies of unsaved decks | `%LOCALAPPDATA%\Suit` |
+| Shortcuts | The Start menu, and the desktop if you chose so |
 
 **More LaTeX.** The LaTeX that comes with Suit has what Manim's ordinary formulas need.
 For a formula that uses a package it does not have, the status bar names the file LaTeX
 could not find; [chapter 15](15-troubleshooting.md#the-installers) says how to add it.
 
-**Uninstalling**: Settings → Apps → Suit, or **Start menu → Suit → Uninstall Suit**. It
-takes the Python and the LaTeX with it, and asks whether what Suit keeps for you should
-go as well.
+**Uninstalling**: Settings → Apps → Suit. It takes the Python and the LaTeX with it, and
+asks whether what Suit kept to work faster (what Manim typeset, the decks opened lately,
+the theme) should go as well. The pieces and templates you kept in the
+[library](16-the-library.md) stay, and so do your decks, wherever they are.
 
 ### What it was tested on
 
 The Windows build is made on Linux, and there has been no Windows PC to try it on. Under
 [Wine](https://www.winehq.org/) 9, which runs Windows programs on Linux, the setup
-program installs in under a minute, with its shortcuts, also over Suit 0.1, whose set-up
-script and shortcut it removes; it uninstalls cleanly. The installed `suit-cli` checks
-decks and finds the Python and the LaTeX that came with it; that LaTeX typesets Manim's
-formulas into the same shapes as on Linux; and every package Manim uses loads in that
-Python but NumPy, which calls a function of Windows' C library (`crealf`) that Wine 9
-does not have, and Wine stops it. Drawing with Manim could therefore not be tried
-there. If something fails on
-your PC, `suit-cli doctor` ([chapter 15](15-troubleshooting.md)) says what Suit found;
-please [report it](15-troubleshooting.md#reporting-a-problem).
+program installs fresh, silently (`/S`, in half a minute) and over Suit 0.2 (replacing its
+Start-menu folder with one entry and keeping the choices), writes what Windows needs to list it in Settings → Apps, to
+offer it for `.json` files and to start it from **Run**, and uninstalls cleanly, leaving
+the library. The installed `suit-cli` checks decks and finds the Python and the LaTeX
+that came with it; that LaTeX typesets Manim's formulas into the same shapes as on Linux;
+and every package Manim uses loads in that Python but NumPy, which calls a function of
+Windows' C library (`crealf`) that Wine 9 does not have, and Wine stops it. Drawing with
+Manim could therefore not be tried there. If something fails on your PC, `suit-cli
+doctor` ([chapter 15](15-troubleshooting.md)) says what Suit found; please
+[report it](15-troubleshooting.md#reporting-a-problem).
+
+## With the AppImage, on any Linux
+
+### What you need
+
+A 64-bit PC with a Linux distribution from about 2019 on: Ubuntu 20.04 or newer, Debian
+11 or newer, Fedora, Arch, openSUSE, Linux Mint, Pop!_OS, elementary and the others built
+on them. About 230 MB for the file. Nothing else: no Python, no LaTeX, no administrator.
+
+### Running it
+
+1. Download `Suit-1.0.0-x86_64.AppImage` (223 MB).
+2. Make it a program: in the file manager, **Properties → Permissions → Allow executing
+   file as program**; or in a terminal, `chmod +x Suit-1.0.0-x86_64.AppImage`.
+3. Double-click it, or run `./Suit-1.0.0-x86_64.AppImage`.
+
+The first time it starts, Suit adds itself to your applications menu, with its icon, and
+tells your desktop that decks (`name.suit.json`) open in it, so that a double-click on one
+does. That is all it adds, and only for your account (in `~/.local/share`). Keep the file
+where it is, say in `~/Applications`: if you move it, the next start updates the menu
+entry; if you delete it, the entry leaves the menu by itself.
+
+`./Suit-1.0.0-x86_64.AppImage cli doctor` runs the command-line tool, `suit-cli`, from
+the same file ([chapter 10](10-saving-and-exporting.md#the-command-line)).
+
+**Updating**: download the newer AppImage and start it; delete the old one. The menu
+entry follows the newest file you started.
+
+**Removing**: delete the file. To take the menu entry away while keeping the file, delete
+`~/.local/share/applications/suit-appimage.desktop`; it does not come back unless the file
+is moved. What Suit kept (what Manim typeset, the decks opened lately, your library) is in
+`~/.cache/suit` and `~/.local/share/suit`.
+
+**If it does not start** and a terminal says something about FUSE: an AppImage opens
+itself with the system's `fusermount3` (or `fusermount`), which desktops have and some
+minimal installations leave out. Install the package `fuse3`, or start it with
+`./Suit-1.0.0-x86_64.AppImage --appimage-extract-and-run`, which needs nothing and is a
+little slower to start.
+
+### What goes where
+
+| What | Where |
+|---|---|
+| Suit, its Python with Manim, LaTeX ([TinyTeX](https://yihui.org/tinytex/)), the example decks | Inside the file |
+| The menu entry, the icon, what a deck file is | `~/.local/share/applications`, `icons`, `mime` |
+| What Manim has typeset | `~/.cache/suit` |
+| The decks opened lately, the theme, your library, copies of unsaved decks | `~/.local/share/suit` |
+
+**More LaTeX.** The LaTeX inside has what Manim's ordinary formulas need, and cannot be
+added to. A formula that needs more (the status bar names the file LaTeX could not find)
+can use the system's LaTeX instead: install it from your distribution (`texlive`), and
+start Suit with `SUIT_LATEX=system` ([chapter 15](15-troubleshooting.md#the-installers)).
+
+### What it was tested on
+
+The AppImage was started as an ordinary user in clean containers of Ubuntu 20.04 and
+24.04, Debian 12, Fedora 44, Arch Linux and openSUSE Leap 15.6, with nothing added but a
+font: C libraries from glibc 2.31, Ubuntu 20.04's, to today's. On each it used the Python
+and the LaTeX inside it, Manim drew a text and a formula, and a deck became a PDF. On
+Ubuntu 20.04, the oldest, the deck also became a website; on Ubuntu 24.04 the window
+opened on the sample deck, its slides drawn by Manim, on a screen nobody saw, and Suit
+added itself to the applications menu. A container cannot mount an AppImage, so there it
+was unpacked and run (`--appimage-extract-and-run`, otherwise the same); on a Fedora 45
+desktop it mounted itself with FUSE, as when it is double-clicked, and `cli doctor` found
+all working. It has not been tried with a real screen, where the menu entry, the icon and
+opening a deck by double click come into play. `packaging/appimage/test-appimage.sh`
+repeats the tests in containers.
 
 ## With the package, on Fedora
 
 ### Installing
 
-Download `suit-0.2.0-1.fc44.x86_64.rpm` (136 MB) and install it:
+Download `suit-1.0.0-1.fc44.x86_64.rpm` (137 MB) and install it:
 
 ```bash
-sudo dnf install ./suit-0.2.0-1.fc44.x86_64.rpm
+sudo dnf install ./suit-1.0.0-1.fc44.x86_64.rpm
 ```
 
 `dnf` brings the LaTeX packages Manim's formulas use from Fedora's own, and the Cairo and

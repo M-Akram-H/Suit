@@ -164,8 +164,8 @@ The names become Python identifiers on export, with the number appended
 
 ## Compatibility
 
-The format has no version number yet. Suit is at version 0.1, and the format may still
-change in ways that old files do not survive. Keep the exported Python of a talk you care
-about: that file depends only on Manim.
+The format has no version number yet. Suit 1.0 opens the decks of the Suits before it:
+what was added since are settings that may be left out. Keep the exported Python of a
+talk you care about all the same: that file depends only on Manim.
 
 Next: [14. Developing](14-developing.md)

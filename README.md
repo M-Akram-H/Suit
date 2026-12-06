@@ -54,7 +54,7 @@ There are three ways:
 
 | Way | For |
 |---|---|
-| [An installer](#with-an-installer) | Windows, and Fedora Linux |
+| [An installer](#with-an-installer) | Windows, any Linux (the AppImage), and Fedora |
 | [Docker](#with-docker) | Any system. Suit runs in your web browser. |
 | [From the source](#without-docker-linux) | Linux, and people who want to change Suit |
 
@@ -65,16 +65,26 @@ Each brings everything Suit needs: a Python of Suit's own with Manim in it, for 
 alone, and LaTeX for formulas. Nothing is downloaded afterwards, and no other Python on
 the computer is used or changed.
 
-**Windows 10 or 11**: `Suit-0.2.0-Setup.exe`
+**Windows 10 or 11**: `Suit-1.0.0-Setup.exe`
 
 1. Run it. If Windows says *Windows protected your PC*, choose **More info** and then
-   **Run anyway**: the installer is not signed.
+   **Run anyway**: the installer is not signed. No administrator is needed.
 2. Start **Suit** from the last page, the Start menu or the desktop.
 
-**Fedora**: `suit-0.2.0-1.fc44.x86_64.rpm`
+**Any Linux**: `Suit-1.0.0-x86_64.AppImage`, one file that installs nothing
 
 ```bash
-sudo dnf install ./suit-0.2.0-1.fc44.x86_64.rpm
+chmod +x Suit-1.0.0-x86_64.AppImage
+./Suit-1.0.0-x86_64.AppImage
+```
+
+The first time, it adds itself to your applications menu; after that, start it from
+there, or double-click the file or a deck.
+
+**Fedora**: `suit-1.0.0-1.fc44.x86_64.rpm`
+
+```bash
+sudo dnf install ./suit-1.0.0-1.fc44.x86_64.rpm
 ```
 
 `dnf` adds the LaTeX packages from Fedora's own. Then start **Suit** from the
@@ -182,7 +192,9 @@ This repository comes with a [Claude Code](https://claude.com/claude-code) skill
 [`.claude/skills/suit-slides`](.claude/skills/suit-slides/SKILL.md). Working in this
 folder, ask Claude for slides ("make slides about eigenvalues for my first-year students")
 and it writes a `.suit.json` deck, checks it with Suit's own checker, renders a preview
-with Manim to look at the result, and hands you a file to open in Suit and polish.
+with Manim to look at the result, and hands you a file to open in Suit and polish. Asked
+for a template or a slide to reuse, it puts it in your [library](docs/16-the-library.md).
+It finds Suit by itself, from any of its installers or this folder.
 
 ## How it works, in one paragraph
 
@@ -197,18 +209,17 @@ the whole story.
 
 ## Where it stands
 
-Suit is at version 0.1. It works, and these are its edges:
+Suit is at version 1.0. These are its edges:
 
-- It has been built and tested on **Linux (x86-64)**: directly, in Docker, and from the
-  Fedora package. The **Windows** installer is built on Linux and has been tried under
-  Wine, where it installs and Suit starts; it has not been run on a real Windows PC yet.
-  Docker on macOS, Windows and ARM is untried as well. Reports are welcome.
-- It knows a catalogue of 42 kinds of object and 31 animations, not all of Manim. A
+- It has been built and tested on **Linux (x86-64)**: directly, in Docker, from the
+  Fedora package, and from the AppImage on six distributions. The **Windows** installer is
+  built on Linux and has been tried under Wine, where it installs, updates and uninstalls;
+  it has not been run on a real Windows PC yet. Docker on macOS, Windows and ARM is
+  untried as well. Reports are welcome.
+- It knows a catalogue of 48 kinds of object and 31 animations, not all of Manim. A
   *Python code* step covers the rest.
 - Every edit takes a moment to show, because Manim is asked each time: up to about a
   second for the slide you are on, and longer until the slides after it are up to date.
-- The deck's size, frame rate and background are set in the deck file, not in the window
-  yet.
-- The file format may still change.
+- The deck file has no version number yet. Decks made by earlier Suits open in 1.0.
 
 Written against **Manim 0.21.0** and **manim-slides 5.7.0**.

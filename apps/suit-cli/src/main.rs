@@ -96,6 +96,13 @@ enum Cmd {
     },
     /// Print the catalogue of objects, actions and animations as JSON
     Signature,
+    /// Run the Python Suit draws with, as Suit runs it: with its LaTeX and its libraries
+    /// found first. For scripts that use Manim the way Suit does
+    Python {
+        /// What Python is given: a script and what it is given, `-c CODE`, `-m MODULE`…
+        #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
+        args: Vec<std::ffi::OsString>,
+    },
 }
 
 fn main() -> ExitCode {
@@ -112,6 +119,16 @@ fn run(command: Cmd) -> Result<ExitCode, Box<dyn Error>> {
     let sig = Signature::builtin();
     match command {
         Cmd::Doctor => return doctor(),
+        Cmd::Python { args } => {
+            let sidecar = Sidecar::locate(Path::new("."));
+            let status = sidecar
+                .command()
+                .args(&args)
+                .status()
+                .map_err(|e| format!("{} does not start: {e}", sidecar.python().display()))?;
+            let code = status.code().unwrap_or(1).clamp(0, 255);
+            return Ok(ExitCode::from(u8::try_from(code).unwrap_or(1)));
+        }
         Cmd::Sample { output } => emit(output, &serde_json::to_string_pretty(&sample::deck())?)?,
         Cmd::Signature => println!("{}", serde_json::to_string_pretty(&sig)?),
         Cmd::Check { deck } => {

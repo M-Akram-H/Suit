@@ -65,9 +65,9 @@ sudo chown -R "$USER" decks
 **Windows says *Windows protected your PC*.**
 The setup program is not signed. Choose **More info**, then **Run anyway**.
 
-**After installing Suit 0.2 over Suit 0.1.**
+**After installing a newer Suit over Suit 0.1.**
 Suit 0.1 had Manim installed separately, into `%LOCALAPPDATA%\Suit\venv` on Windows and
-`~/.local/share/suit/venv` on Fedora. Suit 0.2 brings its own and no longer uses that one.
+`~/.local/share/suit/venv` on Fedora. Suit brings its own now and no longer uses that one.
 The Windows setup offers to remove it; on Fedora, remove it with
 `rm -rf ~/.local/share/suit/venv`.
 
@@ -79,7 +79,22 @@ driver that is missing or too old. The note says what the system reported.
 The status bar names the file LaTeX could not find. On Fedora, install it with
 `sudo dnf install 'tex(name.sty)'`. On Windows, the TinyTeX that came with Suit has its
 own package manager: in a command window, run
-`"%LOCALAPPDATA%\Programs\Suit\TinyTeX\bin\windows\tlmgr.bat" install name`.
+`"%LOCALAPPDATA%\Programs\Suit\TinyTeX\bin\windows\tlmgr.bat" install name`. The
+LaTeX inside the AppImage cannot be added to: install your distribution's (`texlive`, with
+the package in it) and start the AppImage as `SUIT_LATEX=system ./Suit-….AppImage`, which
+uses the system's LaTeX instead of its own. `suit-cli doctor` says which one Suit uses.
+
+**The AppImage does not start.**
+Run it from a terminal to see why. If it mentions FUSE, install the package `fuse3`, or
+start it with `--appimage-extract-and-run`. If it says `GLIBC_2.28 not found`, the
+distribution is older than 2018, which the AppImage does not reach; build Suit from the
+source there ([chapter 2](02-installing.md#without-docker-on-linux)).
+
+**The AppImage is not in the applications menu.**
+Suit adds it when it is started from the AppImage, once for each place the file is in.
+Some desktops read the menu again only at the next login. If the entry was deleted by
+hand, Suit leaves it deleted until the file is moved; delete
+`~/.local/share/suit/appimage.txt` to have it added at the next start.
 
 ## The canvas stays empty
 

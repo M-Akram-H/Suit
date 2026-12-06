@@ -4,6 +4,8 @@
 // Without this every start would open a black console behind the editor.
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
+mod appimage;
+
 use std::{
     env,
     path::{Path, PathBuf},
@@ -96,8 +98,16 @@ fn launch() -> Result<Launch, String> {
 }
 
 fn app(launch: Launch) -> Result<SuitApp, String> {
+    // A file opened from the file manager that is not a deck (any .json file can be sent
+    // here) still opens the window, which says what is wrong with it. A picture of the
+    // window is only ever of what was asked for.
+    let mut unopened = None;
     let mut session = match (&launch.deck, launch.blank) {
-        (Some(path), _) => Session::open(path)?,
+        (Some(path), _) if launch.screenshot.is_some() => Session::open(path)?,
+        (Some(path), _) => Session::open(path).unwrap_or_else(|problem| {
+            unopened = Some(format!("Suit could not open this file: {problem}"));
+            Session::blank()
+        }),
         (None, true) => Session::blank(),
         (None, false) => Session::sample(),
     };
@@ -113,7 +123,14 @@ fn app(launch: Launch) -> Result<SuitApp, String> {
     let app = SuitApp::new(session, Some(Sidecar::locate(near)))
         .with_screenshot(launch.screenshot)
         .with_presentation(launch.options, launch.notes);
+    let app = match unopened {
+        Some(notice) => app.with_notice(notice),
+        None => app,
+    };
     // A run that only takes a picture of the window is not anyone's work.
+    if let (Some(own), false) = (suit_render::own_folder(), picture_only) {
+        appimage::add_to_menu(&own);
+    }
     let app = match (suit_render::own_folder(), picture_only) {
         (Some(own), false) => app
             .remembering_decks_in(own.join("recent.json"))

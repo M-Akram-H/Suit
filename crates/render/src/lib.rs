@@ -203,6 +203,13 @@ pub struct Sidecar {
     /// Whether `python` is the one that came with Suit, which is to see nothing of what the
     /// environment says of other Pythons.
     own_python: bool,
+    /// Where the libraries are that came with Suit's Python for the parts of Manim written
+    /// in C, Cairo and Pango and what they use, to be found before the system's. Only the
+    /// AppImage has them; a Fedora package takes the system's.
+    libraries: Option<PathBuf>,
+    /// The font settings that came with those libraries, for a system that has none of its
+    /// own (a container, say), where Fontconfig would otherwise complain.
+    fonts: Option<PathBuf>,
 }
 
 /// What an installed Suit brings with it: a Python with Manim and everything Manim needs,
@@ -399,7 +406,10 @@ impl Sidecar {
     /// Looks for a Python that has Manim: `$SUIT_PYTHON`; then the one that came with Suit;
     /// then a `.venv` in `near` or any directory above it (or above the working directory),
     /// which is how Suit is run from its source; then the one Suit 0.1's set-up made for
-    /// this person; then any Python. A LaTeX that came with Suit is used before any other.
+    /// this person; then any Python. A LaTeX that came with Suit is used before any other,
+    /// unless `SUIT_LATEX` is `system`: the one the system has then, for formulas that need
+    /// more than the one that came with Suit has, and which cannot be added to it (it is
+    /// inside an AppImage).
     pub fn locate(near: &Path) -> Sidecar {
         Sidecar::locate_with(near, Bundled::here())
     }
@@ -433,25 +443,49 @@ impl Sidecar {
             .map(|cache| cache.join("suit"))
             .or_else(|| own_folder().map(|own| own.join("cache")))
             .unwrap_or_else(|| env::temp_dir().join("suit"));
+        let system_latex = env::var("SUIT_LATEX").is_ok_and(|which| which == "system");
+        let home = python
+            .parent()
+            .and_then(Path::parent)
+            .map(Path::to_path_buf);
+        let libraries = home
+            .as_ref()
+            .map(|home| home.join("lib/native"))
+            .filter(|libraries| own_python && !cfg!(windows) && libraries.is_dir());
+        let fonts = home
+            .map(|home| home.join("etc/fonts/fonts.conf"))
+            .filter(|fonts| libraries.is_some() && fonts.is_file())
+            .filter(|_| env::var_os("FONTCONFIG_FILE").is_none())
+            .filter(|_| !Path::new("/etc/fonts/fonts.conf").exists());
         Sidecar {
             python,
             work: cache,
-            tex: bundled.tex,
+            tex: bundled.tex.filter(|_| !system_latex),
             own_python,
+            libraries,
+            fonts,
         }
     }
 
     /// A command that runs this Python, with the LaTeX that came with Suit found first, a
-    /// Python that came with Suit seeing nothing of other Pythons, and on Windows no
-    /// window of its own.
+    /// Python that came with Suit seeing nothing of other Pythons but the libraries that
+    /// came with it, and on Windows no window of its own.
     pub fn command(&self) -> Command {
         let mut command = Command::new(&self.python);
-        if let Some(tex) = &self.tex {
-            let path = env::var_os("PATH").unwrap_or_default();
-            let first = std::iter::once(tex.clone()).chain(env::split_paths(&path));
-            if let Ok(joined) = env::join_paths(first) {
-                command.env("PATH", joined);
-            }
+        let first = |variable: &str, folder: &Path| {
+            let before = env::var_os(variable).unwrap_or_default();
+            let rest = env::split_paths(&before).filter(|path| !path.as_os_str().is_empty());
+            env::join_paths(std::iter::once(folder.to_path_buf()).chain(rest)).ok()
+        };
+        if let Some(joined) = self.tex.as_deref().and_then(|tex| first("PATH", tex)) {
+            command.env("PATH", joined);
+        }
+        let libraries = self.libraries.as_deref();
+        if let Some(joined) = libraries.and_then(|native| first("LD_LIBRARY_PATH", native)) {
+            command.env("LD_LIBRARY_PATH", joined);
+        }
+        if let Some(fonts) = &self.fonts {
+            command.env("FONTCONFIG_FILE", fonts);
         }
         if self.own_python {
             command
@@ -499,6 +533,8 @@ impl Sidecar {
     /// that is known not to.
     pub fn with_python(mut self, python: PathBuf) -> Sidecar {
         self.python = python;
+        self.libraries = None;
+        self.fonts = None;
         self
     }
 
@@ -853,6 +889,27 @@ mod places {
                 .and_then(|(_, value)| value)
                 .and_then(|value| env::split_paths(value).next());
             assert_eq!(first, bundled.tex);
+        }
+
+        // The AppImage: usr/bin and usr/lib/suit, and in its Python the libraries Cairo
+        // and Pango are, which that Python finds first.
+        file("appimage/usr/bin/suit");
+        file("appimage/usr/lib/suit/python/bin/python3");
+        file("appimage/usr/lib/suit/python/lib/native/libpango-1.0.so.0");
+        file("appimage/usr/lib/suit/TinyTeX/bin/x86_64-linux/latex");
+        let bundled = Bundled::next_to(&root.join("appimage/usr/bin"), false);
+        let sidecar = Sidecar::locate_with(&root, bundled.clone());
+        if env::var_os("SUIT_PYTHON").is_none() && cfg!(unix) {
+            let command = sidecar.command();
+            let libraries = command
+                .get_envs()
+                .find(|(name, _)| *name == "LD_LIBRARY_PATH")
+                .and_then(|(_, value)| value)
+                .and_then(|value| env::split_paths(value).next());
+            let native = root.join("appimage/usr/lib/suit/python/lib/native");
+            assert_eq!(libraries, Some(plain(native.canonicalize().unwrap())));
+            let other = sidecar.with_python(PathBuf::from("python3")).command();
+            assert!(other.get_envs().all(|(name, _)| name != "LD_LIBRARY_PATH"));
         }
         let _ = fs::remove_dir_all(&root);
     }

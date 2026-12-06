@@ -1,11 +1,27 @@
 #!/usr/bin/env python3
 """What Suit's installers bring with them besides Suit: a Python of Suit's own, Manim and
-everything it needs installed into it, and on Windows a LaTeX (TinyTeX) for formulas.
+everything it needs installed into it, and on Windows and in the AppImage a LaTeX
+(TinyTeX) for formulas.
 
     python3 packaging/bundle.py windows OUT    puts OUT/python and OUT/TinyTeX together,
                                                for the Windows setup (build-windows.sh)
-    python3 packaging/bundle.py linux-python   fetches the Python the Fedora package is
-                                               built with, and says where it is
+    python3 packaging/bundle.py linux-python   fetches the Python the Fedora package and
+                                               the AppImage are built with, and says where
+                                               it is
+    python3 packaging/bundle.py linux-latex OUT
+                                               puts TinyTeX for Linux into OUT/TinyTeX,
+                                               for the AppImage (build-appimage.sh)
+    python3 packaging/bundle.py appimage-runtime
+                                               fetches the program an AppImage starts
+                                               with, and says where it is
+    python3 packaging/bundle.py text-sources   fetches the sources of the libraries the
+                                               AppImage lays text out with, and says where
+                                               they are, one on a line
+    python3 packaging/bundle.py native-libraries PYTHON-FOLDER LICENCES
+                                               copies the libraries pycairo and ManimPango
+                                               use into PYTHON-FOLDER/lib/native, and their
+                                               licences into LICENCES, for the AppImage
+                                               (build-appimage.sh)
     PYTHON packaging/bundle.py finish PYTHON-FOLDER
                                                takes out of a Python with Manim installed
                                                what Manim does not use, and compiles the
@@ -56,6 +72,7 @@ PYTHONS = {
 # the fonts and packages most documents use; Manim also needs the four below.
 TINYTEX = "v2026.11"
 TINYTEX_WINDOWS_SHA256 = "375e8adec0177cd9ec6a1f8c76efe0c22b1a0c260e76a00386bcea52d88e5354"
+TINYTEX_LINUX_SHA256 = "5b75befa848deae702ae6fa12ff0eef3f110d7e4e2a979ae99f101eba3c9c70d"
 CTAN = "https://mirror.ctan.org/systems/texlive/tlnet"
 # What Manim's formulas use that TinyTeX's first edition does not have: the document
 # class, the package it is cut out with, English for babel, and what turns the result
@@ -65,7 +82,45 @@ LATEX_PACKAGES = [
     ("preview", "macros"),
     ("babel-english", "macros"),
     ("dvisvgm", "macros"),
-    ("dvisvgm.windows", "programs"),
+]
+# dvisvgm's program, for each system TinyTeX is put together for.
+LATEX_PROGRAMS = {"windows": "dvisvgm.windows", "linux": "dvisvgm.x86_64-linux"}
+
+# The program an AppImage starts with, which mounts the files after it and runs AppRun
+# (https://github.com/AppImage/type2-runtime): a release of it, and its checksum as
+# GitHub gives it.
+APPIMAGE_RUNTIME = "20251108"
+APPIMAGE_RUNTIME_SHA256 = "2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d"
+
+# The libraries Pango lays text out with, and Pango itself, compiled for the AppImage
+# (appimage/build-text.sh), in the order they are built: AlmaLinux 8's own Pango is older
+# than the one Manim asks for (1.44, which places letters exactly), and its Fontconfig
+# cannot read the font settings of today's distributions (Fontconfig reads older settings,
+# not newer ones, so it is the newest). Pango 1.50 is the newest that
+# works with AlmaLinux 8's Cairo. Each with its checksum as its makers publish it, or as
+# GitHub gives it.
+TEXT_LIBRARIES = [
+    (
+        "https://github.com/fribidi/fribidi/releases/download/v1.0.18/fribidi-1.0.18.tar.xz",
+        "1de5e8073d035388b71d0b2d452b1da1f8caeea8a7702997b401fe1b6250727f",
+    ),
+    (
+        "https://download.gnome.org/sources/glib/2.84/glib-2.84.4.tar.xz",
+        "8a9ea10943c36fc117e253f80c91e477b673525ae45762942858aef57631bb90",
+    ),
+    (
+        "https://github.com/harfbuzz/harfbuzz/releases/download/15.2.0/harfbuzz-15.2.0.tar.xz",
+        "e2ec49090744383cdbe7df808c1cedaafba06a97be8dc4211fe546ba585f12cb",
+    ),
+    (
+        "https://gitlab.freedesktop.org/api/v4/projects/890/packages/generic/fontconfig/"
+        "2.18.4/fontconfig-2.18.4.tar.xz",
+        "95013637eff5f81d4871dd16cd098c273264c16d0f9f0b27cc43b81b2794bee3",
+    ),
+    (
+        "https://download.gnome.org/sources/pango/1.50/pango-1.50.14.tar.xz",
+        "1d67f205bfc318c27a29cfdfb6828568df566795df0cb51d2189cde7f2d581e8",
+    ),
 ]
 
 # py7zr, which reads 7-Zip archives, for TinyTeX's Windows download.
@@ -224,8 +279,9 @@ def ls_r(tree):
     (Path(tree) / "ls-R").write_text("\n".join(lines) + "\n", newline="\n")
 
 
-def latex_packages():
-    """The LaTeX packages to add, downloaded, each checked against TeX Live's list."""
+def latex_packages(system):
+    """The LaTeX packages to add for `system`, downloaded, each checked against TeX
+    Live's list."""
     database = fetch(f"{CTAN}/tlpkg/texlive.tlpdb.xz", "ctan/texlive.tlpdb.xz", lambda _: True)
     listed = lzma.decompress(database.read_bytes()).decode("utf-8", "replace")
     checksums = {}
@@ -236,7 +292,7 @@ def latex_packages():
         elif line.startswith("containerchecksum ") and name:
             checksums[name] = line.split()[1]
     found = []
-    for package, kind in LATEX_PACKAGES:
+    for package, kind in LATEX_PACKAGES + [(LATEX_PROGRAMS[system], "programs")]:
         if package not in checksums:
             sys.exit(f"bundle: TeX Live has no package {package}")
         digest = checksums[package]
@@ -272,8 +328,12 @@ def windows_latex(out, tool_python):
     subprocess.run([str(tool_python), "-I", "-c", unpack, str(exe), str(out)], check=True)
     if not (target / "bin" / "windows" / "latex.exe").is_file():
         sys.exit("bundle: TinyTeX for Windows is not laid out as expected")
+    add_latex_packages(target, "windows")
 
-    for archive_path, kind in latex_packages():
+
+def add_latex_packages(target, system):
+    """Adds what Manim needs besides to the TinyTeX in `target`."""
+    for archive_path, kind in latex_packages(system):
         with tarfile.open(archive_path) as archive:
             for member in archive.getmembers():
                 # What a package of macros has in tlpkg describes it, and goes to the
@@ -283,6 +343,125 @@ def windows_latex(out, tool_python):
     # Ghostscript, which dvisvgm needs only for PostScript, which Manim does not write.
     shutil.rmtree(target / "tlpkg" / "tlgs", ignore_errors=True)
     ls_r(target / "texmf-dist")
+
+
+def linux_latex(out):
+    """Puts TinyTeX for Linux, with what Manim needs added, into out/TinyTeX."""
+    out = Path(out).resolve()
+    out.mkdir(parents=True, exist_ok=True)
+    target = out / "TinyTeX"
+    shutil.rmtree(target, ignore_errors=True)
+    archive_path = fetch(
+        f"https://github.com/rstudio/tinytex-releases/releases/download/{TINYTEX}/"
+        f"TinyTeX-1-linux-x86_64-{TINYTEX}.tar.xz",
+        f"TinyTeX-1-linux-x86_64-{TINYTEX}.tar.xz",
+        pinned(TINYTEX_LINUX_SHA256),
+    )
+    say("unpacking TinyTeX for Linux")
+    with tarfile.open(archive_path) as archive:
+        archive.extractall(out, filter="data")
+    (out / ".TinyTeX").rename(target)
+    if not (target / "bin" / "x86_64-linux" / "latex").exists():
+        sys.exit("bundle: TinyTeX for Linux is not laid out as expected")
+    add_latex_packages(target, "linux")
+    size = sum(path.stat().st_size for path in target.rglob("*") if path.is_file())
+    say(f"TinyTeX: {size / 1e6:.0f} MB")
+
+
+def text_sources():
+    return [fetch(url, url.rsplit("/", 1)[1], pinned(digest)) for url, digest in TEXT_LIBRARIES]
+
+
+def appimage_runtime():
+    return fetch(
+        f"https://github.com/AppImage/type2-runtime/releases/download/{APPIMAGE_RUNTIME}/"
+        "runtime-x86_64",
+        f"appimage-runtime-{APPIMAGE_RUNTIME}-x86_64",
+        pinned(APPIMAGE_RUNTIME_SHA256),
+    )
+
+
+# What every Linux has as part of its C library, and which a program has to take from the
+# system it runs on, together with the C library itself.
+C_LIBRARY = (
+    "ld-linux",
+    "libc.so",
+    "libm.so",
+    "libdl.so",
+    "libpthread.so",
+    "librt.so",
+    "libresolv.so",
+    "libutil.so",
+    "libgcc_s.so",
+    "libstdc++.so",
+)
+
+
+def native_libraries(folder, licences):
+    """Copies the libraries the compiled parts of pycairo and ManimPango use, and the ones
+    those use in turn, into folder/lib/native as they are: all but the C library's own,
+    from where they are found (LD_LIBRARY_PATH first). Suit has the Python it starts look
+    there first (`Sidecar::command`), so that Manim draws on a Linux that has none of
+    them, or other versions. The licence of each goes into `licences`: from the AlmaLinux
+    package it came with, or, for one build-text.sh compiled, from what that kept of its
+    source.
+
+    auditwheel, which puts such libraries inside the wheels instead, renames them and
+    rewrites the modules to match; the tool it does that with breaks ManimPango's."""
+    folder = Path(folder).resolve()
+    licences = Path(licences).resolve()
+    site = next(folder.glob("lib/python3.*/site-packages"))
+    modules = [*site.glob("cairo/*.so"), *site.glob("manimpango/*.so")]
+    if not modules:
+        sys.exit("bundle: pycairo and ManimPango are not installed in this Python")
+    listed = subprocess.run(
+        ["ldd", *map(str, modules)], capture_output=True, text=True, check=True
+    ).stdout
+    native = folder / "lib" / "native"
+    shutil.rmtree(native, ignore_errors=True)
+    native.mkdir(parents=True)
+    packages, built = set(), set()
+    for line in listed.splitlines():
+        if "=>" not in line:
+            continue
+        name, found = (part.strip() for part in line.split("=>", 1))
+        path = found.split(" (")[0].strip()
+        if not path.startswith("/"):
+            sys.exit(f"bundle: {name} is used but not found: {line.strip()}")
+        if name.startswith(C_LIBRARY) or (native / name).exists():
+            continue
+        shutil.copyfile(path, native / name)
+        if path.startswith(("/usr/", "/lib")):
+            package = subprocess.run(
+                ["rpm", "-qf", "--queryformat", "%{NAME}", os.path.realpath(path)],
+                capture_output=True, text=True, check=True,
+            ).stdout
+            packages.add(package)
+        else:
+            built.add(Path(path).resolve().parent.parent / "share" / "licenses")
+    copied = list(native.iterdir())
+    size = sum(path.stat().st_size for path in copied)
+    say(f"{len(copied)} libraries for Cairo and Pango: {size / 1e6:.0f} MB")
+
+    # Each package's licences: those it marks as such, and those among its documents (or
+    # its -common package's), where some keep theirs.
+    def files(*query):
+        found = subprocess.run(["rpm", *query], capture_output=True, text=True).stdout
+        return [Path(line) for line in found.splitlines() if line.startswith("/")]
+
+    for package in sorted(packages):
+        documents = files("-qd", package, f"{package}-common")
+        named = [path for path in documents if path.name.startswith(("COPYING", "LICENSE", "LICENCE"))]
+        kept = Path("/usr/share/licenses", package)
+        extra = list(kept.iterdir()) if kept.is_dir() else []
+        found = {path for path in [*files("-qL", package), *named, *extra] if path.is_file()}
+        if not found:
+            sys.exit(f"bundle: no licence found for {package}")
+        (licences / package).mkdir(parents=True, exist_ok=True)
+        for path in found:
+            shutil.copyfile(path, licences / package / path.name)
+    for kept in built:
+        shutil.copytree(kept, licences, dirs_exist_ok=True)
 
 
 def windows(out):
@@ -338,6 +517,15 @@ def main():
             windows(out)
         case ["linux-python"]:
             print(python_download("linux"))
+        case ["linux-latex", out]:
+            linux_latex(out)
+        case ["appimage-runtime"]:
+            print(appimage_runtime())
+        case ["text-sources"]:
+            for path in text_sources():
+                print(path)
+        case ["native-libraries", folder, licences]:
+            native_libraries(folder, licences)
         case ["finish", folder]:
             finish(folder)
         case _:

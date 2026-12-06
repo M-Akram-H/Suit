@@ -1,0 +1,12 @@
+#!/bin/sh
+# What an AppImage of Suit runs. Suit finds the Python and the LaTeX it brings beside
+# itself, under usr/lib/suit. "cli" first runs the command-line tool instead:
+#
+#   ./Suit-1.0.0-x86_64.AppImage deck.suit.json
+#   ./Suit-1.0.0-x86_64.AppImage cli doctor
+here="$(dirname "$(readlink -f "$0")")"
+if [ "${1:-}" = "cli" ]; then
+    shift
+    exec "$here/usr/bin/suit-cli" "$@"
+fi
+exec "$here/usr/bin/suit" "$@"

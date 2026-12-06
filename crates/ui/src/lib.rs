@@ -164,6 +164,13 @@ impl SuitApp {
         self
     }
 
+    /// Starts by saying `notice` along the bottom: what went wrong before the window
+    /// opened, such as a file that was to be opened and is not a deck.
+    pub fn with_notice(mut self, notice: String) -> SuitApp {
+        self.notice = Some(notice);
+        self
+    }
+
     /// Starts with the library open, finding what `typed` is about (for the tests).
     pub fn with_library_open(mut self, typed: &str) -> SuitApp {
         self.library_view = Some(LibraryView::finding(typed));

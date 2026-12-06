@@ -1,6 +1,6 @@
 ---
 name: suit-slides
-description: Creates slide decks for Suit, the visual editor for Manim / manim-slides presentations, as .suit.json files the user opens in Suit (File → Open). Use this whenever the user asks for slides, a deck, a presentation, a lecture, a talk, an explainer or animated maths about a topic, a lecture, a concept, a theorem or a proof — "make slides about X", "prepare lecture 3 on eigenvalues", "a deck explaining derivatives for my students" — even if Suit is not named, and whenever they want Manim or manim-slides animations they can edit by hand afterwards. Also use it to change, extend or check an existing .suit.json deck. Prefer it over PowerPoint, Google Slides or plain Manim code unless the user asks for one of those.
+description: Creates slide decks for Suit, the visual editor for Manim / manim-slides presentations, as .suit.json files the user opens in Suit (Menu → Open…), or as templates and pieces in Suit's library. Use this whenever the user asks for slides, a deck, a presentation, a lecture, a talk, an explainer or animated maths about a topic, a lecture, a concept, a theorem or a proof — "make slides about X", "prepare lecture 3 on eigenvalues", "a deck explaining derivatives for my students" — even if Suit is not named, and whenever they want Manim or manim-slides animations they can edit by hand afterwards. Also use it to change, extend or check an existing .suit.json deck. Prefer it over PowerPoint, Google Slides or plain Manim code unless the user asks for one of those.
 ---
 
 # Suit slides
@@ -11,7 +11,7 @@ Manim does all the drawing. This skill writes such files from a short Python scr
 `scripts/suitdeck.py`, checks them with Suit's own checker, and renders a preview so the
 slides can be looked at before they are handed over.
 
-The user opens the result in Suit with **File → Open…**, presents it with **Present**, and
+The user opens the result in Suit with **Menu → Open…**, presents it with **Present**, and
 can change anything in it by clicking. So a deck from this skill is a first draft they
 will polish: clear structure and clean layout matter more than flourishes.
 
@@ -99,11 +99,11 @@ found), say so and hand over the checked deck anyway.
 
 ### 5. Hand it over
 
-Tell the user where the file is, how to open it (**File → Open…** in Suit), and give a
+Tell the user where the file is, how to open it (**Menu → Open…** in Suit), and give a
 one-line summary per slide. Mention anything you chose for them and anything you are
 unsure of. Offer to change it.
 
-## The library in brief
+## suitdeck in brief
 
 `python3 scripts/suitdeck.py catalogue` lists every object, animation, action, question,
 easing, constant and colour Suit knows; `catalogue NAME` gives the settings of one.
@@ -199,6 +199,35 @@ These are Manim's rules, made visible. The checker reports them; knowing them sa
 - `Text` does not wrap. Break lines with `\n`, or make one object per line and group them
   with `arrange` (see the bullet recipe).
 
+## For Suit's library
+
+When the user wants slides to use again and again (a template for their lectures, a
+slide they put into many decks, slides for colleagues), put them in Suit's library
+(Suit 1.0 and newer) instead of a loose file:
+
+```python
+deck.save(library_file("Projectile motion", family="Physics"))
+```
+
+A deck with one slide is a **piece** there, which Suit puts on a slide of any deck (**Put
+on this slide**); one with more is a **template**, to start a deck from. A family is a
+folder of the library and a heading in it; without one it goes under *My own*. Then:
+
+- The first slide's notes, up to the first empty line, are what its card says: begin them
+  with one sentence saying what the slide shows, then the notes for the talk.
+- A piece must stand on its own: every object its steps use is made on that slide.
+- Its objects keep their names in the deck they are put into (a second one gets ` 2`), so
+  name them for what they are: `code`, `tree`, `graph`, not `a` or `obj1`.
+- `python3 SKILL_DIR/scripts/preview.py FILE --card` also writes the picture its card
+  shows (its first slide as it ends) beside it; the sheet to look at goes into the
+  current folder instead, so that only the card is in the library.
+
+It is in the library the next time the user opens it: **Library** on the Build ribbon, or
+**Menu → Library…** (**Menu → New from a template…** for templates). To change one later,
+change its file and check it as below. Suit's own pieces and templates are not files to
+copy from; `references/recipes.md` has the same objects (code, arrays, trees, mappings,
+Riemann sums, matrices).
+
 ## Changing an existing deck
 
 If you built it and the user has not edited it in Suit since, edit the build script and
@@ -209,10 +238,15 @@ number), and check the result with `python3 scripts/suitdeck.py check NAME.suit.
 ## When things are missing
 
 `python3 scripts/suitdeck.py where` says which `suit-cli` and which Python with Manim are
-used. Without `suit-cli` the deck is written but not checked; without Manim there is no
-preview. Both come with Suit (its installers, its Docker image, or a source checkout, where
-`cargo build -p suit-cli` makes the first). Set `SUIT_CLI` or `SUIT_PYTHON` to point at
-others. Say plainly in the hand-over which checks could not run.
+used. Both come with Suit and are found by themselves: from its Windows setup, its Fedora
+package, its AppImage (which runs suit-cli as `Suit-….AppImage cli`; the one Suit was last
+started from, else the newest in `~/Applications`, `~/Downloads`, …), or a checkout of its
+source (`cargo build -p suit-cli`, and its `.venv`). An installed Suit's own Python, with
+the LaTeX that came with it, is reached through `suit-cli python`, which Suit has since
+1.0; with an older Suit, update it, or set `SUIT_PYTHON`. `SUIT_CLI` names another
+suit-cli or AppImage. Without `suit-cli` the deck is written but not checked; without
+Manim there is no preview. Suit's Docker image keeps both inside its container, out of
+reach. Say plainly in the hand-over which checks could not run.
 
 ### In a chat, away from the user's computer
 
@@ -225,6 +259,9 @@ full check (whether objects are on screen when animated, timings) and the previe
 - Be more careful with the rules in "What Suit's checker insists on": nothing else will
   catch a slip there.
 - Save the deck where the chat offers files for download (for example
-  `/mnt/user-data/outputs/`), and give the user the link.
-- Tell the user it is unchecked, and to open it in Suit (**File → Open…**) and look at
-  the Problems list along the bottom, which shows anything the checker would have said.
+  `/mnt/user-data/outputs/`), and give the user the link. Suit's library is not there
+  either: for a template or a piece, tell the user to open the file in Suit and keep it
+  with **Keep this deck…** or **Keep this slide…** in the library.
+- Tell the user it is unchecked, and to open it in Suit (**Menu → Open…**): the list of
+  problems, which opens above the status bar by itself when there are any, shows
+  anything the checker would have said.

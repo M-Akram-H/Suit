@@ -172,16 +172,52 @@ Changes that are only about the window need no change to the specification.
 
 ## Building the installers
 
-Both are built on Linux and land in `out/dist/`. Each brings everything Suit needs: a
+All three are built on Linux and land in `out/dist/`. Each brings everything Suit needs: a
 Python of Suit's own ([python-build-standalone](https://github.com/astral-sh/python-build-standalone),
 3.12) with exactly the packages of `docker/constraints.txt` installed into it, and on
-Windows a LaTeX ([TinyTeX](https://yihui.org/tinytex/)'s smallest edition, with the four
-packages Manim's formulas need besides). `packaging/bundle.py` downloads them, checks each
+Windows and in the AppImage a LaTeX ([TinyTeX](https://yihui.org/tinytex/)'s smallest
+edition, with the four packages Manim's formulas need besides). `packaging/bundle.py` downloads them, checks each
 download against a checksum written in it (the LaTeX packages against TeX Live's own
 list), and keeps them in `target/bundle/downloads`, so that only the first build needs
 the internet. To move to newer versions, change the versions and checksums at the top of
-that file. `packaging/THIRD-PARTY.md`, which both installers carry, lists what comes
+that file. `packaging/THIRD-PARTY.md`, which every installer carries, lists what comes
 with Suit and under which licences.
+
+**The AppImage**, one file for every Linux distribution, is built in two containers. It
+needs Docker and Python, and nothing else:
+
+```bash
+packaging/appimage/build-appimage.sh      # out/dist/Suit-<version>-x86_64.AppImage
+packaging/appimage/test-appimage.sh       # tries it on six distributions
+```
+
+Suit is compiled in AlmaLinux 8 (`packaging/appimage/Dockerfile`): a program runs on
+systems whose C library is as old as the one it was built against or newer, and glibc 2.28
+is older than any distribution's of the last years. Suit itself needs nothing else from
+the system to start; what draws the window (Vulkan or OpenGL, X11 or Wayland) it finds
+while it runs. The two parts of Manim written in C, pycairo and ManimPango, have no
+ready-made Linux wheels, so they are compiled there too: pycairo against AlmaLinux's
+Cairo, ManimPango against a Pango that `build-text.sh` compiles first, with FriBidi, GLib,
+HarfBuzz and Fontconfig (AlmaLinux 8's Pango is older than the 1.44 Manim asks for, and
+its Fontconfig cannot read today's font settings; their sources are pinned in
+`bundle.py`, and what is compiled is kept in `target/appimage/text` until they or the
+script change; Fontconfig's warning that Pango "uses it without calling FcInit()",
+which Pango's starting it in a thread of its own sets off, is taken out of its source).
+`bundle.py native-libraries` then copies the libraries the two use, with what those use
+in turn (all but the C library's own), unchanged into `python/lib/native`, and their
+licences beside Suit's. Suit puts that folder in
+`LD_LIBRARY_PATH` for the Python it starts when the folder is there, which is only in the
+AppImage. (`auditwheel`, which would put the libraries inside the wheels, renames them and
+rewrites the modules with `patchelf`, which leaves ManimPango's crashing as it is loaded.)
+`bundle.py linux-latex` adds TinyTeX for Linux, and
+`bundle.py finish` takes out of the Python what Manim does not use and compiles the rest,
+since nothing can be written inside an AppImage. The files are then packed, as SquashFS
+behind the [AppImage runtime](https://github.com/AppImage/type2-runtime) (a release of it
+pinned in `bundle.py`), in a Fedora container that has the tool for that.
+
+`packaging/appimage/AppRun` is what the AppImage runs: Suit, or with `cli` first the
+command-line tool. Started from an AppImage, Suit adds itself to the applications menu
+(`apps/suit/src/appimage.rs`).
 
 **The Fedora package** is built in a Fedora container, so that it is linked against
 Fedora's own libraries. It needs Docker and Python, and nothing else:
@@ -220,8 +256,12 @@ comes as a 7-Zip archive, which `bundle.py` reads with py7zr, in a Python enviro
 its own in `target/bundle/tools`; the LaTeX packages are added by unpacking TeX Live's
 archives of them, and the list of files LaTeX looks things up in is written anew.
 
-`packaging/windows/suit.nsi` is the setup program's script. `apps/suit/build.rs` puts
-the icon into `suit.exe`. The program can be tried under Wine; give Wine a prefix of its
+`packaging/windows/suit.nsi` is the setup program's script: its pages, what it writes for
+Windows (the entry in Settings → Apps, Start menu, Run, the programs for `.json` files),
+how it updates a Suit that is there, and the uninstaller. `packaging/windows/art.py` draws
+its two pictures, `sidebar.bmp` and `header.bmp`, from the logo and Inter; run it with the
+project's `.venv` after changing either. `apps/suit/build.rs` puts the icon into
+`suit.exe`. The program can be tried under Wine; give Wine a prefix of its
 own and switch off `winemenubuilder`, or it writes shortcuts into your real desktop:
 
 ```bash

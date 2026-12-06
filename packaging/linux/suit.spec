@@ -2,7 +2,7 @@
 # before this is run (see build-rpm.sh); this file says what goes where, and what Suit
 # needs to find on the system.
 #
-#   rpmbuild -bb suit.spec --define "srcroot /path/to/Suit" --define "suit_version 0.2.0"
+#   rpmbuild -bb suit.spec --define "srcroot /path/to/Suit" --define "suit_version 1.0.0"
 
 %global debug_package %{nil}
 
@@ -77,6 +77,8 @@ install -Dm644 %{srcroot}/crates/ui/assets/icon.png       %{buildroot}%{_datadir
 install -Dm644 -t %{buildroot}%{_datadir}/suit/examples   %{srcroot}/examples/*.suit.json
 install -Dm644 %{srcroot}/LICENSE                         %{buildroot}%{_licensedir}/suit/LICENSE
 install -Dm644 %{srcroot}/packaging/THIRD-PARTY.md        %{buildroot}%{_licensedir}/suit/THIRD-PARTY.md
+install -Dm644 %{srcroot}/crates/ui/assets/fonts/Inter-LICENSE.txt %{buildroot}%{_licensedir}/suit/Inter-LICENSE.txt
+install -Dm644 %{srcroot}/packaging/licenses/Phosphor-LICENSE.txt  %{buildroot}%{_licensedir}/suit/Phosphor-LICENSE.txt
 install -Dm644 %{srcroot}/README.md                       %{buildroot}%{_docdir}/suit/README.md
 
 %check
@@ -93,9 +95,15 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/suit.desktop
 %{_datadir}/suit/
 %license %{_licensedir}/suit/LICENSE
 %license %{_licensedir}/suit/THIRD-PARTY.md
+%license %{_licensedir}/suit/Inter-LICENSE.txt
+%license %{_licensedir}/suit/Phosphor-LICENSE.txt
 %doc %{_docdir}/suit/README.md
 
 %changelog
+* Sun Dec 06 2026 Mohamed Akram Hlali - 1.0.0-1
+- Suit 1.0: recovery after a crash, the Craft look, matrices applied to anything,
+  the library of pieces and templates.
+
 * Sun Nov 15 2026 Mohamed Akram Hlali - 0.2.0-1
 - Manim comes with the package, in a Python of Suit's own; suit-setup is gone.
 - Websites are exported in half the time, with a graphics card where there is one.

@@ -21,8 +21,9 @@ As a program:
     python3 suitdeck.py check DECK.suit.json     suit-cli's checker and timeline
     python3 suitdeck.py where                    which suit-cli and which Python are used
 
-Needs only Python 3.9 or newer. The checking needs `suit-cli` (installed with Suit, or
-built in a checkout of Suit's source); without it the deck is still written, unchecked.
+Needs only Python 3.9 or newer. The checking needs `suit-cli`, which comes with Suit (its
+Windows setup, AppImage and Fedora package, or a checkout of its source) and is found by
+itself; without it the deck is still written, unchecked.
 """
 
 from __future__ import annotations
@@ -67,39 +68,132 @@ def _source_checkouts():
     return seen
 
 
+def _own_folder():
+    """Where Suit keeps its own things for this person (as Suit's `own_folder`)."""
+    if os.name == "nt":
+        local = os.environ.get("LOCALAPPDATA")
+        return Path(local) / "Suit" if local else None
+    shared = os.environ.get("XDG_DATA_HOME") or str(Path.home() / ".local" / "share")
+    return Path(shared) / "suit"
+
+
+def library_file(name, family=""):
+    """Where a deck goes to be in Suit's library (Suit 1.0 and newer): in the folder of its
+    `family`, or with none among the user's own ("My own"), as `name`.suit.json. A deck
+    with one slide is a piece there, one with more a template. The folder is made."""
+    own = _own_folder()
+    if own is None:
+        raise SuitError("Suit's own folder is unknown here (no HOME or LOCALAPPDATA)")
+
+    def plain(text):
+        kept = "".join(c for c in text if c not in '/\\:*?"<>|' and c.isprintable())
+        return kept.strip().strip(".").strip()
+
+    if not plain(name):
+        raise SuitError(f"{name!r} cannot be a name in the library")
+    folder = own / "library" / plain(family) if plain(family) else own / "library"
+    folder.mkdir(parents=True, exist_ok=True)
+    return folder / f"{plain(name)}.suit.json"
+
+
+def _appimage_command(path):
+    """The command that runs suit-cli out of a Suit AppImage."""
+    return [str(path), "cli"]
+
+
+def _installed_appimage():
+    """The AppImage Suit was last started from (it notes where, when it adds itself to the
+    menu), else the newest one in the usual places a downloaded program is kept."""
+    own = _own_folder()
+    noted = own / "appimage.txt" if own else None
+    if noted and noted.is_file():
+        path = Path(noted.read_text().strip())
+        if path.is_file():
+            return path
+    found = []
+    for folder in ("Applications", "Downloads", "Desktop", "bin", ".local/bin"):
+        found += (Path.home() / folder).glob("Suit-*.AppImage")
+    found = [path for path in found if path.is_file()]
+    return max(found, key=lambda path: path.stat().st_mtime) if found else None
+
+
+def _windows_install():
+    """The folder Suit's Windows setup installed it in, if it did."""
+    try:
+        import winreg
+
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Suit") as key:
+            return Path(winreg.QueryValueEx(key, "InstallDir")[0])
+    except (ImportError, OSError):
+        local = os.environ.get("LOCALAPPDATA")
+        return Path(local) / "Programs" / "Suit" if local else None
+
+
 def find_cli():
-    """The `suit-cli` to check and export with, or None."""
+    """The command that runs `suit-cli`, as a list, or None: `SUIT_CLI` (a suit-cli, or a
+    Suit AppImage); one built in a checkout of Suit's source; one on the PATH (the Fedora
+    package's); the one Suit's Windows setup installed; the AppImage Suit was started
+    from, which runs it as `Suit-….AppImage cli`."""
     named = os.environ.get("SUIT_CLI")
     if named:
-        return named
+        return _appimage_command(named) if named.endswith(".AppImage") else [named]
     exe = "suit-cli.exe" if os.name == "nt" else "suit-cli"
     for root in _source_checkouts():
         for build in ("release", "debug"):
             candidate = root / "target" / build / exe
             if candidate.is_file():
-                return str(candidate)
-    return shutil.which("suit-cli")
+                return [str(candidate)]
+    on_path = shutil.which("suit-cli")
+    if on_path:
+        return [on_path]
+    if os.name == "nt":
+        folder = _windows_install()
+        if folder and (folder / exe).is_file():
+            return [str(folder / exe)]
+        return None
+    appimage = _installed_appimage()
+    return _appimage_command(appimage) if appimage else None
 
 
 def find_python():
-    """A Python that has Manim and manim-slides, the way Suit itself looks for one."""
+    """A Python with Manim and manim-slides that can be run directly: `SUIT_PYTHON`, the
+    `.venv` of a checkout of Suit's source, or the one Suit 0.1's set-up made. A Suit
+    installed with its setup, AppImage or package brings its own Python, which
+    `suit_python()` reaches through suit-cli instead."""
     candidates = []
     if os.environ.get("SUIT_PYTHON"):
         candidates.append(Path(os.environ["SUIT_PYTHON"]))
     inside = Path("Scripts/python.exe") if os.name == "nt" else Path("bin/python")
     for root in _source_checkouts():
         candidates.append(root / ".venv" / inside)
-    if os.name == "nt" and os.environ.get("LOCALAPPDATA"):
-        candidates.append(Path(os.environ["LOCALAPPDATA"]) / "Suit" / "venv" / inside)
-    else:
-        shared = os.environ.get("XDG_DATA_HOME") or str(Path.home() / ".local" / "share")
-        candidates.append(Path(shared) / "suit" / "venv" / inside)
+    own = _own_folder()
+    if own:
+        candidates.append(own / "venv" / inside)
     # A Python environment only works on the system it was made on: one made in a
     # container is there on the host too, and finds none of its packages. So each is asked.
     for python in candidates:
         if python.is_file() and _has_manim(python):
             return str(python)
     return None
+
+
+def suit_python():
+    """The command that runs a Python with Manim, as a list, or None: `find_python()`, or
+    else the Python an installed Suit brings, run by `suit-cli python` (Suit 1.0 and
+    newer) with the LaTeX and libraries Suit runs it with."""
+    python = find_python()
+    if python:
+        return [python]
+    cli = find_cli()
+    if cli is None:
+        return None
+    command = [*cli, "python"]
+    try:
+        asked = subprocess.run([*command, "-c", "import manim, manim_slides"],
+                               capture_output=True, timeout=180)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return command if asked.returncode == 0 else None
 
 
 def _has_manim(python):
@@ -124,7 +218,7 @@ def catalogue():
         cli = find_cli()
         if cli:
             try:
-                out = subprocess.run([cli, "signature"], capture_output=True, text=True, check=True)
+                out = subprocess.run([*cli, "signature"], capture_output=True, text=True, check=True)
                 _CATALOGUE = json.loads(out.stdout)
             except (OSError, subprocess.CalledProcessError, ValueError):
                 _CATALOGUE = None
@@ -728,10 +822,10 @@ def check_deck(path, timeline=True):
     if cli is None:
         print("suit-cli was not found, so the deck is unchecked. Set SUIT_CLI, or install Suit.")
         return True
-    verdict = subprocess.run([cli, "check", str(path)], capture_output=True, text=True)
+    verdict = subprocess.run([*cli, "check", str(path)], capture_output=True, text=True)
     print((verdict.stdout + verdict.stderr).strip())
     if verdict.returncode == 0 and timeline:
-        times = subprocess.run([cli, "timeline", str(path)], capture_output=True, text=True)
+        times = subprocess.run([*cli, "timeline", str(path)], capture_output=True, text=True)
         print(times.stdout.strip())
     return verdict.returncode == 0
 
@@ -759,7 +853,7 @@ __all__ = [
     "Deck", "Slide", "Obj", "Expr", "Anim", "SuitError", "animation", "animate", "together",
     "in_turn", "point", "colour", "choose", "sin", "cos", "tan", "exp", "log", "sqrt",
     "absolute", "smaller", "larger", "norm", "equal", "both", "either", "negation",
-    "check_deck", "catalogue", "find_cli", "find_python",
+    "check_deck", "catalogue", "find_cli", "find_python", "suit_python", "library_file",
 ] + _publish()
 
 
@@ -835,9 +929,11 @@ def main(argv):
     if len(argv) == 2 and argv[0] == "check":
         return 0 if check_deck(argv[1]) else 1
     if len(argv) == 1 and argv[0] == "where":
-        print("suit-cli:", find_cli() or "not found")
-        print("python with Manim:", find_python() or "not found")
-        print("catalogue:", "from suit-cli" if find_cli() else f"snapshot {SNAPSHOT}")
+        cli = find_cli()
+        python = suit_python()
+        print("suit-cli:", " ".join(cli) if cli else "not found")
+        print("python with Manim:", " ".join(python) if python else "not found")
+        print("catalogue:", "from suit-cli" if cli else f"snapshot {SNAPSHOT}")
         return 0
     print(__doc__)
     return 2
