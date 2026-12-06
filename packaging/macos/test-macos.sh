@@ -29,18 +29,22 @@ fail() {
     exit 1
 }
 
-# Runs a command for at most SECONDS, then stops it and fails.
+# Runs a command for at most SECONDS, then stops it and fails. It looks once a second
+# rather than leaving a `sleep` behind, which would keep a pipe after it open until done.
 within() {
     local seconds="$1"
     shift
     "$@" &
     local running=$!
-    (sleep "$seconds" && kill "$running" 2>/dev/null) &
-    local timer=$!
-    local status=0
-    wait "$running" || status=$?
-    kill "$timer" 2>/dev/null || true
-    return "$status"
+    while kill -0 "$running" 2>/dev/null; do
+        if ((seconds-- <= 0)); then
+            echo "test-macos: stopped after too long: $*" >&2
+            kill "$running" 2>/dev/null || true
+            break
+        fi
+        sleep 1
+    done
+    wait "$running"
 }
 
 # The licence agreement: declined, the disk image stays shut; agreed to, it opens.
