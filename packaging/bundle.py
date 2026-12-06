@@ -191,8 +191,8 @@ def sha256(path):
 def fetch(url, name, check):
     """Downloads `url` into the downloads folder as `name`, unless it is there already, and
     returns its path. `check(path)` says whether the file is the one wanted."""
-    DOWNLOADS.mkdir(parents=True, exist_ok=True)
     path = DOWNLOADS / name
+    path.parent.mkdir(parents=True, exist_ok=True)
     if path.is_file() and check(path):
         return path
     say("downloading", url)
