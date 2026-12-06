@@ -25,6 +25,7 @@ for needed in cargo x86_64-w64-mingw32-gcc makensis python3; do
     command -v "$needed" >/dev/null 2>&1 || { echo "build-windows.sh: $needed was not found" >&2; exit 1; }
 done
 
+python3 "$root/packaging/rust-notices.py" --check
 cargo build --release --locked --target "$target" --target-dir "$root/target/windows" \
     --manifest-path "$root/Cargo.toml" -p suit -p suit-cli
 
@@ -39,6 +40,9 @@ python3 "$root/packaging/bundle.py" windows "$stage"
 # What Windows lists as the size of the installed program, in kilobytes.
 size="$(du -sk "$stage" | cut -f1)"
 setup="$root/out/dist/Suit-$version-Setup.exe"
+# Which wording of the licence agreement is accepted, so that an update asks again only
+# when it changed.
+terms="$(sha256sum "$root/LICENSE" | cut -c1-16)"
 makensis -V2 -DVERSION="$version" -DBIN="$stage" -DROOT="$root" -DOUT="$setup" -DSIZE="$size" \
-    "$root/packaging/windows/suit.nsi"
+    -DTERMS="$terms" "$root/packaging/windows/suit.nsi"
 ls -l "$setup"

@@ -31,8 +31,9 @@ goes into your own account.
 2. Windows may say ***Windows protected your PC***. That is what it says about any
    program whose maker has not bought a signing certificate. Choose **More info**, then
    **Run anyway**.
-3. Click through the four pages: what Suit is, its licence, and then **Where and how**:
-   the folder Suit goes into, whether it gets a shortcut on the desktop, and whether
+3. Click through the four pages: what Suit is, its licence agreement (Suit is not open
+   source; **I Agree** accepts it), and then **Where and how**: the folder Suit goes
+   into, whether it gets a shortcut on the desktop, and whether
    decks open in Suit with a double-click. The last page starts Suit.
 
 Afterwards Suit is in the Start menu (type *Suit*), and typing `suit` in **Run**
@@ -50,18 +51,23 @@ that is not a deck opens Suit with a message saying so.
 
 Run the setup program of the newer Suit. It sees the Suit that is there, says which
 version it will replace, and updates it in the same folder with the choices made the first
-time, asking nothing else. Your decks, your library and your settings stay. If Suit is
-open, it asks you to close it first.
+time, asking nothing else, unless the licence agreement has changed since you accepted it:
+then it shows it again. Your decks, your library and your settings stay. If Suit is open,
+it asks you to close it first.
 
 Updating from Suit 0.2 also tidies up after it: its folder in the Start menu becomes a
-single entry. If an earlier Suit had Manim set up for your account (Suit 0.1), the setup
-program asks whether that may go: Suit no longer uses it.
+single entry. The setup program shows the licence agreement then, as it is new: Suit 0.2
+was open source, under the MIT licence, and Suit 1.0 is not. If an earlier Suit had Manim
+set up for your account (Suit 0.1), the setup program asks whether that may go: Suit no
+longer uses it.
 
 ### For many computers
 
 `Suit-1.0.0-Setup.exe /S` installs, or updates, without a window and without asking;
 `/D=C:\Path\To\Suit`, last on the line, chooses the folder. It installs for the account
-that runs it. `uninstall.exe /S`, in Suit's folder, removes it the same way.
+that runs it. Installing Suit this way accepts its licence agreement (`LICENSE.txt` in
+Suit's folder) for those who will use it. `uninstall.exe /S`, in Suit's folder, removes it
+the same way.
 
 ### What goes where
 

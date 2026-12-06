@@ -28,6 +28,7 @@ text_sources="$(python3 "$root/packaging/bundle.py" text-sources | sed "s|^$root
 out="target/appimage"
 appimage="out/dist/Suit-$version-x86_64.AppImage"
 
+python3 "$root/packaging/rust-notices.py" --check
 "$docker" build -q -t "$image" "$root/packaging/appimage" >/dev/null
 printf 'FROM fedora:44\nRUN dnf install -y squashfs-tools && dnf clean all\n' |
     "$docker" build -q -t "$packer" - >/dev/null
@@ -84,7 +85,7 @@ mkdir -p "$root/out/dist" "$root/$out"
         install -Dm644 -t "$app/usr/share/suit/examples" examples/*.suit.json
         cp LICENSE packaging/THIRD-PARTY.md README.md "$app/usr/share/doc/suit/"
         cp crates/ui/assets/fonts/Inter-LICENSE.txt packaging/licenses/Phosphor-LICENSE.txt \
-            "$app/usr/share/doc/suit/licenses/"
+            packaging/licenses/RUST-CRATES.txt "$app/usr/share/doc/suit/licenses/"
         du -sh "$app"
     '
 

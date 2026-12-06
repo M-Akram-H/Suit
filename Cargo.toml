@@ -7,6 +7,9 @@ version = "1.0.0"
 edition = "2024"
 rust-version = "1.90"
 repository = "https://github.com/M-Akram-H/Suit"
+# Suit is proprietary: its licence is LICENSE, and no crate of it is published.
+license-file = "LICENSE"
+publish = false
 
 [workspace.dependencies]
 suit-core = { path = "crates/core" }

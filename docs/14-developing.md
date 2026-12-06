@@ -181,7 +181,19 @@ download against a checksum written in it (the LaTeX packages against TeX Live's
 list), and keeps them in `target/bundle/downloads`, so that only the first build needs
 the internet. To move to newer versions, change the versions and checksums at the top of
 that file. `packaging/THIRD-PARTY.md`, which every installer carries, lists what comes
-with Suit and under which licences.
+with Suit and under which licences, and how their source code is to be had where their
+licences ask for it.
+
+**Licences.** Suit is proprietary (`LICENSE`), and every installer carries that licence
+agreement; the Windows setup asks for it to be accepted, and again on an update when its
+wording changed (it keeps a checksum of `LICENSE` in the registry). The Rust crates Suit is
+built with are under their own licences, which ask for their notices to come with the
+programs: `packaging/licenses/RUST-CRATES.txt` has them, every installer carries it, and
+`packaging/rust-notices.py` writes it from `Cargo.lock` and the crates' sources. Run it
+after `Cargo.lock` changes; the installers' builds stop until it has. It takes a crate
+only under a licence that allows Suit to be closed (MIT, Apache-2.0, BSD and the like; of
+a choice, the first of those), and stops at one that would not. No crate is to be
+published: `publish = false`.
 
 **The AppImage**, one file for every Linux distribution, is built in two containers. It
 needs Docker and Python, and nothing else:

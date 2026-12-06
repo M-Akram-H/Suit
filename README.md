@@ -223,3 +223,12 @@ Suit is at version 1.0. These are its edges:
 - The deck file has no version number yet. Decks made by earlier Suits open in 1.0.
 
 Written against **Manim 0.21.0** and **manim-slides 5.7.0**.
+
+## Licence
+
+Suit is proprietary software, not open source: copyright 2026 Mohamed Akram Hlali, all
+rights reserved. What you may do with it is in [LICENSE](LICENSE). What you make with it
+(decks, and the videos, PDFs, websites and Python exported from them) is yours. The
+programs by others that come with it keep their own licences:
+[packaging/THIRD-PARTY.md](packaging/THIRD-PARTY.md), and for the Rust crates
+`packaging/licenses/RUST-CRATES.txt`.

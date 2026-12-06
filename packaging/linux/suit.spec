@@ -19,9 +19,10 @@ Name:           suit
 Version:        %{suit_version}
 Release:        1%{?dist}
 Summary:        A visual editor for Manim slides
-# Suit itself is MIT; the Python and the packages it brings are under their own licences,
-# listed in THIRD-PARTY.md.
-License:        MIT AND PSF-2.0 AND BSD-3-Clause AND LGPL-2.1-or-later
+# Suit itself is proprietary (LICENSE). The Rust crates it is built with, and the Python
+# and the packages it brings, are under their own licences, listed in RUST-CRATES.txt and
+# THIRD-PARTY.md: these are the main ones.
+License:        LicenseRef-Suit-Proprietary AND MIT AND Apache-2.0 AND PSF-2.0 AND BSD-3-Clause AND LGPL-2.1-or-later AND LGPL-3.0-or-later AND GPL-2.0-or-later
 
 # What the window is drawn with. Any Fedora desktop has these already; they are loaded
 # while Suit runs, so rpm cannot find them by itself. X11's are for an X11 session, and
@@ -79,6 +80,7 @@ install -Dm644 %{srcroot}/LICENSE                         %{buildroot}%{_license
 install -Dm644 %{srcroot}/packaging/THIRD-PARTY.md        %{buildroot}%{_licensedir}/suit/THIRD-PARTY.md
 install -Dm644 %{srcroot}/crates/ui/assets/fonts/Inter-LICENSE.txt %{buildroot}%{_licensedir}/suit/Inter-LICENSE.txt
 install -Dm644 %{srcroot}/packaging/licenses/Phosphor-LICENSE.txt  %{buildroot}%{_licensedir}/suit/Phosphor-LICENSE.txt
+install -Dm644 %{srcroot}/packaging/licenses/RUST-CRATES.txt      %{buildroot}%{_licensedir}/suit/RUST-CRATES.txt
 install -Dm644 %{srcroot}/README.md                       %{buildroot}%{_docdir}/suit/README.md
 
 %check
@@ -97,6 +99,7 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/suit.desktop
 %license %{_licensedir}/suit/THIRD-PARTY.md
 %license %{_licensedir}/suit/Inter-LICENSE.txt
 %license %{_licensedir}/suit/Phosphor-LICENSE.txt
+%license %{_licensedir}/suit/RUST-CRATES.txt
 %doc %{_docdir}/suit/README.md
 
 %changelog

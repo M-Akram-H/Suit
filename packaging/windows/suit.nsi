@@ -1,14 +1,17 @@
 ; Suit's setup program for Windows, made with NSIS (https://nsis.sourceforge.io):
 ;
-;   makensis -DVERSION=1.0.0 -DBIN=<folder> -DROOT=<the source> -DOUT=<file> -DSIZE=<KB> suit.nsi
+;   makensis -DVERSION=1.0.0 -DBIN=<folder> -DROOT=<the source> -DOUT=<file> -DSIZE=<KB>
+;            -DTERMS=<id> suit.nsi
 ;
 ; <folder> holds suit.exe and suit-cli.exe, and the Python and the LaTeX Suit brings with
-; it, in python\ and TinyTeX\ (packaging/bundle.py puts those together). build-windows.sh
-; runs it.
+; it, in python\ and TinyTeX\ (packaging/bundle.py puts those together). <id> names the
+; wording of Suit's licence agreement (LICENSE): build-windows.sh, which runs this, makes
+; it from the file's checksum.
 ;
 ; It installs for the person who runs it, into their own folders, and so needs no
 ; administrator. Where Suit is installed already it updates it in place, in its folder and
-; with the choices made the first time, and asks nothing but to close Suit if it is open.
+; with the choices made the first time, and asks nothing but to close Suit if it is open,
+; and to accept the licence agreement if it is not the one accepted then.
 ; Run with /S it asks nothing at all (/D=<folder> chooses the folder, the last argument).
 
 Unicode True
@@ -46,7 +49,7 @@ VIAddVersionKey "ProductVersion" "${VERSION}"
 VIAddVersionKey "FileVersion" "${VERSION}"
 VIAddVersionKey "FileDescription" "${NAME} setup"
 VIAddVersionKey "CompanyName" "${PUBLISHER}"
-VIAddVersionKey "LegalCopyright" "Copyright (c) 2026 ${PUBLISHER}"
+VIAddVersionKey "LegalCopyright" "Copyright (c) 2026 ${PUBLISHER}. All rights reserved."
 
 ; The version installed already, if any; and the choices of the options page.
 Var Installed
@@ -78,8 +81,10 @@ Var WelcomeText
 !define MUI_WELCOMEPAGE_TEXT "$WelcomeText"
 !insertmacro MUI_PAGE_WELCOME
 
-!define MUI_PAGE_CUSTOMFUNCTION_PRE SkipWhenUpdating
-!define MUI_LICENSEPAGE_TEXT_TOP "Suit's licence. Scroll down to read all of it."
+!define MUI_PAGE_CUSTOMFUNCTION_PRE SkipWhenAccepted
+!define MUI_PAGE_HEADER_TEXT "Licence agreement"
+!define MUI_PAGE_HEADER_SUBTEXT "Suit is not open source. Read what its licence allows before you install it."
+!define MUI_LICENSEPAGE_TEXT_TOP "Suit's licence agreement. Scroll down to read all of it."
 !insertmacro MUI_PAGE_LICENSE "${ROOT}/LICENSE"
 
 Page custom OptionsPage OptionsLeave
@@ -126,8 +131,11 @@ Function .onInit
     ${EndIf}
 FunctionEnd
 
-Function SkipWhenUpdating
-    ${If} $Installed != ""
+; The licence agreement is asked again only when its wording changed since it was accepted
+; (Suit 0.2 and earlier had another licence, and asked nothing).
+Function SkipWhenAccepted
+    ReadRegStr $0 HKCU "${OWN_KEY}" "LicenceAccepted"
+    ${If} $0 == "${TERMS}"
         Abort
     ${EndIf}
 FunctionEnd
@@ -266,6 +274,7 @@ Section "Suit" SecSuit
     SetOutPath "$INSTDIR\licenses"
     File "${ROOT}/crates/ui/assets/fonts/Inter-LICENSE.txt"
     File "${ROOT}/packaging/licenses/Phosphor-LICENSE.txt"
+    File "${ROOT}/packaging/licenses/RUST-CRATES.txt"
     SetOutPath "$INSTDIR\examples"
     File "${ROOT}/examples/*.suit.json"
     SetOutPath "$INSTDIR"
@@ -275,6 +284,7 @@ Section "Suit" SecSuit
     WriteRegStr HKCU "${OWN_KEY}" "Version" "${VERSION}"
     WriteRegStr HKCU "${OWN_KEY}" "DesktopShortcut" "$WantDesktop"
     WriteRegStr HKCU "${OWN_KEY}" "OpenDecks" "$WantDecks"
+    WriteRegStr HKCU "${OWN_KEY}" "LicenceAccepted" "${TERMS}"
 
     ; One entry in the Start menu, found by typing its name. Suit 0.2 made a folder.
     Delete "$SMPROGRAMS\${NAME}\*.lnk"

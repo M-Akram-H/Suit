@@ -1,21 +1,91 @@
-MIT License
+Suit licence agreement
 
-Copyright (c) 2026 Mohamed Akram Hlali
+Copyright (c) 2026 Mohamed Akram Hlali. All rights reserved.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+Suit is proprietary software. It is not open source, and it is licensed, not
+sold. "Suit" here means the programs suit and suit-cli, their installers,
+their source code, and the documentation, example decks, templates, pieces
+and Claude skill that come with them. "The copyright holder" means Mohamed
+Akram Hlali. By installing or using Suit you accept this agreement; if you
+do not accept it, do not install or use Suit.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+1. Licence
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+   If you obtained Suit from the copyright holder, or from someone the
+   copyright holder allowed to pass it on, you may install and use it within
+   the terms under which you obtained it (such as a number of users or
+   computers, or a period of time). The licence is personal and not
+   exclusive, and you may not pass it on to anyone else unless those terms
+   allow it. Everything not granted here is reserved by the copyright
+   holder.
+
+2. What you may not do
+
+   Unless the copyright holder has agreed to it in writing, you may not:
+   a. copy Suit, except to install it as allowed above and to keep a backup
+      copy;
+   b. give, sell, rent, lend or sublicense Suit, publish it, or let others
+      use it, also over a network or as a service;
+   c. change Suit, translate it, or make other works from it or from its
+      source code;
+   d. reverse engineer, decompile or disassemble Suit, except as far as the
+      law allows it whatever an agreement says (for instance to make it work
+      with other programs);
+   e. remove or change copyright notices, licence notices or other marks of
+      ownership in Suit.
+
+3. What you make with Suit is yours
+
+   Your decks, and the videos, PDFs, websites, pictures and Python code you
+   export from them, belong to you, and this agreement does not limit what
+   you do with them. That holds also for what you made from the example
+   decks, templates and pieces that come with Suit: you may use them in your
+   own decks and pass on what you made from them, but not the templates and
+   pieces as a collection of their own.
+
+4. Programs by others that come with Suit
+
+   Suit's installers bring programs by others: Python, Manim, FFmpeg, TeX
+   Live and the others listed in THIRD-PARTY.md, which comes with Suit, and
+   the Rust crates listed in RUST-CRATES.txt. They are not Suit, and this
+   agreement is not their licence: each is under its own, which comes with
+   it. Nothing in this agreement limits what their licences allow you, and
+   where they say their source code is to be made available, the copyright
+   holder does so as THIRD-PARTY.md says.
+
+5. Ownership
+
+   Suit, and the copyright and all other rights in it, stay with the
+   copyright holder. This agreement gives you only the licence in section 1.
+
+6. Warranty and liability
+
+   Where you have paid for Suit, your statutory rights in case of defects
+   apply. Where you obtained Suit free of charge, the copyright holder is
+   liable for defects only where they were hidden fraudulently.
+
+   The copyright holder is liable without limit for damage caused
+   intentionally or by gross negligence, for injury to life, body or health,
+   under the German Product Liability Act (Produkthaftungsgesetz), and under
+   any guarantee given. For damage caused by slight negligence, the
+   copyright holder is liable only for the breach of an obligation that is
+   essential to this agreement and on whose fulfilment you may rely, and
+   only up to the damage typical and foreseeable for an agreement of this
+   kind; otherwise not at all. Where you obtained Suit free of charge, the
+   copyright holder is liable only for intent and gross negligence, apart
+   from the cases of unlimited liability above. Keep backup copies of your
+   work.
+
+7. End of the licence
+
+   The licence ends by itself if you break this agreement. You must then
+   stop using Suit and delete every copy of it. Sections 3 to 8 continue to
+   apply.
+
+8. Law
+
+   This agreement is governed by the law of the Federal Republic of Germany,
+   excluding the United Nations Convention on Contracts for the
+   International Sale of Goods. If you are a consumer, the mandatory
+   consumer protection of the country where you live still applies. If a
+   part of this agreement is not valid, the rest still applies.

@@ -16,6 +16,7 @@ docker="${DOCKER:-docker}"
 fedora="${FEDORA:-44}"
 image="suit-rpm-builder:f$fedora"
 version="$(sed -n 's/^version = "\(.*\)"$/\1/p' "$root/Cargo.toml" | head -1)"
+python3 "$root/packaging/rust-notices.py" --check
 python_archive="$(python3 "$root/packaging/bundle.py" linux-python)"
 python_archive="${python_archive#"$root"/}"
 
