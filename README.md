@@ -203,6 +203,11 @@ with Manim to look at the result, and hands you a file to open in Suit and polis
 for a template or a slide to reuse, it puts it in your [library](docs/16-the-library.md).
 It finds Suit by itself, from any of its installers or this folder.
 
+To use it elsewhere, download `suit-slides.zip` from the
+[Releases page](https://github.com/M-Akram-H/Suit/releases): on claude.ai, upload it under
+**Settings → Capabilities → Skills**; for Claude Code in every folder, unzip it into
+`~/.claude/skills/`.
+
 ## How it works, in one paragraph
 
 A deck is a program in a small language, *Manim Core*, which has a written
