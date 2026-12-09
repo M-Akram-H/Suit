@@ -36,7 +36,7 @@
     <key>NSSupportsAutomaticGraphicsSwitching</key>
     <true/>
     <key>NSHumanReadableCopyright</key>
-    <string>Copyright © 2026 Mohamed Akram Hlali. All rights reserved.</string>
+    <string>Copyright © 2026 Mohamed Akram Hlali. MIT licence.</string>
 
     <!-- What macOS says when Suit first opens or saves a deck in these places. -->
     <key>NSDocumentsFolderUsageDescription</key>

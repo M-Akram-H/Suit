@@ -4,7 +4,7 @@ Suit is built with these crates. Each is under its own licence, not Suit's; wher
 crate may be used under one of several, the one named here is the one Suit uses.
 Their notices and licences follow the list, as each crate has them.
 
-Made by packaging/rust-notices.py from Cargo.lock 9a52c08037c3f8613cbc0fb87df4726d0e5aeb7c7fb89a5e1032ded780c13538
+Made by packaging/rust-notices.py from Cargo.lock b1def411e85d2b2ef6d9caa151483096ba117abe4d8965d5f7b3cd66d58d141a
 
 ab_glyph 0.2.32                              Apache-2.0
 ab_glyph_rasterizer 0.1.10                   Apache-2.0

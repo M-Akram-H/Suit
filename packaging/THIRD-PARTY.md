@@ -1,6 +1,6 @@
 # What comes with Suit
 
-Suit itself is proprietary: its licence is in `LICENSE`. It is built with programs and
+Suit itself is under the MIT licence, in `LICENSE`. It is built with programs and
 libraries by others, and its installers bring the programs Suit draws with, so that
 nothing has to be installed besides. These are not Suit's: each keeps its own licence,
 which is installed with it, and nothing in Suit's licence limits what theirs allow.

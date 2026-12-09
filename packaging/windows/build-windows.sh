@@ -40,9 +40,6 @@ python3 "$root/packaging/bundle.py" windows "$stage"
 # What Windows lists as the size of the installed program, in kilobytes.
 size="$(du -sk "$stage" | cut -f1)"
 setup="$root/out/dist/Suit-$version-Setup.exe"
-# Which wording of the licence agreement is accepted, so that an update asks again only
-# when it changed.
-terms="$(sha256sum "$root/LICENSE" | cut -c1-16)"
 makensis -V2 -DVERSION="$version" -DBIN="$stage" -DROOT="$root" -DOUT="$setup" -DSIZE="$size" \
-    -DTERMS="$terms" "$root/packaging/windows/suit.nsi"
+    "$root/packaging/windows/suit.nsi"
 ls -l "$setup"

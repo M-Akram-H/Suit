@@ -28,13 +28,12 @@ goes into your own account.
 
 ### Installing
 
-1. Download `Suit-1.0.0-Setup.exe` (157 MB) and run it.
+1. Download `Suit-1.0.1-Setup.exe` (157 MB) and run it.
 2. Windows may say ***Windows protected your PC***. That is what it says about any
    program whose maker has not bought a signing certificate. Choose **More info**, then
    **Run anyway**.
-3. Click through the four pages: what Suit is, its licence agreement (Suit is not open
-   source; **I Agree** accepts it), and then **Where and how**: the folder Suit goes
-   into, whether it gets a shortcut on the desktop, and whether
+3. Click through the four pages: what Suit is, its licence (MIT), and then **Where and
+   how**: the folder Suit goes into, whether it gets a shortcut on the desktop, and whether
    decks open in Suit with a double-click. The last page starts Suit.
 
 Afterwards Suit is in the Start menu (type *Suit*), and typing `suit` in **Run**
@@ -52,23 +51,18 @@ that is not a deck opens Suit with a message saying so.
 
 Run the setup program of the newer Suit. It sees the Suit that is there, says which
 version it will replace, and updates it in the same folder with the choices made the first
-time, asking nothing else, unless the licence agreement has changed since you accepted it:
-then it shows it again. Your decks, your library and your settings stay. If Suit is open,
-it asks you to close it first.
+time, asking nothing else. Your decks, your library and your settings stay. If Suit is
+open, it asks you to close it first.
 
 Updating from Suit 0.2 also tidies up after it: its folder in the Start menu becomes a
-single entry. The setup program shows the licence agreement then, as it is new: Suit 0.2
-was open source, under the MIT licence, and Suit 1.0 is not. If an earlier Suit had Manim
-set up for your account (Suit 0.1), the setup program asks whether that may go: Suit no
-longer uses it.
+single entry. If an earlier Suit had Manim set up for your account (Suit 0.1), the setup
+program asks whether that may go: Suit no longer uses it.
 
 ### For many computers
 
-`Suit-1.0.0-Setup.exe /S` installs, or updates, without a window and without asking;
+`Suit-1.0.1-Setup.exe /S` installs, or updates, without a window and without asking;
 `/D=C:\Path\To\Suit`, last on the line, chooses the folder. It installs for the account
-that runs it. Installing Suit this way accepts its licence agreement (`LICENSE.txt` in
-Suit's folder) for those who will use it. `uninstall.exe /S`, in Suit's folder, removes it
-the same way.
+that runs it. `uninstall.exe /S`, in Suit's folder, removes it the same way.
 
 ### What goes where
 
@@ -114,9 +108,8 @@ image.
 
 ### Installing
 
-1. Download `Suit-1.0.0-arm64.dmg` (210 MB) and open it.
-2. macOS shows Suit's licence agreement first. Suit is not open source; **Agree** accepts
-   the agreement and opens the disk image.
+1. Download `Suit-1.0.1-arm64.dmg` (210 MB) and open it.
+2. macOS shows Suit's licence first, the MIT licence; **Agree** opens the disk image.
 3. In the window that opens, drag **Suit** onto **Applications**. Then eject the disk
    image (the ⏏ beside it in the Finder's sidebar); the `.dmg` file can go.
 4. Open **Suit** from Applications. The first time, macOS says *"Suit" Not Opened*:
@@ -144,7 +137,7 @@ is not a deck opens Suit with a message saying so.
 
 ### Updating
 
-Quit Suit, open the newer disk image, agree to the licence agreement, and drag Suit onto
+Quit Suit, open the newer disk image, agree to the licence, and drag Suit onto
 Applications again; choose **Replace**. Your decks, your library and your settings stay:
 they are not in the app. macOS may ask once more to allow the newer Suit, as in step 4.
 
@@ -172,8 +165,7 @@ your library and settings back (Finder → **Go → Go to Folder…** reaches th
 The disk image is built on GitHub's Macs with Apple silicon, on macOS 15, by
 `.github/workflows/macos.yml`; there all of Suit's tests pass with the Python and the LaTeX
 inside Suit.app. The disk image is then used as someone who downloaded it would, on macOS
-15.8 and on macOS 26.7: declined, its licence agreement keeps it shut, and agreed to, it
-opens; Suit.app copied out of it is signed whole and uses the Python and the LaTeX it
+15.8 and on macOS 26.7: declined, its licence keeps it shut, and agreed to, it opens; Suit.app copied out of it is signed whole and uses the Python and the LaTeX it
 brings; Manim draws a text and a formula; a deck becomes a PDF and a website; the window
 opens on the sample deck, its slides drawn by Manim; and a deck handed over as the Finder
 does it (`open -a Suit deck.suit.json`) opens in it. Suit.app takes 590 MB once
@@ -192,10 +184,10 @@ on them. About 230 MB for the file. Nothing else: no Python, no LaTeX, no admini
 
 ### Running it
 
-1. Download `Suit-1.0.0-x86_64.AppImage` (223 MB).
+1. Download `Suit-1.0.1-x86_64.AppImage` (223 MB).
 2. Make it a program: in the file manager, **Properties → Permissions → Allow executing
-   file as program**; or in a terminal, `chmod +x Suit-1.0.0-x86_64.AppImage`.
-3. Double-click it, or run `./Suit-1.0.0-x86_64.AppImage`.
+   file as program**; or in a terminal, `chmod +x Suit-1.0.1-x86_64.AppImage`.
+3. Double-click it, or run `./Suit-1.0.1-x86_64.AppImage`.
 
 The first time it starts, Suit adds itself to your applications menu, with its icon, and
 tells your desktop that decks (`name.suit.json`) open in it, so that a double-click on one
@@ -203,7 +195,7 @@ does. That is all it adds, and only for your account (in `~/.local/share`). Keep
 where it is, say in `~/Applications`: if you move it, the next start updates the menu
 entry; if you delete it, the entry leaves the menu by itself.
 
-`./Suit-1.0.0-x86_64.AppImage cli doctor` runs the command-line tool, `suit-cli`, from
+`./Suit-1.0.1-x86_64.AppImage cli doctor` runs the command-line tool, `suit-cli`, from
 the same file ([chapter 10](10-saving-and-exporting.md#the-command-line)).
 
 **Updating**: download the newer AppImage and start it; delete the old one. The menu
@@ -217,7 +209,7 @@ is moved. What Suit kept (what Manim typeset, the decks opened lately, your libr
 **If it does not start** and a terminal says something about FUSE: an AppImage opens
 itself with the system's `fusermount3` (or `fusermount`), which desktops have and some
 minimal installations leave out. Install the package `fuse3`, or start it with
-`./Suit-1.0.0-x86_64.AppImage --appimage-extract-and-run`, which needs nothing and is a
+`./Suit-1.0.1-x86_64.AppImage --appimage-extract-and-run`, which needs nothing and is a
 little slower to start.
 
 ### What goes where
@@ -253,10 +245,10 @@ repeats the tests in containers.
 
 ### Installing
 
-Download `suit-1.0.0-1.fc44.x86_64.rpm` (137 MB) and install it:
+Download `suit-1.0.1-1.fc44.x86_64.rpm` (137 MB) and install it:
 
 ```bash
-sudo dnf install ./suit-1.0.0-1.fc44.x86_64.rpm
+sudo dnf install ./suit-1.0.1-1.fc44.x86_64.rpm
 ```
 
 `dnf` brings the LaTeX packages Manim's formulas use from Fedora's own, and the Cairo and

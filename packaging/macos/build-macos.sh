@@ -4,8 +4,8 @@
 #   out/dist/Suit-<version>-arm64.dmg
 #
 # The disk image holds Suit.app, to be dragged into Applications: Suit, a Python of its own
-# with Manim in it, and TinyTeX for formulas. It shows Suit's licence agreement, to be
-# accepted, before it opens. Suit runs on macOS 14 Sonoma and newer.
+# with Manim in it, and TinyTeX for formulas. It shows Suit's licence (MIT), to be
+# agreed to, before it opens. Suit runs on macOS 14 Sonoma and newer.
 #
 # Needs Xcode's command line tools, Rust, Python 3.10 or newer, pkg-config (Homebrew's
 # pkgconf) and an internet connection the first time; the downloads are checked against
@@ -142,7 +142,7 @@ codesign "${options[@]}" "$app"
 codesign --verify --deep --strict "$app"
 du -sh "$app"
 
-# The disk image, with the licence agreement and the window drawn for it (art.py).
+# The disk image, with the licence and the window drawn for it (art.py).
 rm -f "$dmg"
 "$tools/dmgbuild" -s packaging/macos/dmg-settings.py -D app="$app" -D licence=LICENSE \
     "Suit $version" "$dmg"

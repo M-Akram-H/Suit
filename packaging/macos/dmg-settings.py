@@ -1,7 +1,7 @@
 # What Suit's disk image is like, for dmgbuild (build-macos.sh runs it from the root of
 # Suit's source, with -D app=PATH/Suit.app -D licence=LICENSE): Suit.app and a link to
-# Applications side by side on the picture art.py draws, and Suit's licence agreement,
-# which macOS shows to be agreed to before it opens the disk image.
+# Applications side by side on the picture art.py draws, and Suit's licence (MIT), which
+# macOS shows to be agreed to before it opens the disk image, as Windows' setup does.
 #
 # dmgbuild runs this file with `defines` set; what it sets in turn are its settings.
 # ruff: noqa: F821 (defines comes from dmgbuild)
@@ -34,7 +34,7 @@ icon_locations = {name: (170, 214), "Applications": (470, 214)}
 
 
 def agreement(path):
-    """The licence agreement as macOS shows it: its paragraphs flowing to the width of the
+    """The licence as macOS shows it: its paragraphs flowing to the width of the
     window, not broken where LICENSE breaks its lines, and Mac line ends."""
     paragraphs, lines = [], []
     for line in open(path, encoding="ascii").read().splitlines() + [""]:
@@ -62,8 +62,8 @@ license = {
             "Disagree",
             "Print",
             "Save",
-            'Suit is not open source. If you agree to its licence agreement, press "Agree" '
-            'to open the disk image and install Suit. If you do not, press "Disagree".',
+            'Suit is open source, under the MIT licence. Press "Agree" to open the disk '
+            'image and install Suit, or "Disagree" to leave it closed.',
         )
     },
 }

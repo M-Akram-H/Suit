@@ -3,12 +3,12 @@ resolver = "3"
 members = ["crates/*", "apps/*"]
 
 [workspace.package]
-version = "1.0.0"
+version = "1.0.1"
 edition = "2024"
 rust-version = "1.90"
 repository = "https://github.com/M-Akram-H/Suit"
-# Suit is proprietary: its licence is LICENSE, and no crate of it is published.
-license-file = "LICENSE"
+# Suit is under the MIT licence (LICENSE). Its crates are not published on crates.io.
+license = "MIT"
 publish = false
 
 [workspace.dependencies]

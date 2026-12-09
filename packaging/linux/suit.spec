@@ -19,10 +19,10 @@ Name:           suit
 Version:        %{suit_version}
 Release:        1%{?dist}
 Summary:        A visual editor for Manim slides
-# Suit itself is proprietary (LICENSE). The Rust crates it is built with, and the Python
+# Suit itself is MIT (LICENSE). The Rust crates it is built with, and the Python
 # and the packages it brings, are under their own licences, listed in RUST-CRATES.txt and
 # THIRD-PARTY.md: these are the main ones.
-License:        LicenseRef-Suit-Proprietary AND MIT AND Apache-2.0 AND PSF-2.0 AND BSD-3-Clause AND LGPL-2.1-or-later AND LGPL-3.0-or-later AND GPL-2.0-or-later
+License:        MIT AND Apache-2.0 AND PSF-2.0 AND BSD-3-Clause AND LGPL-2.1-or-later AND LGPL-3.0-or-later AND GPL-2.0-or-later
 
 # What the window is drawn with. Any Fedora desktop has these already; they are loaded
 # while Suit runs, so rpm cannot find them by itself. X11's are for an X11 session, and
@@ -103,6 +103,9 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/suit.desktop
 %doc %{_docdir}/suit/README.md
 
 %changelog
+* Wed Dec 09 2026 Mohamed Akram Hlali - 1.0.1-1
+- Suit is open source again, under the MIT licence.
+
 * Sun Dec 06 2026 Mohamed Akram Hlali - 1.0.0-1
 - Suit 1.0: recovery after a crash, the Craft look, matrices applied to anything,
   the library of pieces and templates.

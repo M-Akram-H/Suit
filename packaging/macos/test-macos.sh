@@ -59,15 +59,15 @@ if echo n | PAGER="cat" hdiutil attach -nobrowse -noautoopen -mountpoint "$mount
     hdiutil detach -quiet "$mount" || true
     fail "the disk image opened although its licence agreement was declined"
 fi
-grep -q "Suit licence agreement" "$test/declined.log" ||
+grep -q "MIT License" "$test/declined.log" ||
     fail "the disk image was not declined at its licence agreement: $(tail -3 "$test/declined.log")"
 { yes || true; } | PAGER="cat" hdiutil attach -nobrowse -noautoopen -mountpoint "$mount" "$dmg" \
     >"$test/agreed.log" 2>&1 || {
     cat "$test/agreed.log"
     fail "the disk image did not open"
 }
-grep -q "Suit licence agreement" "$test/agreed.log" ||
-    fail "the licence agreement shown is not Suit's"
+grep -q "MIT License" "$test/agreed.log" ||
+    fail "the licence shown is not Suit's MIT licence"
 ls -la "$mount"
 [[ -L "$mount/Applications" && -d "$mount/Suit.app" ]] ||
     fail "the disk image does not hold Suit.app and Applications"

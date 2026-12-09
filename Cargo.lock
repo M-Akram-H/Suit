@@ -3083,7 +3083,7 @@ checksum = "7da8b5736845d9f2fcb837ea5d9e2628564b3b043a70948a3f0b778838c5fb4f"
 
 [[package]]
 name = "suit"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "eframe",
  "objc2 0.6.5",
@@ -3095,7 +3095,7 @@ dependencies = [
 
 [[package]]
 name = "suit-check"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -3105,7 +3105,7 @@ dependencies = [
 
 [[package]]
 name = "suit-cli"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "clap",
  "serde_json",
@@ -3119,7 +3119,7 @@ dependencies = [
 
 [[package]]
 name = "suit-codegen"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -3130,7 +3130,7 @@ dependencies = [
 
 [[package]]
 name = "suit-core"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -3138,7 +3138,7 @@ dependencies = [
 
 [[package]]
 name = "suit-engine"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -3152,7 +3152,7 @@ dependencies = [
 
 [[package]]
 name = "suit-export"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "miniz_oxide 0.9.1",
  "pdf-writer",
@@ -3168,7 +3168,7 @@ dependencies = [
 
 [[package]]
 name = "suit-render"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -3180,7 +3180,7 @@ dependencies = [
 
 [[package]]
 name = "suit-sig"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -3189,7 +3189,7 @@ dependencies = [
 
 [[package]]
 name = "suit-ui"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "eframe",
  "egui-phosphor",
