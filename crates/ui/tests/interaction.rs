@@ -1312,6 +1312,86 @@ fn a_new_text_is_typed_into_straight_away() {
 }
 
 #[test]
+fn a_text_runs_over_several_lines() {
+    let mut window = open(Session::blank());
+    press(&mut window, "Text");
+    window.event(egui::Event::Text("Hello".to_owned()));
+    window.run_ok();
+    // Enter starts a new line in the words, as in any editor, rather than leaving the field.
+    window.key_press(Key::Enter);
+    window.run_ok();
+    window.event(egui::Event::Text("there".to_owned()));
+    window.run_ok();
+    assert_eq!(text_of_step(&window, 0), "text = Text(\"Hello\\nthere\")");
+    let session = &window.state().session;
+    let Command::LetObject { value, .. } = &session.steps()[0].item else {
+        panic!("not an object")
+    };
+    let Object::New { args, .. } = &value.item else {
+        panic!("not a new object")
+    };
+    assert_eq!(
+        args[0].1,
+        suit_core::Arg::Expr(Expr::Str("Hello\nthere".into())),
+        "the deck holds a real line break"
+    );
+}
+
+#[test]
+fn a_line_lying_flat_can_be_picked_and_dragged() {
+    // A line from two units left of the middle to two units right: as Manim reports it,
+    // its box has no height at all.
+    let mut session = Session::blank();
+    let var = session.add_object("Line").unwrap();
+    let flat = |on: bool| {
+        let drawn = Drawn {
+            owners: vec![(var, vec![])],
+            paths: vec![Outline {
+                points: vec![[-2.0, 0.0], [-1.0, 0.0], [1.0, 0.0], [2.0, 0.0]],
+                closed: false,
+            }],
+            fill: [0.0; 4],
+            stroke: [1.0; 4],
+            stroke_width: 4.0,
+            picture: None,
+        };
+        let rect = [-2.0, 0.0, 2.0, 0.0];
+        (
+            if on { vec![drawn] } else { Vec::new() },
+            BTreeMap::from([(var, Bounds { rect, on })]),
+        )
+    };
+    let ids: Vec<_> = session.steps().iter().map(|node| node.id).collect();
+    let snapshot = |node, (drawn, boxes)| Snapshot {
+        slide: 0,
+        node,
+        drawn,
+        boxes,
+    };
+    session.snapshots = Snapshots {
+        steps: vec![
+            snapshot(None, (Vec::new(), BTreeMap::new())),
+            snapshot(Some(ids[0]), flat(false)),
+            snapshot(Some(ids[1]), flat(true)),
+        ],
+        ..Snapshots::default()
+    };
+    let mut window = open(session);
+    window.state_mut().picked = None;
+
+    // Grabbed a hair above it, as a hand would.
+    let (on_line, scale) = on_canvas(&window, [0.5, 0.0]);
+    let grab = on_line - egui::vec2(0.0, 2.0);
+    drag(&mut window, grab, egui::vec2(1.0 / scale, -1.0 / scale));
+    assert_eq!(window.state().picked, Some(var));
+    let [x, y] = destination(&window, 0);
+    assert!(
+        (x - 1.0).abs() < 0.02 && (y - 1.0).abs() < 0.02,
+        "moved to ({x}, {y})"
+    );
+}
+
+#[test]
 fn a_tangent_is_put_on_a_graph_and_sent_along_it() {
     let mut window = open(Session::blank());
     menu(&mut window, "More objects", "Tangent to a graph");

@@ -405,8 +405,11 @@ impl SuitApp {
         // the only way to get hold of an object that is not shown yet.
         let scale = frame.height / rect.height();
         let outlined: Vec<VarId> = touched.iter().copied().chain(self.picked).collect();
+        // A little room around each object, as its outline has: a line lying flat or
+        // standing straight has no height or no width, and could never be got hold of.
+        let reach = REACH * scale;
         let under_pointer =
-            |position: egui::Pos2| pick(snapshot, frame.to_scene(rect, position), &outlined);
+            |position: egui::Pos2| pick(snapshot, frame.to_scene(rect, position), reach, &outlined);
         let pressed_at = ui.input(|input| input.pointer.press_origin());
         if response
             .hover_pos()
@@ -756,14 +759,20 @@ fn still_where_made(session: &Session, var: VarId, now: &Snapshot) -> bool {
     }
 }
 
+/// How far outside an object, in screen points, it can still be picked and grabbed: as
+/// far as its outline is drawn around it.
+const REACH: f32 = 4.0;
+
 /// The named object under a point of the scene: the topmost one drawn there, and of the
 /// names that reach it the most specific (a member rather than its group). Failing that,
-/// one of the `outlined` objects whose outline the point is in.
-fn pick(snapshot: &Snapshot, [x, y]: [f32; 2], outlined: &[VarId]) -> Option<VarId> {
+/// one of the `outlined` objects whose outline the point is in. A point within `reach`
+/// scene units of an object's box is on it.
+fn pick(snapshot: &Snapshot, [x, y]: [f32; 2], reach: f32, outlined: &[VarId]) -> Option<VarId> {
     let inside = |var: &VarId| {
         snapshot.boxes.get(var).is_some_and(|bounds| {
             let [left, bottom, right, top] = bounds.rect;
-            (left..=right).contains(&x) && (bottom..=top).contains(&y)
+            (left - reach..=right + reach).contains(&x)
+                && (bottom - reach..=top + reach).contains(&y)
         })
     };
     let drawn = snapshot.drawn.iter().rev().find_map(|drawn| {

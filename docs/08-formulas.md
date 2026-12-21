@@ -20,7 +20,7 @@ cannot be read is said to be so under the field, and nothing changes until it ca
 |---|---|
 | `1.5`, `-3`, `42` | Numbers |
 | `true`, `false` | Yes and no |
-| `"hello"` | Text |
+| `"hello"` | Text. `\n` in it starts a new line, `\"` is a quotation mark and `\\` a backslash. |
 | `#58c4dd` | A colour |
 | `(1, 2)` | A point or a direction. A third number, `(1, 2, 0)`, is the depth and is rarely needed. |
 | `UP`, `DOWN`, `LEFT`, `RIGHT`, `UL`, `UR`, `DL`, `DR`, `ORIGIN` | Directions, and the middle of the frame |
