@@ -322,7 +322,8 @@ hands the deck to the window, which opens it as File → Open would. It is the o
 of Suit with `unsafe` code, which talking to AppKit needs; the workspace forbids it
 everywhere else.
 
-GitHub's Macs build and test it (`.github/workflows/macos.yml`) when the branch `macos` is
+GitHub's Macs build and test it (`.github/workflows/macos.yml`) when it is started by hand,
+under **Actions → macOS → Run workflow** on `main`, or when a branch called `macos` is
 pushed: the disk image is built on macOS 15, Suit's tests run there with the Python and
 TinyTeX in Suit.app, and `test-macos.sh` tries the disk image on macOS 15 and 26. The
 build is signed ad hoc, which a Mac it is downloaded to accepts only once it is allowed

@@ -3,7 +3,8 @@
 # the Python and TinyTeX it brings, and the disk image is tested as it would be used
 # (packaging/macos/test-macos.sh) on macOS 15 and macOS 26.
 #
-# It runs when the branch `macos` is pushed, or when started by hand. A Mac's minutes
+# It is started by hand: Actions, then macOS, then Run workflow on `main`. It also runs
+# when a branch called `macos` is pushed, should there be one again. A Mac's minutes
 # count ten times against the account's Actions minutes, so what can be kept between runs
 # is kept: the downloads, the Cairo compiled for pycairo and the Rust build. The disk
 # image is kept for two days only, being large.
