@@ -14,15 +14,32 @@ fn the_newest_release_is_found_and_its_files_download_whole() {
             .page
             .starts_with("https://github.com/M-Akram-H/Suit/releases/tag/v")
     );
-    let appimage = Install::AppImage {
-        file: "/nowhere/Suit.AppImage".into(),
-    };
+    // Every file comes with the SHA-256 GitHub works out, and there is an installer for at
+    // least one way of installing Suit: a release need not be made for all of them.
+    assert!(
+        release.files.iter().all(|file| file.sha256.is_some()),
+        "GitHub gives every file's SHA-256"
+    );
     if std::env::consts::ARCH == "x86_64" {
-        let file = appimage
-            .file(&release)
-            .expect("the release has an AppImage");
-        assert!(file.size > 100 << 20, "an AppImage is large: {}", file.size);
-        assert!(file.sha256.is_some(), "GitHub gives its SHA-256");
+        let installs = [
+            Install::AppImage {
+                file: "/nowhere/Suit.AppImage".into(),
+            },
+            Install::Fedora,
+            Install::Windows {
+                folder: "/nowhere".into(),
+            },
+        ];
+        let installer = installs
+            .iter()
+            .find_map(|install| install.file(&release))
+            .expect("the release has an installer");
+        assert!(
+            installer.size > 100 << 20,
+            "an installer is large: {} is {}",
+            installer.name,
+            installer.size
+        );
     }
 
     // The smallest of its files, downloaded and checked.

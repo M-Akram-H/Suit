@@ -3319,7 +3319,7 @@ checksum = "13c2bddecc57b384dee18652358fb23172facb8a2c51ccc10d74c157bdea3292"
 
 [[package]]
 name = "suit"
-version = "1.0.1"
+version = "1.1.0"
 dependencies = [
  "eframe",
  "objc2 0.6.5",
@@ -3332,7 +3332,7 @@ dependencies = [
 
 [[package]]
 name = "suit-check"
-version = "1.0.1"
+version = "1.1.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -3342,7 +3342,7 @@ dependencies = [
 
 [[package]]
 name = "suit-cli"
-version = "1.0.1"
+version = "1.1.0"
 dependencies = [
  "clap",
  "serde_json",
@@ -3356,7 +3356,7 @@ dependencies = [
 
 [[package]]
 name = "suit-codegen"
-version = "1.0.1"
+version = "1.1.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -3367,7 +3367,7 @@ dependencies = [
 
 [[package]]
 name = "suit-core"
-version = "1.0.1"
+version = "1.1.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -3375,7 +3375,7 @@ dependencies = [
 
 [[package]]
 name = "suit-engine"
-version = "1.0.1"
+version = "1.1.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -3389,7 +3389,7 @@ dependencies = [
 
 [[package]]
 name = "suit-export"
-version = "1.0.1"
+version = "1.1.0"
 dependencies = [
  "base64",
  "miniz_oxide 0.9.1",
@@ -3407,7 +3407,7 @@ dependencies = [
 
 [[package]]
 name = "suit-render"
-version = "1.0.1"
+version = "1.1.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -3419,7 +3419,7 @@ dependencies = [
 
 [[package]]
 name = "suit-sig"
-version = "1.0.1"
+version = "1.1.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -3428,7 +3428,7 @@ dependencies = [
 
 [[package]]
 name = "suit-ui"
-version = "1.0.1"
+version = "1.1.0"
 dependencies = [
  "eframe",
  "egui-phosphor",
@@ -3447,7 +3447,7 @@ dependencies = [
 
 [[package]]
 name = "suit-update"
-version = "1.0.1"
+version = "1.1.0"
 dependencies = [
  "rustls",
  "serde",

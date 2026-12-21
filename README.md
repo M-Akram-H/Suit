@@ -61,7 +61,8 @@ There are three ways:
 ### With an installer
 
 The installers are on the [Releases page](https://github.com/M-Akram-H/Suit/releases).
-Each brings everything Suit needs: a Python of Suit's own with Manim in it, for Suit
+Suit 1.1.0 is made for Fedora so far; for Windows, Macs and the AppImage, the newest is
+[Suit 1.0.1](https://github.com/M-Akram-H/Suit/releases/tag/v1.0.1). Each brings everything Suit needs: a Python of Suit's own with Manim in it, for Suit
 alone, and LaTeX for formulas. Nothing is downloaded afterwards, and no other Python on
 the computer is used or changed.
 
@@ -88,10 +89,10 @@ chmod +x Suit-1.0.1-x86_64.AppImage
 The first time, it adds itself to your applications menu; after that, start it from
 there, or double-click the file or a deck.
 
-**Fedora**: `suit-1.0.1-1.fc44.x86_64.rpm`
+**Fedora**: `suit-1.1.0-1.fc44.x86_64.rpm`
 
 ```bash
-sudo dnf install ./suit-1.0.1-1.fc44.x86_64.rpm
+sudo dnf install ./suit-1.1.0-1.fc44.x86_64.rpm
 ```
 
 `dnf` adds the LaTeX packages from Fedora's own. Then start **Suit** from the

@@ -103,6 +103,10 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/suit.desktop
 %doc %{_docdir}/suit/README.md
 
 %changelog
+* Mon Dec 21 2026 Mohamed Akram Hlali - 1.1.0-1
+- A website can be locked with a password; Suit updates itself; texts and
+  formulas of several lines; lines can be grabbed on the canvas.
+
 * Wed Dec 09 2026 Mohamed Akram Hlali - 1.0.1-1
 - Suit is open source again, under the MIT licence.
 

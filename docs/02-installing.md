@@ -12,6 +12,9 @@ There are six ways to run Suit.
 | [**From the source**](#without-docker-on-linux) | Developers | Rust, Python, Manim, LaTeX |
 
 The installers are on the [Releases page](https://github.com/M-Akram-H/Suit/releases).
+Suit 1.1.0 is made for Fedora so far; for Windows, Macs and the AppImage, the newest is
+[Suit 1.0.1](https://github.com/M-Akram-H/Suit/releases/tag/v1.0.1), and its file names
+below say 1.0.1.
 
 All four bring the Python Suit draws with, with Manim and everything Manim needs
 installed into it, in Suit's own folder. It is for Suit alone: no other program uses it,
@@ -278,10 +281,10 @@ repeats the tests in containers.
 
 ### Installing
 
-Download `suit-1.0.1-1.fc44.x86_64.rpm` (137 MB) and install it:
+Download `suit-1.1.0-1.fc44.x86_64.rpm` (138 MB) and install it:
 
 ```bash
-sudo dnf install ./suit-1.0.1-1.fc44.x86_64.rpm
+sudo dnf install ./suit-1.1.0-1.fc44.x86_64.rpm
 ```
 
 `dnf` brings the LaTeX packages Manim's formulas use from Fedora's own, and the Cairo and
