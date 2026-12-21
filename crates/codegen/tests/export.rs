@@ -150,6 +150,38 @@ fn pictures_named_from_the_deck_are_found_from_the_file() {
 }
 
 #[test]
+fn a_line_break_in_latex_is_one_on_the_slide() {
+    let sig = Signature::builtin();
+    let mut deck = Deck::new(DeckConfig::default());
+    let mut slide = deck.add_slide("One");
+    let words = slide.object(
+        "words",
+        Object::new("Tex").arg("tex_strings", "First line\nSecond line"),
+    );
+    let sum = slide.object(
+        "sum",
+        Object::new("MathTex").arg("tex_strings", "a &= b\n&= c \\\\\n&= d"),
+    );
+    // A plain text breaks its lines itself: its words are passed as they are.
+    let plain = slide.object("plain", Object::new("Text").arg("text", "one\ntwo"));
+    slide.add(&[&words, &sum, &plain]);
+    slide.wait(1.0);
+    let checked = check(&deck, &sig);
+    assert_eq!(checked.diagnostics, []);
+    let python = export(&deck, &sig, &checked, &Options::default());
+    assert!(
+        python.contains(r#"Tex("First line \\\\\nSecond line")"#),
+        "{python}"
+    );
+    // A line that already ends with \\ is not given another.
+    assert!(
+        python.contains(r#"MathTex("a &= b \\\\\n&= c \\\\\n&= d")"#),
+        "{python}"
+    );
+    assert!(python.contains(r#"Text("one\ntwo")"#), "{python}");
+}
+
+#[test]
 fn a_graph_brings_its_definition_along() {
     let sig = Signature::builtin();
     let mut deck = Deck::new(DeckConfig::default());

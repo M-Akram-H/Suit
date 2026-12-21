@@ -1335,6 +1335,19 @@ fn a_text_runs_over_several_lines() {
         suit_core::Arg::Expr(Expr::Str("Hello\nthere".into())),
         "the deck holds a real line break"
     );
+
+    // A formula's LaTeX is typed the same way.
+    press(&mut window, "Formula");
+    window.event(egui::Event::Text("a = b".to_owned()));
+    window.run_ok();
+    window.key_press(Key::Enter);
+    window.run_ok();
+    window.event(egui::Event::Text("= c".to_owned()));
+    window.run_ok();
+    assert_eq!(
+        text_of_step(&window, 2),
+        "formula = MathTex(\"a = b\\n= c\")"
+    );
 }
 
 #[test]

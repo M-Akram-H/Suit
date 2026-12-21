@@ -6,6 +6,7 @@
 pub mod formula;
 pub mod pretty;
 mod python;
+pub mod tex;
 
 use std::{cell::Cell, fmt::Write};
 
@@ -603,6 +604,15 @@ impl Exporter<'_> {
     fn object(&self, node: &Node<Object>) -> String {
         match &node.item {
             Object::New { ctor, args } => {
+                // In LaTeX, a line break in the words is one on the slide too.
+                let broken;
+                let args = match &**ctor {
+                    "Tex" | "MathTex" => {
+                        broken = latex_line_breaks(args);
+                        &broken
+                    }
+                    _ => args,
+                };
                 let parts = match self.sig.ctors.get(ctor) {
                     Some(sig) => {
                         let params = self.sig.ctor_params(sig);
@@ -792,4 +802,19 @@ impl Exporter<'_> {
         let name = self.deck.names.get(&var).map_or("", String::as_str);
         format!("{}_{}", identifier(name), var.0)
     }
+}
+
+/// The arguments of a `Tex` or a `MathTex`, with the line breaks in its words written as
+/// LaTeX's own.
+fn latex_line_breaks(args: &Args) -> Args {
+    let broken = |arg: &Arg| match arg {
+        Arg::Expr(Expr::Str(words)) => Arg::Expr(Expr::Str(tex::line_breaks(words).into_owned())),
+        other => other.clone(),
+    };
+    args.iter()
+        .map(|(name, arg)| match &**name {
+            "tex_strings" => (name.clone(), broken(arg)),
+            _ => (name.clone(), arg.clone()),
+        })
+        .collect()
 }

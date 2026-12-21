@@ -185,7 +185,7 @@ pub fn args(ui: &mut egui::Ui, scope: &Scope, slots: &[Slot], args: &mut Args) -
                         changed |= match &mut args[index].1 {
                             Arg::Expr(expr) if slot.is_range() => range(ui, scope, expr),
                             Arg::Expr(Expr::Str(text)) if &*slot.name == "code" => code(ui, text),
-                            Arg::Expr(expr) if &*slot.name == "text" && slot.ty == STR => {
+                            Arg::Expr(expr) if writes_lines(slot) => {
                                 expression(ui, scope, expr, words)
                             }
                             arg => value(ui, scope, &slot.ty, arg),
@@ -499,8 +499,13 @@ fn code(ui: &mut egui::Ui, text: &mut String) -> bool {
     output.response.response.changed()
 }
 
-/// The words of a text, which may run over several lines: Enter starts a new one, as in
-/// any editor, and the text on the slide breaks there too.
+/// Whether `slot` is the words of a text or of LaTeX, which may run over several lines.
+fn writes_lines(slot: &Slot) -> bool {
+    matches!(&*slot.name, "text" | "tex_strings") && slot.ty == STR
+}
+
+/// The words of a text or of LaTeX, which may run over several lines: Enter starts a new
+/// one, as in any editor, and the text on the slide breaks there too.
 fn words(ui: &mut egui::Ui, scope: &Scope, expr: &mut Expr) -> bool {
     let Expr::Str(text) = expr else {
         return formula(ui, scope, expr);

@@ -186,6 +186,10 @@ These are Manim's rules, made visible. The checker reports them; knowing them sa
 - `Text` is plain text set by Pango; `MathTex` is LaTeX in math mode, so words inside a
   formula need `\text{…}`, and a dollar sign is `\$`. `Tex` is LaTeX in text mode. Use
   raw strings (`r"\frac{1}{2}"`) for LaTeX.
+- A line break (`\n`) in the words of a `Text`, `Tex` or `MathTex` is a new line on the
+  slide: Suit writes it as `\\` in LaTeX. So break LaTeX source over lines only where the
+  slide should break; a line ending with `\\` or `\begin{…}`, or followed by `\end{…}`,
+  is left as it is. A `MathTex` of several lines is `align*`: line it up with `&`.
 - Several strings in one `MathTex` make separate parts: `MathTex("a^2", "+", "b^2")`.
   `TransformMatchingTex` matches parts with equal text, so split formulas that way to
   have terms glide to their new places.

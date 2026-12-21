@@ -13,10 +13,17 @@ the object in some other way.
 A new text, formula or graph takes the keyboard straight away, so its words or its rule
 can be typed at once.
 
-The words of a **Text** or a **Styled text** are typed in a field of several lines, as in
-any editor: **Enter** starts a new line, and the text on the slide breaks there too. A
-text's **line spacing** setting says how far apart the lines are. In a **LaTeX text** a
-line is broken the LaTeX way, with `\\`.
+The words of a **Text**, a **Styled text**, a **LaTeX text** and a **Formula** are typed
+in a field of several lines, as in any editor: **Enter** starts a new line, and the words
+on the slide break there too. A text's **line spacing** setting says how far apart the
+lines are.
+
+LaTeX itself takes a line break for a space, so in a LaTeX text and a formula Suit writes
+each one as LaTeX's own, `\\`. It leaves alone a line that already ends with `\\`, one
+that ends by opening an environment (`\begin{cases}`), and one followed by `\end{…}`, so
+a matrix or a `cases` written over several lines keeps its rows. The lines of a formula
+are lined up as LaTeX's `align*` lines them up: on the right, unless a `&` in each line
+says where.
 
 ## What there is
 
