@@ -1,7 +1,7 @@
 //! Editors for the arguments of constructors, methods and animations: one widget per type
 //! of the catalogue (spec §5.1). Each returns whether it changed what it was given.
 
-use eframe::egui::{self, Color32, RichText};
+use eframe::egui::{self, Align, Color32, Layout, RichText};
 use suit_check::{ObjectState, State};
 use suit_codegen::{
     formula::{self, Names},
@@ -166,6 +166,27 @@ pub fn label(name: &str) -> String {
     }
 }
 
+/// A cell of a table's row. In a `tall` row, one with a field of several lines, it hangs
+/// from the top. A table centres what is in its cells, and what is centred grows upwards as
+/// much as downwards: the table then makes too little room for it, and it covers its
+/// neighbours.
+fn cell<R>(ui: &mut egui::Ui, tall: bool, contents: impl FnOnce(&mut egui::Ui) -> R) -> R {
+    match tall {
+        true => ui.vertical(contents).inner,
+        false => contents(ui),
+    }
+}
+
+/// The label of a field of several lines, in the cell before it: level with its first line.
+pub fn label_of_lines(ui: &mut egui::Ui, label: &str) {
+    cell(ui, true, |ui| {
+        // The field's margin.
+        ui.add_space(2.0);
+        // On one line, however narrow the table's column was until now.
+        ui.add(egui::Label::new(label).extend());
+    });
+}
+
 /// Edits `args` against the parameters `slots`: a row per argument, and a menu of the
 /// settings that could still be added.
 pub fn args(ui: &mut egui::Ui, scope: &Scope, slots: &[Slot], args: &mut Args) -> bool {
@@ -180,21 +201,24 @@ pub fn args(ui: &mut egui::Ui, scope: &Scope, slots: &[Slot], args: &mut Args) -
                     .filter(|&index| args[index].0 == slot.name)
                     .collect();
                 for (nth, &index) in given.iter().enumerate() {
-                    ui.label(label(&slot.name));
+                    let tall = writes_lines(slot) || &*slot.name == "code";
+                    match tall {
+                        true => label_of_lines(ui, &label(&slot.name)),
+                        false => _ = ui.label(label(&slot.name)),
+                    }
                     ui.push_id((slot.name.as_str(), nth), |ui| {
-                        changed |= match &mut args[index].1 {
+                        changed |= cell(ui, tall, |ui| match &mut args[index].1 {
                             Arg::Expr(expr) if slot.is_range() => range(ui, scope, expr),
                             Arg::Expr(Expr::Str(text)) if &*slot.name == "code" => code(ui, text),
                             Arg::Expr(expr) if writes_lines(slot) => {
-                                expression(ui, scope, expr, words)
+                                expression(ui, scope, expr, Align::Min, words)
                             }
                             arg => value(ui, scope, &slot.ty, arg),
-                        };
+                        });
                     });
                     // What a constructor cannot do without stays, unless it is one of several.
                     if !slot.required || given.len() > 1 {
-                        if ui
-                            .small_button("×")
+                        if cell(ui, tall, |ui| ui.small_button("×"))
                             .on_hover_text("Remove this setting")
                             .clicked()
                         {
@@ -300,7 +324,7 @@ pub fn value(ui: &mut egui::Ui, scope: &Scope, ty: &Type, arg: &mut Arg) -> bool
         // An object is chosen, never computed.
         Arg::Expr(expr) => match ty {
             Type::Mob(kind) => object(ui, scope, kind, expr),
-            _ => expression(ui, scope, expr, |ui, scope, expr| {
+            _ => expression(ui, scope, expr, Align::Center, |ui, scope, expr| {
                 typed(ui, scope, ty, expr)
             }),
         },
@@ -308,17 +332,21 @@ pub fn value(ui: &mut egui::Ui, scope: &Scope, ty: &Type, arg: &mut Arg) -> bool
 }
 
 /// A value: with the widget `plain` where it is a plain one, and as a formula where it is
-/// computed or where that was asked for with the `fx` button.
+/// computed or where that was asked for with the `fx` button. `align` is where the button
+/// goes beside the widget: at the top (`Min`) of one of several lines.
 fn expression(
     ui: &mut egui::Ui,
     scope: &Scope,
     expr: &mut Expr,
+    align: Align,
     plain: impl FnOnce(&mut egui::Ui, &Scope, &mut Expr) -> bool,
 ) -> bool {
     let asked = ui.id().with("as a formula");
     let mut as_formula = ui.data(|data| data.get_temp::<bool>(asked).unwrap_or(false));
     let mut changed = false;
-    ui.horizontal(|ui| {
+    // As `ui.horizontal`, which always centres.
+    let line = egui::vec2(ui.available_width(), ui.spacing().interact_size.y);
+    ui.allocate_ui_with_layout(line, Layout::left_to_right(align), |ui| {
         changed = match as_formula {
             true => formula(ui, scope, expr),
             false => plain(ui, scope, expr),
@@ -490,6 +518,9 @@ fn take_the_keyboard(ui: &egui::Ui, output: &mut egui::text_edit::TextEditOutput
 /// Code, which has lines and is laid out in columns: a field of several lines, in a face
 /// whose letters are all as wide.
 fn code(ui: &mut egui::Ui, text: &mut String) -> bool {
+    // A floor for the table's column, as for a formula: code broken every few letters
+    // cannot be read.
+    ui.set_min_width(260.0);
     let mut output = egui::TextEdit::multiline(text)
         .code_editor()
         .desired_rows(6)

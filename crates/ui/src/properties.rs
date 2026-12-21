@@ -156,7 +156,7 @@ impl SuitApp {
                     ui.checkbox(&mut config.auto_next, "Move on by itself");
                 });
                 ui.end_row();
-                ui.label("notes");
+                editors::label_of_lines(ui, "notes");
                 ui.add(
                     egui::TextEdit::multiline(&mut config.notes)
                         .desired_rows(2)

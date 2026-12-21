@@ -1351,6 +1351,50 @@ fn a_text_runs_over_several_lines() {
 }
 
 #[test]
+fn a_field_of_several_lines_makes_room_for_itself() {
+    let field = |window: &Window| window.get_by_role(Role::MultilineTextInput).rect();
+    let mut window = open(Session::sample());
+    window.get_by_label_contains("New title").click();
+    window.run_ok();
+    let small = field(&window).height();
+    // However it grows: by lines, or by words and spaces that no longer fit on one.
+    let spaces = egui::Event::Text(format!("and{}more", " ".repeat(200)));
+    for typed in [None, Some(spaces)] {
+        window.get_by_role(Role::MultilineTextInput).focus();
+        window.run_ok();
+        match typed {
+            None => (0..8).for_each(|_| {
+                window.key_press(Key::Enter);
+                window.run_ok();
+            }),
+            Some(event) => {
+                window.event(event);
+                window.run_ok();
+            }
+        }
+        let grown = field(&window);
+        assert!(grown.height() > small + 100.0, "it grew: {grown}");
+        let above = window.get_by_label("A Text").rect();
+        let label = window.get_by_label("text").rect();
+        let below = window.get_by_label("font size").rect();
+        assert!(above.bottom() <= grown.top(), "{above} is above {grown}");
+        assert!(below.top() >= grown.bottom(), "{below} is below {grown}");
+        assert!(
+            (label.top() - grown.top()).abs() < 5.0,
+            "its label {label} stays level with the first line of {grown}"
+        );
+    }
+
+    // Code is as wide as it needs to be read, not as the table's column was at first.
+    let mut session = Session::blank();
+    session.add_object("Listing").unwrap();
+    let mut window = open(session);
+    window.get_by_label_contains("New code").click();
+    window.run_ok();
+    assert!(field(&window).width() >= 250.0);
+}
+
+#[test]
 fn a_line_lying_flat_can_be_picked_and_dragged() {
     // A line from two units left of the middle to two units right: as Manim reports it,
     // its box has no height at all.
