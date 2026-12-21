@@ -28,6 +28,15 @@
 </main>
 <div id="blank" hidden></div>
 
+<form id="lock" hidden>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a5 5 0 0 0-5 5v3H6.5A1.5 1.5 0 0 0 5 11.5v9A1.5 1.5 0 0 0 6.5 22h11a1.5 1.5 0 0 0 1.5-1.5v-9a1.5 1.5 0 0 0-1.5-1.5H17V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 0 1 6 0v3zm3 3.5a1.75 1.75 0 0 1 1 3.19V19h-2v-2.31a1.75 1.75 0 0 1 1-3.19z"/></svg>
+  <h1>This presentation is protected</h1>
+  <p>Enter its password to watch it.</p>
+  <input id="password" type="password" autocomplete="current-password" aria-label="Password" placeholder="Password" required>
+  <button type="submit">Open</button>
+  <p class="said" role="alert" hidden></p>
+</form>
+
 <section id="notes" class="panel" aria-label="Notes" hidden>
   <h2></h2>
   <div class="text"></div>

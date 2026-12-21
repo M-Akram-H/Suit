@@ -204,6 +204,18 @@ card alone, untick *Encode the videos with the graphics card* when exporting.
 Export it again with smaller videos. 854×480 makes the sample deck's videos about half
 the size they are at full HD.
 
+**A locked website says it opens only from a web address.**
+Browsers do not let a page opened from the disk read the files next to it, and a locked
+website has to read its slides to decrypt them. Press **Watch it** in Suit after the
+export, or run `python3 -m http.server` in the website's folder and open
+<http://localhost:8000>. Online, at an `https://` address, it opens as it is. At a plain
+`http://` address other than `localhost`, browsers give a page no Web Crypto, and the
+page says it needs a secure address.
+
+**I forgot the password of a locked website.**
+It cannot be found again, by Suit or anyone: export the website again with a new one, and
+put it online again.
+
 ## After a crash
 
 **Suit offers to restore a deck I don't want back.**

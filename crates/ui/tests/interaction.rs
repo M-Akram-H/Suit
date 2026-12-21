@@ -12,7 +12,7 @@ use eframe::egui::{
 };
 use egui_kittest::{
     Harness,
-    kittest::{By, Queryable},
+    kittest::{By, NodeT, Queryable},
 };
 use suit_codegen::pretty::Pretty;
 use suit_core::{Anim, Call, Command, Deck, DeckConfig, Expr, Object, Time, VarId};
@@ -2134,6 +2134,53 @@ fn a_newer_suit_is_offered_and_can_be_put_off() {
             .query_by_label_contains("Suit 9.0.0 is available")
             .is_none(),
         "the strip is gone until Suit is next started"
+    );
+}
+
+#[test]
+fn a_website_is_locked_with_a_password_typed_twice() {
+    let folder = scratch("locked-website");
+    let mut session = Session::sample();
+    session.save_as(&folder.join("talk.suit.json")).unwrap();
+    let mut window = open(session);
+    menu(&mut window, "Menu", "Export website…");
+    // The Export of the window, not that of the bar's modes.
+    let export_disabled = |window: &Window| {
+        let buttons: Vec<_> = window
+            .get_all_by_role_and_label(Role::Button, "Export")
+            .collect();
+        buttons.last().unwrap().accesskit_node().is_disabled()
+    };
+    assert!(
+        !export_disabled(&window),
+        "no password, nothing to wait for"
+    );
+    window.get_by_label("Lock it with a password").click();
+    window.run_ok();
+    assert!(export_disabled(&window), "a password is wanted");
+    window.get_by_label("Password").click();
+    window.run_ok();
+    window.get_by_label("Password").type_text("secret");
+    window.run_ok();
+    window.get_by_label("Again").click();
+    window.run_ok();
+    window.get_by_label("Again").type_text("secrets");
+    window.run_ok();
+    window.get_by_label("Type the same password twice: they differ.");
+    assert!(export_disabled(&window));
+    retype(&mut window, "Again", "secret");
+    assert!(window.query_by_label_contains("they differ").is_none());
+    window.get_by_label_contains("A short password can be found by trying many");
+    assert!(!export_disabled(&window));
+    retype(&mut window, "Password", "correct horse battery staple");
+    retype(&mut window, "Again", "correct horse battery staple");
+    assert!(window.query_by_label_contains("A short password").is_none());
+    assert!(!export_disabled(&window));
+    // What is typed is not shown.
+    assert!(window.query_by_label_contains("battery").is_none());
+    assert_eq!(
+        window.get_by_label("Password").value().as_deref(),
+        Some("••••••••••••••••••••••••••••")
     );
 }
 

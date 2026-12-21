@@ -195,6 +195,21 @@ whole file has arrived, and names each after what is in it, so that a host may l
 browsers keep it for good. Suit then writes the page, the player and `deck.js` around
 them, and only when all of it is ready does it replace the old website in the folder.
 
+A website **locked with a password** (`crates/export/src/lock.rs`) has those files
+encrypted before they are put in place. PBKDF2-HMAC-SHA256 makes 64 bytes from the
+password and a random salt: the first 32 are an AES-256-GCM key, the rest an HMAC key.
+Every file is encrypted with AES-GCM under a nonce that is the HMAC of what is in it, cut
+to 12 bytes, as in AES-GCM-SIV: the same file comes out the same way, and two different
+files never share a nonce. The file holds the nonce and then what AES-GCM made of it, and
+is named after a digest of that, with `.locked` at the end. `deck.js` holds the salt, the
+number of rounds and the deck's description, encrypted the same way. When the folder was
+locked before with the same password, its salt is used again, so the files of slides that
+did not change stay as they were. The player asks for the password, makes the same key
+with the browser's Web Crypto, decrypts the deck, and fetches and decrypts every video
+before it shows it, as a blob. A browser reads files only from a web address, so
+**Watch it** serves a locked website from a web server of Suit's own
+(`crates/export/src/serve.rs`), at `127.0.0.1` alone, for that folder alone.
+
 The player, `crates/export/assets/site/player.js`, follows the table of presenting in
 §6.6 of the specification, like Suit's own presenter: the same states (playing, held,
 resting at the end), the same answers to Next, Previous, Rewind and Replay, loops beating

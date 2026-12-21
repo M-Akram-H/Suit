@@ -97,13 +97,16 @@ slides…* and Export waits with it.
 **Menu → Export website…** turns the deck into a website: every slide rendered by Manim
 as a video, and a player that runs them in the browser the way **Present** runs them in
 Suit. It works on a computer, a tablet or a phone, from a web host or straight from the
-disk.
+disk. It can be locked with a password, for slides only some are to see
+([below](#locking-it-with-a-password)).
+
 
 | Choice | Meaning |
 |---|---|
 | **Size of the videos** | The deck's own size, or 1280×720 or 854×480. Smaller videos render sooner, make a smaller folder and load faster on a phone; the deck's size looks sharpest on a big screen. |
 | **Add a PDF of the slides to download** | The page gets a download button for the PDF, with a page for every slide or every step. On unless you untick it. |
-| **Put my notes on it, shown with N** | The slides' notes go with them, and N or a button shows them. Off unless you tick it, because anyone who opens the website can read them. |
+| **Put my notes on it, shown with N** | The slides' notes go with them, and N or a button shows them. Off unless you tick it, because anyone who opens the website can read them (anyone with its password, if it is locked). |
+| **Lock it with a password** | Only those you tell the password can watch the slides, read the notes or get the PDF. Type the password twice. Off unless you tick it ([below](#locking-it-with-a-password)). |
 | **Encode the videos with the graphics card, if it can** | Lets an NVIDIA, AMD or Intel graphics card turn Manim's pictures into video, which it does several times faster than the processor ([below](#how-long-it-takes)). On unless you untick it; where there is no such card, or its encoder fails, the processor does it. |
 
 **Export** starts Manim, and the status bar shows how far it has got: *Rendering the
@@ -113,7 +116,8 @@ graphics card*. The sample deck, 22 seconds of slides, takes about 25 seconds at
 on a laptop. You can go on editing meanwhile; the
 website is of the deck as it was when you pressed Export. **Stop** in the bar stops
 Manim and leaves the folder as it was. When the website is written, the bar says where
-and how big it is, and **Watch it** opens it in your browser.
+and how big it is, and **Watch it** opens it in your browser (a locked one from a web
+server only your computer can reach, which lasts as long as Suit does).
 
 Exporting the same deck again is quicker: Manim keeps the animations it rendered (in
 Suit's cache folder, for a day) and uses them again where nothing about them changed.
@@ -173,9 +177,45 @@ alone: your own `README.md`, `vercel.json` and `icon.png`, a `.git` repository, 
 online once and updated with the same command after every export. Suit refuses to write
 into a folder that has other files in it and that it did not write before.
 
+### Locking it with a password
+
+A website is a folder of files that its host gives to anyone who asks for them, so for
+slides that are not for everyone Suit encrypts them. Tick **Lock it with a password** and
+type the password twice. The videos, the PDF and the description of the deck (the slides'
+titles, their notes, the deck's name) are written encrypted, with AES-256-GCM, under a key
+made from the password with PBKDF2 (SHA-256, 600 000 rounds). The page asks for the
+password, and the browser decrypts the slides itself, with its own Web Crypto: nothing is
+sent anywhere, and no host has to support anything. Without the password, the files are
+noise. The page is called *Protected presentation* until it is opened.
+
+- **Choose a long password**, of several words. Anyone who has the files can try
+  passwords without end; each try costs them most of a second, so a long one cannot be
+  found that way, a short one can. Suit says so when a password is short.
+- **Nobody can get the password back** if it is forgotten, Suit included. Export again
+  with a new one; the old files are then replaced.
+- **Telling someone the password lets them watch for good**: they can keep the slides, as
+  anyone can who watches them. To shut out someone who knows it, export again with a new
+  password and put the website online again.
+- **What it does not hide**: how many files there are and how big they are, and the
+  address of the website, which a host often makes from the name you give the project.
+- A browser keeps the password's key until the tab is closed, so reloading the page does
+  not ask again.
+- Exporting again with the **same password** leaves the files of slides that did not
+  change as they were, so a host (or a repository) gets only what changed. With a new
+  password, every file is new.
+- A website that was online **without a password** before was public then: its old
+  files may still be in a repository's history or in someone's browser.
+
+A browser reads a locked website only from a web address (`https://…`, or
+`http://localhost`): opened from the disk, the page says so instead of asking for the
+password. **Watch it** in Suit shows it from a web server of its own; without Suit, run
+`python3 -m http.server` in the folder and open <http://localhost:8000>. Each video is
+fetched whole and decrypted before it plays, so a locked slide starts once its video has
+arrived; the player fetches the next ones while one plays.
+
 ### Watching it
 
-Open `index.html` in a browser. The slide fills the window; the keys are those of
+Open `index.html` in a browser (a locked website from a web address, as above). The slide fills the window; the keys are those of
 **Present**, and so of manim-slides:
 
 | Key | What it does |
@@ -230,7 +270,8 @@ with smaller videos to bring it down.
 
 The website is written to `decks`, next to the deck, like everything else. **Watch it**
 cannot open a browser from inside the container: open `index.html` from the `decks`
-folder on your computer instead.
+folder on your computer instead, or, for a locked website, run `python3 -m http.server`
+in its folder there and open <http://localhost:8000>.
 
 ## Exporting Python
 
@@ -298,7 +339,7 @@ it as `./Suit-….AppImage cli …`. From the project folder it is run as
 | `suit-cli timeline talk.suit.json` | Lists every slide and step with its length and its frames |
 | `suit-cli export talk.suit.json -o talk.py` | Writes the Python file. `--height 270` renders smaller, for speed; `--class-name Talk` names the class. |
 | `suit-cli pdf talk.suit.json` | Writes `talk.pdf` next to the deck, a page for every slide; `--every-step` for a page for every step, `-o` for another name. Needs Manim. |
-| `suit-cli website talk.suit.json` | Writes the website to `talk-website` next to the deck, printing how far it has got. `--height 720` for smaller videos, `--notes` to put the notes on it, `--no-pdf` to leave the PDF out, `--every-step` for its pages, `--no-graphics-card` to encode with the processor, `-o` for another folder. It says at the end what encoded the videos. Needs Manim. |
+| `suit-cli website talk.suit.json` | Writes the website to `talk-website` next to the deck, printing how far it has got. `--height 720` for smaller videos, `--notes` to put the notes on it, `--no-pdf` to leave the PDF out, `--every-step` for its pages, `--no-graphics-card` to encode with the processor, `-o` for another folder, `--password-file secret.txt` to lock it with the password on the first line of that file (`--password-file -` reads it from standard input, so it stays out of the shell's history). It says at the end what encoded the videos. Needs Manim. |
 | `suit-cli sample -o sample.suit.json` | Writes the sample deck |
 | `suit-cli doctor` | Says which Python and which LaTeX Suit uses, and has them draw a text and a formula: what to run when the canvas stays empty. |
 | `suit-cli signature` | Prints the catalogue of objects, actions and animations as JSON |

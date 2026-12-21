@@ -25,6 +25,7 @@ use suit_render::{Clip, Sidecar, Snapshot, Snapshots};
 
 pub use suit_export::{
     pdf::Pages,
+    serve,
     site::{Job, Progress, Report},
 };
 use suit_sig::Signature;
@@ -444,12 +445,13 @@ impl Session {
             processor_only: choices.processor_only,
             snapshots,
             sidecar,
+            password: choices.password,
         })
     }
 }
 
 /// How a website of the deck is to be made.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct WebsiteChoices {
     /// The height of the videos, if not the deck's.
     pub height: Option<u32>,
@@ -459,4 +461,7 @@ pub struct WebsiteChoices {
     pub pdf: Option<Pages>,
     /// Whether the processor encodes the videos even where a graphics card could.
     pub processor_only: bool,
+    /// The password only those who are to watch the slides know, if they are to be locked
+    /// with one.
+    pub password: Option<String>,
 }

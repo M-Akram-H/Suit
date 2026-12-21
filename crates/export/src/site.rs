@@ -6,7 +6,7 @@
 //! host serves as it is.
 
 use std::{
-    collections::hash_map::DefaultHasher,
+    collections::{HashMap, hash_map::DefaultHasher},
     fs,
     hash::{Hash, Hasher},
     io::{BufRead, BufReader},
@@ -28,7 +28,10 @@ use suit_core::Deck;
 use suit_render::{Failure, Prober, Sidecar, Snapshots, Watch};
 use suit_sig::Signature;
 
-use crate::pdf::{self, Pages};
+use crate::{
+    lock::{self, Lock},
+    pdf::{self, Pages},
+};
 
 const RENDER: &str = include_str!("render.py");
 const INDEX: &str = include_str!("../assets/site/index.html");
@@ -53,13 +56,21 @@ const CARD_FAILED: i32 = 4;
 const STAGING: &str = ".suit-new";
 
 /// The files of the folder that every export writes anew. Anything else in it is left alone.
-const OURS: [&str; 5] = [
+const OURS: [&str; 6] = [
     "index.html",
     "player.js",
     "player.css",
     "deck.js",
     "slides.pdf",
+    LOCKED_PDF,
 ];
+
+/// The PDF of a website locked with a password.
+const LOCKED_PDF: &str = "slides.pdf.locked";
+
+/// What the page of a locked website is called until it is opened: the deck's name may be
+/// private too.
+const LOCKED_TITLE: &str = "Protected presentation";
 
 /// What a website is to be made of.
 pub struct Request {
@@ -84,6 +95,9 @@ pub struct Request {
     /// otherwise it is asked for when the PDF needs it.
     pub snapshots: Option<Snapshots>,
     pub sidecar: Sidecar,
+    /// The password the website is to be locked with, if any: then only those who know it
+    /// can watch the slides, read the notes or get the PDF (see [`crate::lock`]).
+    pub password: Option<String>,
 }
 
 /// How far a job has got.
@@ -103,6 +117,9 @@ pub struct Report {
     pub bytes: u64,
     pub slides: usize,
     pub pdf: bool,
+    /// Whether it is locked with a password. A browser then reads it only from a web
+    /// address, not from the disk: see [`crate::serve`].
+    pub locked: bool,
     /// What encoded the videos: `software` for the processor, or a graphics card's
     /// encoder, `nvenc` (NVIDIA), `amf` (AMD) or `qsv` (Intel).
     pub encoder: String,
@@ -330,9 +347,13 @@ fn make(
         processor_only,
         snapshots,
         sidecar,
+        password,
     } = request;
     if checked.has_errors() {
         return Err("The deck has problems; fix the red ones before exporting.".to_owned());
+    }
+    if password.as_deref() == Some("") {
+        return Err("The password is empty.".to_owned());
     }
     ours(&folder)?;
     let stopped = || stop.load(Ordering::Relaxed);
@@ -404,6 +425,7 @@ fn make(
         processor_only,
         snapshots: snapshots.as_ref(),
         sidecar: &sidecar,
+        password: password.as_deref(),
         progress,
         stop,
         placing,
@@ -431,6 +453,7 @@ struct RenderPlan<'a> {
     processor_only: bool,
     snapshots: Option<&'a Snapshots>,
     sidecar: &'a Sidecar,
+    password: Option<&'a str>,
     progress: &'a Mutex<Progress>,
     stop: &'a AtomicBool,
     placing: &'a Mutex<()>,
@@ -459,10 +482,44 @@ fn render_and_place(plan: RenderPlan) -> Result<Report, String> {
             let pages = pdf::pages(deck, snapshots, which)?;
             let path = staging.join("slides.pdf");
             written(&path, fs::write(&path, pdf::write(deck, &pages, title)))?;
-            Some("slides.pdf")
+            Some("slides.pdf".to_owned())
         }
         _ => None,
     };
+
+    // A website with a password has its files encrypted, under new names.
+    let lock = match plan.password {
+        Some(password) => {
+            say(plan.progress, "Locking the slides with the password", None);
+            Some(Lock::for_folder(password, folder)?)
+        }
+        None => None,
+    };
+    let mut renamed: HashMap<&str, String> = HashMap::new();
+    let mut pdf_name = pdf_name;
+    if let Some(lock) = &lock {
+        let files = manifest.slides.len();
+        for (index, made) in manifest.slides.iter().enumerate() {
+            say(
+                plan.progress,
+                "Locking the slides with the password",
+                Some(index as f32 / files.max(1) as f32),
+            );
+            for name in [&made.video, &made.back] {
+                if !renamed.contains_key(name.as_str()) {
+                    renamed.insert(name, seal_file(lock, staging, name)?);
+                }
+            }
+        }
+        let sealed: Vec<&str> = renamed.values().map(String::as_str).collect();
+        keep_only_sealed(&staging.join("videos"), &sealed)?;
+        if let Some(name) = &pdf_name {
+            let sealed = seal_file(lock, staging, name)?;
+            let path = staging.join(LOCKED_PDF);
+            written(&path, fs::rename(staging.join(&sealed), &path))?;
+            pdf_name = Some(LOCKED_PDF.to_owned());
+        }
+    }
 
     // The slides manim-slides made are the deck's, less the skipped ones; their titles
     // come from the deck.
@@ -489,8 +546,8 @@ fn render_and_place(plan: RenderPlan) -> Result<Report, String> {
                 false => "",
             },
             kind: &made.kind,
-            video: &made.video,
-            back: &made.back,
+            video: now_named(&renamed, &made.video),
+            back: now_named(&renamed, &made.back),
             looping: made.looping,
             auto_next: made.auto_next,
             playback_rate: made.playback_rate,
@@ -509,17 +566,41 @@ fn render_and_place(plan: RenderPlan) -> Result<Report, String> {
         height: config.height,
         background: background.clone(),
         notes: plan.notes,
-        pdf: pdf_name,
+        pdf: pdf_name.as_deref(),
         slides,
     };
-    let json = serde_json::to_string_pretty(&player_deck).map_err(|e| e.to_string())?;
-    let deck_js = format!(
-        "// The slides of this website. Written by Suit; exporting again replaces it.\n\
-         window.SUIT_DECK = {json};\n"
-    );
+    let deck_js = match &lock {
+        None => {
+            let json = serde_json::to_string_pretty(&player_deck).map_err(|e| e.to_string())?;
+            format!(
+                "// The slides of this website. Written by Suit; exporting again replaces it.\n\
+                 window.SUIT_DECK = {json};\n"
+            )
+        }
+        Some(lock) => {
+            let json = serde_json::to_string(&player_deck).map_err(|e| e.to_string())?;
+            #[derive(Serialize)]
+            struct Wrapped {
+                locked: lock::Locked,
+            }
+            let locked = Wrapped {
+                locked: lock.lock_deck(&json),
+            };
+            let locked = serde_json::to_string_pretty(&locked).map_err(|e| e.to_string())?;
+            format!(
+                "// The slides of this website, locked with a password. Written by Suit;\n\
+                 // exporting again replaces it.\n\
+                 window.SUIT_DECK = {locked};\n"
+            )
+        }
+    };
+    let shown_title = match lock {
+        Some(_) => LOCKED_TITLE,
+        None => title,
+    };
     let ratio = f64::from(config.width) / f64::from(config.height.max(1));
     let index = INDEX
-        .replace("{{title}}", &escape(title))
+        .replace("{{title}}", &escape(shown_title))
         .replace("{{background}}", &background)
         .replace("{{ratio}}", &format!("{ratio:.6}"));
     for (name, text) in [
@@ -551,12 +632,15 @@ fn render_and_place(plan: RenderPlan) -> Result<Report, String> {
     let _ = fs::remove_dir_all(&videos);
     fs::rename(staging.join("videos"), &videos)
         .map_err(|e| format!("cannot write {}: {e}", videos.display()))?;
-    let readme = README.replace("{{title}}", title);
-    for (name, bytes) in [
-        ("README.md", readme.as_bytes()),
-        ("vercel.json", VERCEL.as_bytes()),
-        ("icon.png", ICON),
-    ] {
+    // The README is the author's to change: it is written again only if it is still the
+    // one Suit wrote, for a website locked the other way.
+    let locked = plan.password.is_some();
+    let path = folder.join("README.md");
+    let before = fs::read_to_string(&path).ok();
+    if before.is_none_or(|before| before == readme(title, !locked)) {
+        written(&path, fs::write(&path, readme(title, locked)))?;
+    }
+    for (name, bytes) in [("vercel.json", VERCEL.as_bytes()), ("icon.png", ICON)] {
         let path = folder.join(name);
         if !path.exists() {
             written(&path, fs::write(&path, bytes))?;
@@ -567,9 +651,83 @@ fn render_and_place(plan: RenderPlan) -> Result<Report, String> {
         bytes: size(folder),
         slides: manifest.slides.len(),
         pdf: pdf_name.is_some(),
+        locked,
         encoder,
     })
 }
+
+/// What the file Manim called `name` is called now.
+fn now_named<'a>(renamed: &'a HashMap<&str, String>, name: &'a str) -> &'a str {
+    renamed.get(name).map_or(name, String::as_str)
+}
+
+/// Encrypts the file `name` of `staging` and puts it under the name it now goes by, which
+/// is returned. The file as it was goes.
+fn seal_file(lock: &Lock, staging: &Path, name: &str) -> Result<String, String> {
+    let path = staging.join(name);
+    let plain = fs::read(&path).map_err(|e| format!("cannot read {}: {e}", path.display()))?;
+    let sealed = lock.seal(&plain);
+    let new = lock::sealed_name(name, &sealed);
+    let target = staging.join(&new);
+    written(&target, fs::write(&target, &sealed))?;
+    fs::remove_file(&path).map_err(|e| format!("cannot remove {}: {e}", path.display()))?;
+    Ok(new)
+}
+
+/// Removes every file of `videos` that is not one of the `sealed`, so that nothing goes
+/// online unencrypted by mistake.
+fn keep_only_sealed(videos: &Path, sealed: &[&str]) -> Result<(), String> {
+    let Ok(entries) = fs::read_dir(videos) else {
+        return Ok(());
+    };
+    for entry in entries.flatten() {
+        let name = format!("videos/{}", entry.file_name().to_string_lossy());
+        if !sealed.contains(&name.as_str()) {
+            let path = entry.path();
+            let gone = match entry.file_type() {
+                Ok(kind) if kind.is_dir() => fs::remove_dir_all(&path),
+                _ => fs::remove_file(&path),
+            };
+            gone.map_err(|e| format!("cannot remove {}: {e}", path.display()))?;
+        }
+    }
+    Ok(())
+}
+
+/// The README of a website: how to watch it and put it online.
+fn readme(title: &str, locked: bool) -> String {
+    let (title, about) = match locked {
+        false => (
+            title,
+            "Open `index.html` in a browser to watch it on this computer.\n",
+        ),
+        true => (LOCKED_TITLE, LOCKED_README),
+    };
+    README
+        .replace("{{title}}", title)
+        .replace("{{about}}", about)
+}
+
+/// What the README of a website locked with a password says about it.
+const LOCKED_README: &str = "It is locked with a password.
+
+## The password
+
+The slides, their notes and the PDF are encrypted with the password they were exported
+with. Anyone may get these files from the host, but only someone who knows the password
+can watch the slides: the page asks for it, and the browser decrypts the slides itself.
+Nothing in this folder gives the password away. Nobody can get it back either, if it is
+forgotten: export again from Suit with a new one. A short password can be found by trying
+many, so choose a long one, of several words.
+
+What the password does not hide: how many files there are and how big they are, and the
+address the host gives the website.
+
+A browser reads a locked presentation only from a web address (`https://…`, or
+`http://localhost`), not from a file opened from the disk. To watch it on this computer,
+press *Watch it* in Suit after exporting, or run `python3 -m http.server` in this folder
+and open <http://localhost:8000>.
+";
 
 /// How a run of the render script ended, short of failing.
 enum Ended {

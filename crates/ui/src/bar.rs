@@ -340,7 +340,7 @@ impl SuitApp {
             if response.clicked() {
                 match index {
                     0 => self.dialog = Some(Dialog::Pdf(PdfForm::default())),
-                    1 => self.dialog = Some(Dialog::Website(WebsiteForm::default())),
+                    1 => self.dialog = Some(Dialog::Website(self.website_choices())),
                     _ => {
                         self.notice = Some(match self.session.export() {
                             Ok(path) => format!("Exported to {}", path.display()),

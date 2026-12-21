@@ -139,6 +139,113 @@ body.no-pointer * {
   text-align: center;
 }
 
+/* ── A presentation locked with a password ─────────────────────────────── */
+
+#lock {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 30;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  width: min(360px, calc(100vw - 32px));
+  box-sizing: border-box;
+  padding: 26px 24px 22px;
+  border-radius: 16px;
+  background: var(--panel);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.4);
+  text-align: center;
+}
+
+#lock svg {
+  width: 30px;
+  height: 30px;
+  fill: var(--dim);
+}
+
+#lock h1 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+#lock p {
+  margin: 0;
+  color: var(--dim);
+}
+
+#lock input,
+#lock button {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font: inherit;
+}
+
+#lock input {
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--ink);
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+#lock button {
+  border: 0;
+  background: var(--accent);
+  color: #0b1d23;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#lock button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+#lock input:focus-visible,
+#lock button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+#lock .said {
+  color: var(--ink);
+}
+
+#lock .said.wrong {
+  color: #ff8a80;
+}
+
+#lock.shake {
+  animation: shake 0.3s;
+}
+
+@keyframes shake {
+  25% {
+    transform: translate(calc(-50% - 6px), -50%);
+  }
+  75% {
+    transform: translate(calc(-50% + 6px), -50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #lock.shake {
+    animation: none;
+  }
+}
+
+/* Nothing to work until the slides are opened. */
+body.locked #controls {
+  display: none;
+}
+
 /* ── Controls ──────────────────────────────────────────────────────────── */
 
 #controls {
@@ -186,6 +293,11 @@ body.idle #controls {
 #controls button:hover,
 #controls a:hover {
   background: rgba(255, 255, 255, 0.1);
+}
+
+#controls a.busy {
+  cursor: progress;
+  opacity: 0.6;
 }
 
 #controls button:focus-visible,

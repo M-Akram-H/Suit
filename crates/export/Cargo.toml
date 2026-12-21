@@ -18,6 +18,9 @@ serde_json.workspace = true
 tiny-skia.workspace = true
 pdf-writer = "0.15"
 miniz_oxide = "0.9"
+# Locking a website with a password: the same AES-GCM and PBKDF2 the browser has.
+ring = "0.17.14"
+base64 = "0.23.1"
 
 [lints]
 workspace = true

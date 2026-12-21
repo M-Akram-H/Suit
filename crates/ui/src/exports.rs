@@ -3,12 +3,15 @@
 use std::path::{Path, PathBuf};
 
 use eframe::egui::{self, Align2, RichText};
-use suit_engine::{Job, Pages, Preview, Session, WebsiteChoices};
+use suit_engine::{Job, Pages, Preview, Session, WebsiteChoices, serve};
 
 use crate::{SuitApp, style};
 
 /// Vercel's free plan takes no more than this in one upload from its command line.
 const VERCEL_FREE: u64 = 100_000_000;
+
+/// A password shorter than this is worth a word: it can be found by trying.
+const SHORT_PASSWORD: usize = 10;
 
 /// How a PDF is to be made.
 #[derive(Clone, Copy, Default)]
@@ -17,7 +20,7 @@ pub struct PdfForm {
 }
 
 /// How a website is to be made.
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 pub struct WebsiteForm {
     /// The height of the videos; `None` for the deck's own.
     pub height: Option<u32>,
@@ -26,6 +29,10 @@ pub struct WebsiteForm {
     pub pages: Pages,
     /// Whether a graphics card may encode the videos.
     pub graphics_card: bool,
+    /// Whether it is locked with a password, and the password, typed twice.
+    pub locked: bool,
+    pub password: String,
+    pub again: String,
 }
 
 impl Default for WebsiteForm {
@@ -36,8 +43,34 @@ impl Default for WebsiteForm {
             pdf: true,
             pages: Pages::Slides,
             graphics_card: true,
+            locked: false,
+            password: String::new(),
+            again: String::new(),
         }
     }
+}
+
+impl WebsiteForm {
+    /// Why the website cannot be locked with the password as it is typed, if it cannot.
+    fn password_problem(&self) -> Option<&'static str> {
+        match self.locked {
+            false => None,
+            true if self.password.is_empty() => Some("Choose a password."),
+            true if self.password != self.again => {
+                Some("Type the same password twice: they differ.")
+            }
+            true => None,
+        }
+    }
+}
+
+/// A website made, to be looked at.
+#[derive(Clone)]
+pub struct Made {
+    pub folder: PathBuf,
+    /// Whether it is locked with a password: then it is watched from a web server of this
+    /// computer's own, as a browser reads it only from a web address.
+    pub locked: bool,
 }
 
 /// What the window answered.
@@ -177,8 +210,20 @@ impl SuitApp {
             if form.pdf {
                 ui.indent("pages", |ui| pages_choice(ui, &mut form.pages));
             }
+            let who = match form.locked {
+                true => "Anyone with the password can read them.",
+                false => "Anyone who opens the website can read them.",
+            };
             ui.checkbox(&mut form.notes, "Put my notes on it, shown with N")
-                .on_hover_text("Anyone who opens the website can read them.");
+                .on_hover_text(who);
+            ui.checkbox(&mut form.locked, "Lock it with a password")
+                .on_hover_text(
+                    "Only those you tell the password can watch the slides, read the notes \
+                     or get the PDF: they are encrypted with it, and the page asks for it.",
+                );
+            if form.locked {
+                ui.indent("password", |ui| password_fields(ui, form));
+            }
             ui.checkbox(
                 &mut form.graphics_card,
                 "Encode the videos with the graphics card, if it can",
@@ -202,12 +247,22 @@ impl SuitApp {
                 }
                 (Err(_), None) => {}
             }
-            answer = buttons(ui, blocked.is_none() && self.website.is_none());
+            let ready = blocked.is_none() && self.website.is_none();
+            answer = buttons(ui, ready && form.password_problem().is_none());
         });
         if let (Answer::Export, Ok(folder)) = (&answer, folder) {
-            self.start_website(folder, *form);
+            self.website_choices = Some((folder.clone(), form.clone()));
+            self.start_website(folder, form.clone());
         }
         answer
+    }
+
+    /// The choices the website of this deck was last made with, or the usual ones.
+    pub(crate) fn website_choices(&self) -> WebsiteForm {
+        match (&self.website_choices, self.session.website_folder()) {
+            (Some((made, form)), Ok(folder)) if *made == folder => form.clone(),
+            _ => WebsiteForm::default(),
+        }
     }
 
     fn start_website(&mut self, folder: PathBuf, form: WebsiteForm) {
@@ -220,6 +275,7 @@ impl SuitApp {
             notes: form.notes,
             pdf: form.pdf.then_some(form.pages),
             processor_only: !form.graphics_card,
+            password: form.locked.then_some(form.password),
         };
         match self.session.website(folder, choices, sidecar) {
             Ok(request) => {
@@ -241,8 +297,12 @@ impl SuitApp {
             match outcome {
                 Ok(report) => {
                     let megabytes = report.bytes as f64 / 1e6;
+                    let locked = match report.locked {
+                        true => ", locked with its password",
+                        false => "",
+                    };
                     let mut said = format!(
-                        "Website written to {}, next to the deck ({megabytes:.1} MB).",
+                        "Website written to {}, next to the deck{locked} ({megabytes:.1} MB).",
                         file_name(&report.folder)
                     );
                     if report.bytes > VERCEL_FREE {
@@ -252,7 +312,10 @@ impl SuitApp {
                         );
                     }
                     self.notice = Some(said);
-                    self.made_website = Some(report.folder);
+                    self.made_website = Some(Made {
+                        folder: report.folder,
+                        locked: report.locked,
+                    });
                 }
                 Err(problem) => self.notice = Some(format!("Website not written: {problem}")),
             }
@@ -277,18 +340,58 @@ impl SuitApp {
                 .request_repaint_after(std::time::Duration::from_millis(250));
             ui.separator();
         }
-        if let Some(folder) = self.made_website.clone()
+        if let Some(made) = self.made_website.clone()
             && self.notice.is_some()
-        {
-            let index = folder.join("index.html");
-            if ui
+            && ui
                 .small_button("Watch it")
                 .on_hover_text("Open the website in your browser")
                 .clicked()
-                && let Err(problem) = open_with_the_system(&index)
-            {
-                self.notice = Some(problem);
+            && let Err(problem) = watch(&made)
+        {
+            self.notice = Some(problem);
+        }
+    }
+}
+
+/// The two fields of a website's password, and what is to be known about it.
+fn password_fields(ui: &mut egui::Ui, form: &mut WebsiteForm) {
+    egui::Grid::new("website password")
+        .num_columns(2)
+        .spacing([8.0, 4.0])
+        .show(ui, |ui| {
+            for (label, text) in [("Password", &mut form.password), ("Again", &mut form.again)] {
+                let label = ui.label(label);
+                let field = egui::TextEdit::singleline(text)
+                    .password(true)
+                    .desired_width(200.0);
+                ui.add(field).labelled_by(label.id);
+                ui.end_row();
             }
+        });
+    let typed = !form.password.is_empty() && !form.again.is_empty();
+    if let Some(problem) = form.password_problem().filter(|_| typed) {
+        ui.colored_label(style::WARNING, problem);
+    } else if typed && form.password.chars().count() < SHORT_PASSWORD {
+        ui.colored_label(
+            style::WARNING,
+            "A short password can be found by trying many; one of several words is safer.",
+        );
+    }
+    ui.weak(
+        "The slides, the notes and the PDF are encrypted with it. Nobody can get it back \
+         if it is lost: export again with a new one.",
+    );
+}
+
+/// Opens a website made in the browser: from the disk, or from a web server of this
+/// computer's own if it is locked, as a browser reads a locked one only from there.
+fn watch(made: &Made) -> Result<(), String> {
+    match made.locked {
+        false => open_with_the_system(made.folder.join("index.html")),
+        true => {
+            let address = serve::serve(&made.folder)
+                .map_err(|e| format!("Could not show the website on this computer: {e}"))?;
+            open_with_the_system(address)
         }
     }
 }
@@ -302,7 +405,8 @@ fn file_name(path: &Path) -> String {
 
 /// Opens `page` with what the system opens it with: a web page in the browser, a folder
 /// in the file manager.
-pub(crate) fn open_with_the_system(page: &Path) -> Result<(), String> {
+pub(crate) fn open_with_the_system(page: impl AsRef<std::ffi::OsStr>) -> Result<(), String> {
+    let page = page.as_ref();
     let mut command = if cfg!(windows) {
         let mut command = std::process::Command::new("cmd");
         command.args(["/C", "start", ""]);
@@ -312,10 +416,10 @@ pub(crate) fn open_with_the_system(page: &Path) -> Result<(), String> {
     } else {
         std::process::Command::new("xdg-open")
     };
-    let mut opened = command
-        .arg(page)
-        .spawn()
-        .map_err(|e| format!("Could not open it ({e}). Open {} yourself.", page.display()))?;
+    let mut opened = command.arg(page).spawn().map_err(|e| {
+        let page = page.to_string_lossy();
+        format!("Could not open it ({e}). Open {page} yourself.")
+    })?;
     // It hands the page on and leaves; somebody has to see it go.
     std::thread::spawn(move || opened.wait());
     Ok(())

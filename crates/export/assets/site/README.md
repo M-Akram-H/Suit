@@ -1,8 +1,7 @@
 # {{title}}
 
 A presentation made with [Suit](https://github.com/M-Akram-H/Suit) and Manim, as a website.
-Open `index.html` in a browser to watch it on this computer.
-
+{{about}}
 ## Watching
 
 | Key | What it does |

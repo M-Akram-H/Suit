@@ -85,8 +85,11 @@ pub struct SuitApp {
     settled: u32,
     /// The website being made, if one is.
     website: Option<suit_engine::Job>,
-    /// The folder of the website made last, to be looked at.
-    made_website: Option<PathBuf>,
+    /// The website made last, to be looked at.
+    made_website: Option<exports::Made>,
+    /// What the website of a deck was last made with, and where it went: offered again for
+    /// that deck until Suit closes. Its password is never written down.
+    website_choices: Option<(PathBuf, exports::WebsiteForm)>,
     /// The step that was copied, to be pasted.
     clipboard: Option<Command>,
     /// The decks opened lately, if they are remembered (they are not in the tests).
@@ -148,6 +151,7 @@ impl SuitApp {
             settled: 0,
             website: None,
             made_website: None,
+            website_choices: None,
             clipboard: None,
             recent: None,
             keeper: None,

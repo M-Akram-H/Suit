@@ -12,6 +12,7 @@ use std::{
 use suit_check::check;
 use suit_core::Deck;
 use suit_export::{
+    lock::{self, Lock},
     pdf::Pages,
     site::{Job, Request},
 };
@@ -52,6 +53,7 @@ fn request(folder: &Path, height: u32) -> Request {
         processor_only: false,
         snapshots: None,
         sidecar: Sidecar::locate(Path::new(env!("CARGO_MANIFEST_DIR"))),
+        password: None,
     }
 }
 
@@ -210,6 +212,75 @@ fn a_deck_becomes_a_folder_that_any_web_host_serves() {
     let deck = fs::read_to_string(folder.join("deck.js")).unwrap();
     assert!(!deck.contains("Welcome everyone."), "nor the notes");
     let _ = fs::remove_dir_all(&folder);
+}
+
+#[test]
+#[ignore = "needs Manim"]
+fn a_website_locked_with_a_password_gives_nothing_away_without_it() {
+    let _alone = alone();
+    let folder = folder("locked");
+    let mut locked = request(&folder, 144);
+    locked.password = Some("correct horse battery staple".to_owned());
+    let report = Job::start(locked)
+        .wait(|_| {})
+        .expect("the website is made");
+    assert!(report.locked);
+    assert!(!folder.join("slides.pdf").exists());
+    assert!(folder.join("slides.pdf.locked").is_file());
+    let videos: Vec<String> = fs::read_dir(folder.join("videos"))
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
+        .collect();
+    assert_eq!(videos.len(), 12);
+    assert!(
+        videos.iter().all(|name| name.ends_with(".mp4.locked")),
+        "{videos:?}"
+    );
+
+    // The title, the slides' titles and the notes are nowhere to be read.
+    for name in ["index.html", "deck.js", "README.md"] {
+        let text = fs::read_to_string(folder.join(name)).unwrap();
+        for secret in ["Sample", "Graph", "Welcome everyone"] {
+            assert!(!text.contains(secret), "{name} says {secret}");
+        }
+    }
+    let deck_js = fs::read_to_string(folder.join("deck.js")).unwrap();
+    assert!(lock::read_deck_js(&deck_js).is_some());
+
+    // With the password, everything opens: the deck says where its videos are, and they
+    // are the videos Manim made.
+    let key = Lock::for_folder("correct horse battery staple", &folder).unwrap();
+    let locked = lock::read_deck_js(&deck_js).unwrap();
+    let sealed = base64_decode(&locked.deck);
+    let shown = key.open(&sealed).expect("the deck opens with the password");
+    let shown: serde_json::Value = serde_json::from_slice(&shown).unwrap();
+    assert_eq!(shown["title"], "Sample <talk>");
+    assert_eq!(shown["pdf"], "slides.pdf.locked");
+    let first = shown["slides"][0]["video"].as_str().unwrap();
+    let video = key.open(&fs::read(folder.join(first)).unwrap()).unwrap();
+    assert_eq!(&video[4..8], b"ftyp", "an MP4");
+    let pdf = key
+        .open(&fs::read(folder.join("slides.pdf.locked")).unwrap())
+        .unwrap();
+    assert!(pdf.starts_with(b"%PDF-"));
+    assert!(Lock::with_salt("wrong", [0; 16], 1).open(&sealed).is_none());
+
+    // Exported again without a password, it is an ordinary website once more.
+    Job::start(request(&folder, 144))
+        .wait(|_| {})
+        .expect("made again");
+    assert!(folder.join("slides.pdf").is_file());
+    assert!(!folder.join("slides.pdf.locked").exists());
+    let readme = fs::read_to_string(folder.join("README.md")).unwrap();
+    assert!(readme.starts_with("# Sample <talk>"), "{readme}");
+    let _ = fs::remove_dir_all(&folder);
+}
+
+fn base64_decode(text: &str) -> Vec<u8> {
+    use base64::Engine;
+    base64::engine::general_purpose::STANDARD
+        .decode(text)
+        .unwrap()
 }
 
 #[test]

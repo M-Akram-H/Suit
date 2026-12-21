@@ -7,7 +7,7 @@ use suit_engine::library::Library;
 use crate::{
     SuitApp,
     bar::{AfterDiscard, Dialog, Mode},
-    exports::{PdfForm, WebsiteForm},
+    exports::PdfForm,
     library::LibraryView,
     settings::DeckForm,
     stage::{MORE, PALETTE},
@@ -440,7 +440,7 @@ impl SuitApp {
             }
             Act::Pdf => self.dialog = Some(Dialog::Pdf(PdfForm::default())),
             Act::Website if self.website.is_none() => {
-                self.dialog = Some(Dialog::Website(WebsiteForm::default()));
+                self.dialog = Some(Dialog::Website(self.website_choices()));
             }
             Act::Website => self.notice = Some("A website is being made already.".to_owned()),
             Act::Python => {

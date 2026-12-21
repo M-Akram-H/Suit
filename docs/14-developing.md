@@ -55,7 +55,8 @@ crates/sig           the catalogue (builtin.rs), its types, Manim's colours
 crates/check         the checker
 crates/codegen       export and probes; formula.rs; probe.py, plot.py, tangent.py
 crates/render        the Python sidecar; server.py
-crates/export        the PDF (pdf.rs), the website (site.rs, render.py, assets/site/)
+crates/export        the PDF (pdf.rs), the website (site.rs, render.py, assets/site/),
+                     its password (lock.rs) and a server to watch it here (serve.rs)
 crates/engine        the session: edit.rs, preview.rs, present.rs, pictures.rs,
                      recovery.rs, library.rs; library/ holds the built-in pieces
 crates/ui            the window: one file per panel

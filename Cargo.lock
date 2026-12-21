@@ -3391,8 +3391,10 @@ dependencies = [
 name = "suit-export"
 version = "1.0.1"
 dependencies = [
+ "base64",
  "miniz_oxide 0.9.1",
  "pdf-writer",
+ "ring",
  "serde",
  "serde_json",
  "suit-check",

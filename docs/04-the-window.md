@@ -50,7 +50,7 @@ website….
 | *Asking Manim…* | Manim is working out what the deck looks like. After four seconds a **Stop** button appears, in case it never finishes. |
 | *Updating the slides after this one…* | The slide you are on is up to date; Manim is redoing the slides after it, which the change may have moved. **Stop** appears here too. |
 | *Preview stopped: …* | Manim could not run the deck. The reason is given (all of it when the pointer rests on it); **Try again** asks once more. |
-| *Website: …* | A website of the deck is being made, and how far it has got. **Stop** stops it. When it is done, the bar says where it went and **Watch it** opens it in your browser. |
+| *Website: …* | A website of the deck is being made, and how far it has got. **Stop** stops it. When it is done, the bar says where it went and **Watch it** opens it in your browser (a website locked with a password from a web server only your computer can reach). |
 | ✓ **Ready to export** / ⚠ **2 problems** | Whether the deck has problems. A click shows or hides the list of them, which also opens by itself when there are some ([chapter 11](11-problems.md)). |
 | on the right | Number of slides, the length of the deck, and its size and frame rate. |
 

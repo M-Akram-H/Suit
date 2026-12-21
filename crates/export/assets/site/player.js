@@ -6,12 +6,21 @@
 // rests on its last picture until the next key. The next video is loaded while one
 // plays, and a new one is only shown once its first picture is there, so that moving on
 // never flashes the background.
+//
+// A deck locked with a password comes encrypted (AES-GCM, with a key made from the
+// password by PBKDF2): the page asks for the password, and every file is decrypted here,
+// with the browser's own Web Crypto, before it is shown.
 
-(() => {
+(async () => {
   "use strict";
 
-  const deck = window.SUIT_DECK;
   const $ = (selector) => document.querySelector(selector);
+  const given = window.SUIT_DECK;
+  // A locked deck is played once it has been opened with its password; `key` decrypts its
+  // files.
+  const [deck, key] = given && given.locked ? await unlock(given.locked) : [given, null];
+  if (!deck) return;
+  const locked = Boolean(key);
   const body = document.body;
   const screen = $("#screen");
   const slides = (deck && deck.slides) || [];
@@ -49,10 +58,37 @@
 
   // ── Videos ────────────────────────────────────────────────────────────
   const clips = new Map();
+  // Locked files being decrypted, or decrypted: their names, and their addresses to come.
+  const opened = new Map();
+  // The elements whose locked file is not there yet, and when it will be.
+  const opening = new WeakMap();
+
+  /** The address of the locked file `name`, decrypted once however often it is shown. */
+  function open(name) {
+    let address = opened.get(name);
+    if (!address) {
+      address = unlocked(key, name);
+      // So that a file that could not be had is asked for again next time.
+      address.catch(() => opened.get(name) === address && opened.delete(name));
+      opened.set(name, address);
+    }
+    return address;
+  }
+
+  /** Lets go of the decrypted files that no slide nearby shows. */
+  function letGo() {
+    const used = new Set([...clips.values()].map((element) => element.dataset.source));
+    for (const [name, address] of opened) {
+      if (!used.has(name)) {
+        opened.delete(name);
+        address.then(URL.revokeObjectURL, () => {});
+      }
+    }
+  }
 
   function clip(i, back) {
-    const key = `${i}${back ? "b" : "f"}`;
-    let element = clips.get(key);
+    const name = `${i}${back ? "b" : "f"}`;
+    let element = clips.get(name);
     if (element) return element;
     const slide = slides[i];
     const source = back ? slide.back : slide.video;
@@ -78,25 +114,45 @@
     element.addEventListener("error", () => {
       if (element === current) tell(`Slide ${i + 1} could not be loaded (${source}).`);
     });
-    element.dataset.key = key;
-    element.src = source;
+    element.dataset.key = name;
+    element.dataset.source = source;
+    if (locked) {
+      const ready = open(source).then(
+        (address) => {
+          opening.delete(element);
+          element.src = address;
+        },
+        (error) => {
+          // Another try makes another element.
+          if (clips.get(name) === element) clips.delete(name);
+          element.remove();
+          if (element === current) tell(`Slide ${i + 1} could not be loaded: ${error.message}.`);
+          throw error;
+        },
+      );
+      ready.catch(() => {});
+      opening.set(element, ready);
+    } else {
+      element.src = source;
+    }
     screen.append(element);
-    clips.set(key, element);
+    clips.set(name, element);
     return element;
   }
 
   /** Lets go of the videos far from the slide showing, so a long deck does not fill the
       memory of a phone; and starts loading the ones likely to be wanted next. */
   function tidy() {
-    for (const [key, element] of clips) {
-      const slide = parseInt(key, 10);
+    for (const [name, element] of clips) {
+      const slide = parseInt(name, 10);
       if (Math.abs(slide - at) > 2 && element !== visible && element !== current) {
         element.removeAttribute("src");
         if (element.load) element.load();
         element.remove();
-        clips.delete(key);
+        clips.delete(name);
       }
     }
+    if (locked) letGo();
     if (at + 1 < count) clip(at + 1, false);
     if (at > 0) clip(at - 1, false);
   }
@@ -146,9 +202,25 @@
     endingLoop = false;
     run = held ? "held" : "playing";
     tell(null);
-    const slide = slides[i];
     const element = clip(i, back);
     current = element;
+    const pending = opening.get(element);
+    if (pending) {
+      // A locked slide is shown once it has been decrypted.
+      waiting(true);
+      update();
+      pending.then(
+        () => mine === generation && show(i, back, element, mine, held),
+        () => mine === generation && waiting(false),
+      );
+      return;
+    }
+    show(i, back, element, mine, held);
+  }
+
+  /** Shows `element`, slide `i` forwards or backwards, from its start. */
+  function show(i, back, element, mine, held) {
+    const slide = slides[i];
     if (element.tagName === "IMG") {
       run = "ended";
       reveal(element, mine);
@@ -476,9 +548,31 @@
   // ── Setting up ────────────────────────────────────────────────────────
 
   body.classList.toggle("has-notes", Boolean(deck.notes));
-  if (deck.pdf) {
+  if (deck.pdf && !locked) {
     $("#pdf").href = deck.pdf;
     $("#pdf").hidden = false;
+  } else if (deck.pdf) {
+    // Decrypted when it is asked for, and then downloaded as any other.
+    const link = $("#pdf");
+    let address = null;
+    link.href = "#";
+    link.hidden = false;
+    link.addEventListener("click", async (event) => {
+      if (address) return;
+      event.preventDefault();
+      if (link.classList.contains("busy")) return;
+      link.classList.add("busy");
+      try {
+        address = await unlocked(key, deck.pdf);
+        link.href = address;
+        link.download = "slides.pdf";
+        link.click();
+      } catch (error) {
+        tell(`The PDF could not be loaded: ${error.message}.`);
+      } finally {
+        link.classList.remove("busy");
+      }
+    });
   }
   if (!canFill) $("#full").hidden = true;
 
@@ -514,4 +608,191 @@
 
   stir();
   load(named() ?? 0, false, options.startPaused);
+
+  // ── A deck locked with a password ─────────────────────────────────────
+
+  /** Asks for the password of a locked deck. Gives the deck, and the key that decrypts its
+      files, once it has opened with it; or nothing, if it cannot be opened here. */
+  async function unlock(locked) {
+    const body = document.body;
+    const form = $("#lock");
+    const field = $("#password");
+    const button = form.querySelector("button");
+    const said = form.querySelector(".said");
+    const cannot = (problem) => {
+      $("#problem").textContent = problem;
+      $("#problem").hidden = false;
+      return [null, null];
+    };
+    body.classList.add("locked");
+
+    if (locked.version !== 1) {
+      return cannot("This presentation was made by a newer Suit than its player knows.");
+    }
+    if (!window.isSecureContext || !window.crypto || !crypto.subtle) {
+      return cannot(
+        "This presentation is protected, and a browser opens it only from a secure " +
+          "address: one that starts with https://, or http://localhost.",
+      );
+    }
+    // A page opened from the disk may show the files next to it, but most browsers do not
+    // let it read them, and the slides have to be read to be decrypted.
+    const readable = () =>
+      fetch("deck.js").then(
+        (answer) => answer.ok,
+        () => false,
+      );
+    if (location.protocol === "file:" && !(await readable())) {
+      return cannot(
+        "This presentation is protected, so a browser opens it only from a web address, " +
+          "not from the disk. Put it online, or in its folder run " +
+          "“python3\u00a0-m\u00a0http.server” and open http://localhost:8000.",
+      );
+    }
+
+    const salt = bytes(locked.salt);
+    const sealed = bytes(locked.deck);
+    const remember = `suit-key:${locked.salt}`;
+    const open = async (key) => {
+      const plain = await decrypt(key, sealed);
+      return [JSON.parse(new TextDecoder().decode(plain)), key];
+    };
+    const opened = ([deck, key]) => {
+      body.classList.remove("locked");
+      form.hidden = true;
+      if (deck.title) document.title = deck.title;
+      return [deck, key];
+    };
+
+    // The key, if the password was given in this tab before: a reload does not ask again.
+    try {
+      const kept = sessionStorage.getItem(remember);
+      if (kept) return opened(await open(await aesKey(bytes(kept))));
+    } catch (_) {
+      forget(remember);
+    }
+
+    const say = (text, wrong = false) => {
+      said.textContent = text || "";
+      said.hidden = !text;
+      said.classList.toggle("wrong", wrong);
+    };
+    form.hidden = false;
+    field.focus();
+    field.addEventListener("input", () => say(null));
+    const answer = await new Promise((resolve) => {
+      let busy = false;
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        if (busy || !field.value) return;
+        busy = true;
+        button.disabled = true;
+        say("Opening…");
+        try {
+          // As typed, and in the two ways an accented letter can be written.
+          const typed = field.value;
+          for (const password of new Set([typed, typed.normalize("NFC"), typed.normalize("NFD")])) {
+            const raw = await derive(password, salt, locked.iterations);
+            const answer = await open(await aesKey(raw)).catch(() => null);
+            if (answer) {
+              try {
+                sessionStorage.setItem(remember, base64(raw));
+              } catch (_) {
+                // Not kept; a reload asks again.
+              }
+              return resolve(answer);
+            }
+          }
+          say("That is not the password.", true);
+          form.classList.remove("shake");
+          void form.offsetWidth;
+          form.classList.add("shake");
+          field.select();
+        } catch (error) {
+          say(`The slides could not be opened: ${(error && error.message) || error}`, true);
+        } finally {
+          busy = false;
+          button.disabled = false;
+        }
+      });
+    });
+    return opened(answer);
+  }
+
+  /** The AES key and the HMAC key `password` makes with `salt`; the first is returned. */
+  async function derive(password, salt, iterations) {
+    const material = await crypto.subtle.importKey(
+      "raw",
+      new TextEncoder().encode(password),
+      "PBKDF2",
+      false,
+      ["deriveBits"],
+    );
+    const made = { name: "PBKDF2", hash: "SHA-256", salt, iterations };
+    const bits = await crypto.subtle.deriveBits(made, material, 512);
+    return new Uint8Array(bits).slice(0, 32);
+  }
+
+  function aesKey(raw) {
+    return crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]);
+  }
+
+  /** A file as Suit encrypted it: the nonce, then the rest. */
+  function decrypt(key, sealed) {
+    const iv = sealed.subarray(0, 12);
+    return crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, sealed.subarray(12));
+  }
+
+  /** What a locked file was before it was locked, by its name: `….mp4.locked`. */
+  function kind(name) {
+    const ending = name
+      .replace(/\.locked$/, "")
+      .split(".")
+      .pop()
+      .toLowerCase();
+    const kinds = {
+      mp4: "video/mp4",
+      m4v: "video/mp4",
+      webm: "video/webm",
+      mov: "video/quicktime",
+      png: "image/png",
+      jpg: "image/jpeg",
+      jpeg: "image/jpeg",
+      gif: "image/gif",
+      webp: "image/webp",
+      svg: "image/svg+xml",
+      pdf: "application/pdf",
+    };
+    return kinds[ending] || "";
+  }
+
+  /** The locked file `name`, fetched and decrypted, as an address the page can show. */
+  async function unlocked(key, name) {
+    const answer = await fetch(name);
+    if (!answer.ok) throw new Error(`${answer.status} ${answer.statusText}`.trim());
+    const sealed = new Uint8Array(await answer.arrayBuffer());
+    let plain;
+    try {
+      plain = await decrypt(key, sealed);
+    } catch (_) {
+      throw new Error("it does not open with this password");
+    }
+    return URL.createObjectURL(new Blob([plain], { type: kind(name) }));
+  }
+
+  function bytes(text) {
+    return Uint8Array.from(atob(text), (letter) => letter.charCodeAt(0));
+  }
+
+  function base64(data) {
+    return btoa(String.fromCharCode(...data));
+  }
+
+  function forget(name) {
+    try {
+      sessionStorage.removeItem(name);
+    } catch (_) {
+      // Nothing was kept.
+    }
+  }
 })();

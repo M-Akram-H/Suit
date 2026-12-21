@@ -93,6 +93,10 @@ enum Cmd {
         /// The PDF has a page for every step instead of one per slide
         #[arg(long)]
         every_step: bool,
+        /// Lock the website with the password on the first line of this file (`-` for
+        /// what comes in on standard input): only those who know it can watch the slides
+        #[arg(long, value_name = "FILE")]
+        password_file: Option<PathBuf>,
     },
     /// Print the catalogue of objects, actions and animations as JSON
     Signature,
@@ -191,7 +195,9 @@ fn run(command: Cmd) -> Result<ExitCode, Box<dyn Error>> {
             no_pdf,
             no_graphics_card,
             every_step,
+            password_file,
         } => {
+            let password = password_file.as_deref().map(read_password).transpose()?;
             let session = manim_session(&deck)?;
             let folder = match output {
                 Some(path) => path,
@@ -202,6 +208,7 @@ fn run(command: Cmd) -> Result<ExitCode, Box<dyn Error>> {
                 notes,
                 pdf: (!no_pdf).then(|| pages(every_step)),
                 processor_only: no_graphics_card,
+                password,
             };
             let sidecar = Sidecar::locate(&deck_folder(&deck));
             let job = Job::start(session.website(folder, choices, sidecar)?);
@@ -211,12 +218,22 @@ fn run(command: Cmd) -> Result<ExitCode, Box<dyn Error>> {
             })?;
             let megabytes = report.bytes as f64 / 1e6;
             eprintln!(
-                "Wrote {} slides to {} ({megabytes:.1} MB), their videos encoded by {}. Open \
-                 index.html in it to watch them; its README.md says how to put them online.",
+                "Wrote {} slides to {} ({megabytes:.1} MB), their videos encoded by {}.",
                 report.slides,
                 report.folder.display(),
                 report.encoded_by()
             );
+            match report.locked {
+                false => eprintln!(
+                    "Open index.html in it to watch them; its README.md says how to put them \
+                     online."
+                ),
+                true => eprintln!(
+                    "They are locked with the password. A browser opens them only from a web \
+                     address: to watch them here, run `python3 -m http.server` in the folder \
+                     and open http://localhost:8000. Its README.md says how to put them online."
+                ),
+            }
             if megabytes > 100.0 {
                 eprintln!(
                     "That is more than the 100 MB Vercel's free plan takes in one upload; \
@@ -245,6 +262,24 @@ fn run(command: Cmd) -> Result<ExitCode, Box<dyn Error>> {
         }
     }
     Ok(ExitCode::SUCCESS)
+}
+
+/// The password on the first line of `file`, or of standard input for `-`.
+fn read_password(file: &Path) -> Result<String, Box<dyn Error>> {
+    let text = match file.to_str() {
+        Some("-") => {
+            let mut line = String::new();
+            std::io::stdin().read_line(&mut line)?;
+            line
+        }
+        _ => fs::read_to_string(file)
+            .map_err(|e| format!("cannot read the password from {}: {e}", file.display()))?,
+    };
+    let password = text.lines().next().unwrap_or_default();
+    if password.is_empty() {
+        return Err(format!("there is no password in {}", file.display()).into());
+    }
+    Ok(password.to_owned())
 }
 
 /// The deck at `path`, checked, and refused if it has errors: what Manim is to run.
