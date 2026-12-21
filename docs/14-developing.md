@@ -114,6 +114,7 @@ All of them need the Python with Manim.
 | `tools/introspect.py` | Prints Manim's real signatures for the names the catalogue uses. For when the catalogue is extended. |
 | `tools/gen_colors.py` | Regenerates `crates/sig/src/colors.rs` from Manim's colour constants. |
 | `tools/library.py` | Builds the pieces and templates that come with Suit ([chapter 16](16-the-library.md)): a deck file and a picture for each in `crates/engine/library/`, and the list that compiles them in, `crates/engine/src/builtin_library.rs`. Each is written with the skill's deck library and checked by `suit-cli`. Run it after `cargo build -p suit-cli`; `--pictures` draws every card again with Manim, otherwise only the new ones are. |
+| `tools/check_website.js` | Watches an exported website in Chromium as a visitor would: it plays, Next and Rewind work, the notes and the PDF are there. For a website locked with a password, also that a wrong password is refused, the right one opens it, a reload does not ask again and the page explains itself when opened from the disk. `node tools/check_website.js talk-website [PASSWORD]`; needs Playwright with its Chromium. |
 | `tools/smoke.sh` | Starts the real window on a hidden display, presses the keys a presenter would, and saves a picture after each. Needs Xvfb, openbox, xdotool, ImageMagick and a software Vulkan driver. |
 
 The catalogue check is the one to run after any change to `crates/sig`:
