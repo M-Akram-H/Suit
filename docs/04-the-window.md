@@ -77,7 +77,7 @@ shows the scene as it is after the selected step.
 | Click an object | It is picked: outlined, with its name. Properties shows its settings. |
 | Shift-click another | Both are picked. **Group these…** puts them together. |
 | Drag an object | It moves. What that means is asked where it is not obvious ([chapter 6](06-steps-and-animations.md#dragging-on-the-canvas)). |
-| Double-click a text | The keyboard goes to its words. |
+| Double-click a text | The keyboard goes to its words. **Enter** starts a new line. |
 | Click empty canvas | Nothing is picked. |
 
 Under the canvas are **‹** and **›**, which go to the slide before and after, and

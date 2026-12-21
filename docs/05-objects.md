@@ -13,6 +13,11 @@ the object in some other way.
 A new text, formula or graph takes the keyboard straight away, so its words or its rule
 can be typed at once.
 
+The words of a **Text** or a **Styled text** are typed in a field of several lines, as in
+any editor: **Enter** starts a new line, and the text on the slide breaks there too. A
+text's **line spacing** setting says how far apart the lines are. In a **LaTeX text** a
+line is broken the LaTeX way, with `\\`.
+
 ## What there is
 
 ### Among the tools of Build

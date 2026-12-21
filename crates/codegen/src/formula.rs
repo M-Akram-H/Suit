@@ -111,8 +111,15 @@ fn lex(text: &str) -> Result<Vec<(Token, usize)>, Mistake> {
                 match chars.get(at) {
                     None => return Err(mistake(start, "This text has no closing \".")),
                     Some('"') => break,
+                    // A line break, a tab or a return is written as in Python; any other
+                    // letter after a backslash stands for itself.
                     Some('\\') if at + 1 < chars.len() => {
-                        content.push(chars[at + 1]);
+                        content.push(match chars[at + 1] {
+                            'n' => '\n',
+                            't' => '\t',
+                            'r' => '\r',
+                            other => other,
+                        });
                         at += 2;
                     }
                     Some(&other) => {
@@ -716,7 +723,12 @@ impl Names<'_> {
             Expr::Int(value) => numeral(value.to_string()),
             Expr::Bool(value) => (value.to_string(), WHOLE),
             Expr::Str(value) => {
-                let escaped = value.replace('\\', "\\\\").replace('"', "\\\"");
+                let escaped = value
+                    .replace('\\', "\\\\")
+                    .replace('"', "\\\"")
+                    .replace('\n', "\\n")
+                    .replace('\t', "\\t")
+                    .replace('\r', "\\r");
                 (format!("\"{escaped}\""), WHOLE)
             }
             Expr::Vec3(parts) => {
@@ -912,6 +924,15 @@ mod tests {
         assert_eq!(
             read(&world, r#""say \"hi\"""#, r#""say \"hi\"""#),
             Expr::Str("say \"hi\"".into())
+        );
+        // A text of several lines stays on one, with its breaks written as in Python.
+        assert_eq!(
+            read(&world, r#""one\ntwo\\three""#, r#""one\ntwo\\three""#),
+            Expr::Str("one\ntwo\\three".into())
+        );
+        assert_eq!(
+            read(&world, "\"one\ntwo\"", r#""one\ntwo""#),
+            Expr::Str("one\ntwo".into())
         );
         assert_eq!(
             read(&world, "#58C4DD", "#58c4dd"),

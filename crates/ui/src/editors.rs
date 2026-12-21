@@ -14,6 +14,9 @@ use suit_sig::{AnimParam, AnimParamType, Base, Constant, Param, Pass, Signature,
 
 use crate::style;
 
+/// The type of words.
+const STR: Type = Type::Base(Base::Str);
+
 /// What an editor may refer to: the catalogue, and the objects and values that exist at
 /// this point.
 #[derive(Clone)]
@@ -182,6 +185,9 @@ pub fn args(ui: &mut egui::Ui, scope: &Scope, slots: &[Slot], args: &mut Args) -
                         changed |= match &mut args[index].1 {
                             Arg::Expr(expr) if slot.is_range() => range(ui, scope, expr),
                             Arg::Expr(Expr::Str(text)) if &*slot.name == "code" => code(ui, text),
+                            Arg::Expr(expr) if &*slot.name == "text" && slot.ty == STR => {
+                                expression(ui, scope, expr, words)
+                            }
                             arg => value(ui, scope, &slot.ty, arg),
                         };
                     });
@@ -294,21 +300,28 @@ pub fn value(ui: &mut egui::Ui, scope: &Scope, ty: &Type, arg: &mut Arg) -> bool
         // An object is chosen, never computed.
         Arg::Expr(expr) => match ty {
             Type::Mob(kind) => object(ui, scope, kind, expr),
-            _ => expression(ui, scope, ty, expr),
+            _ => expression(ui, scope, expr, |ui, scope, expr| {
+                typed(ui, scope, ty, expr)
+            }),
         },
     }
 }
 
-/// A value: with the widget for its type where it is a plain one, and as a formula where
-/// it is computed or where that was asked for with the `fx` button.
-fn expression(ui: &mut egui::Ui, scope: &Scope, ty: &Type, expr: &mut Expr) -> bool {
+/// A value: with the widget `plain` where it is a plain one, and as a formula where it is
+/// computed or where that was asked for with the `fx` button.
+fn expression(
+    ui: &mut egui::Ui,
+    scope: &Scope,
+    expr: &mut Expr,
+    plain: impl FnOnce(&mut egui::Ui, &Scope, &mut Expr) -> bool,
+) -> bool {
     let asked = ui.id().with("as a formula");
     let mut as_formula = ui.data(|data| data.get_temp::<bool>(asked).unwrap_or(false));
     let mut changed = false;
     ui.horizontal(|ui| {
         changed = match as_formula {
             true => formula(ui, scope, expr),
-            false => typed(ui, scope, ty, expr),
+            false => plain(ui, scope, expr),
         };
         let shown = as_formula || !is_plain(expr);
         let hint = match shown {
@@ -484,6 +497,24 @@ fn code(ui: &mut egui::Ui, text: &mut String) -> bool {
         .show(ui);
     take_the_keyboard(ui, &mut output, text.chars().count());
     output.response.response.changed()
+}
+
+/// The words of a text, which may run over several lines: Enter starts a new one, as in
+/// any editor, and the text on the slide breaks there too.
+fn words(ui: &mut egui::Ui, scope: &Scope, expr: &mut Expr) -> bool {
+    let Expr::Str(text) = expr else {
+        return formula(ui, scope, expr);
+    };
+    let mut output = egui::TextEdit::multiline(text)
+        .desired_rows(2)
+        .desired_width(220.0)
+        .show(ui);
+    take_the_keyboard(ui, &mut output, text.chars().count());
+    let response = output
+        .response
+        .response
+        .on_hover_text("Enter starts a new line.");
+    response.changed()
 }
 
 fn text(ui: &mut egui::Ui, scope: &Scope, expr: &mut Expr) -> bool {
