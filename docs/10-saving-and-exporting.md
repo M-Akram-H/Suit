@@ -213,6 +213,11 @@ password. **Watch it** in Suit shows it from a web server of its own; without Su
 fetched whole and decrypted before it plays, so a locked slide starts once its video has
 arrived; the player fetches the next ones while one plays.
 
+Locked websites have been tried in Chromium, with `tools/check_website.js`: a wrong
+password refused, the right one playing the slides, Rewind, the notes, the PDF, a reload,
+and the page opened from the disk. Firefox and Safari have the same Web Crypto, but have
+not been tried yet, nor phones.
+
 ### Watching it
 
 Open `index.html` in a browser (a locked website from a web address, as above). The slide fills the window; the keys are those of
