@@ -190,6 +190,14 @@ These are Manim's rules, made visible. The checker reports them; knowing them sa
   slide: Suit writes it as `\\` in LaTeX. So break LaTeX source over lines only where the
   slide should break; a line ending with `\\` or `\begin{…}`, or followed by `\end{…}`,
   is left as it is. A `MathTex` of several lines is `align*`: line it up with `&`.
+  In a raw string `\n` stays a backslash and an n, which LaTeX then fails on. Break the
+  line inside a triple-quoted raw string, or put `"\n"` between raw strings:
+
+  ```python
+  s.new("steps", "MathTex", r"""(a+b)^2 &= (a+b)(a+b)
+  &= a^2 + 2ab + b^2""")
+  s.new("ratio", "MathTex", r"\frac{a}{b}" + "\n" + r"= c")
+  ```
 - Several strings in one `MathTex` make separate parts: `MathTex("a^2", "+", "b^2")`.
   `TransformMatchingTex` matches parts with equal text, so split formulas that way to
   have terms glide to their new places.
