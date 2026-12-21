@@ -84,6 +84,8 @@ pub enum AfterDiscard {
     /// runs): the one kept in `SuitApp::asked`.
     Asked,
     Quit,
+    /// Install the update to Suit that has been downloaded, and start again.
+    Update,
 }
 
 impl SuitApp {
@@ -280,6 +282,10 @@ impl SuitApp {
         self.gather_button(ui);
         ui.separator();
         self.export_buttons(ui, false);
+        if self.updates.is_some() {
+            ui.separator();
+            self.update_menu_items(ui);
+        }
     }
 
     fn gather_button(&mut self, ui: &mut egui::Ui) {
@@ -640,6 +646,7 @@ impl SuitApp {
                 self.leaving = true;
                 ctx.send_viewport_cmd(egui::ViewportCommand::Close);
             }
+            AfterDiscard::Update => self.install_update(),
         }
     }
 

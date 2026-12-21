@@ -231,10 +231,26 @@ pub struct Preferences {
     kept: Kept,
 }
 
-#[derive(Default, serde::Serialize, serde::Deserialize)]
+#[derive(serde::Serialize, serde::Deserialize)]
 struct Kept {
     #[serde(default)]
     theme: crate::theme::Choice,
+    /// Whether Suit asks once a day for a newer version of itself.
+    #[serde(default = "yes")]
+    check_updates: bool,
+}
+
+impl Default for Kept {
+    fn default() -> Kept {
+        Kept {
+            theme: crate::theme::Choice::default(),
+            check_updates: true,
+        }
+    }
+}
+
+fn yes() -> bool {
+    true
 }
 
 impl Preferences {
@@ -254,6 +270,15 @@ impl Preferences {
 
     pub fn set_theme(&mut self, theme: crate::theme::Choice) {
         self.kept.theme = theme;
+        self.write();
+    }
+
+    pub fn check_updates(&self) -> bool {
+        self.kept.check_updates
+    }
+
+    pub fn set_check_updates(&mut self, on: bool) {
+        self.kept.check_updates = on;
         self.write();
     }
 

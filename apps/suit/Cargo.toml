@@ -11,6 +11,7 @@ publish.workspace = true
 suit-engine.workspace = true
 suit-render.workspace = true
 suit-ui.workspace = true
+suit-update.workspace = true
 eframe.workspace = true
 
 # As the workspace's, except that the Apple event a Mac sends with decks opened from the

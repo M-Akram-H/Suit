@@ -99,15 +99,28 @@ fn launch() -> Result<Launch, String> {
     Ok(launch)
 }
 
-fn app(launch: Launch) -> Result<SuitApp, String> {
+fn app(mut launch: Launch) -> Result<SuitApp, String> {
+    let picture_only = launch.screenshot.is_some();
+    // Started again after an update: with the deck that was open, unless another was asked
+    // for, and saying whether the update went through.
+    let restarted = suit_render::own_folder()
+        .filter(|_| !picture_only)
+        .and_then(|own| suit_update::take_restart(&own));
+    if let Some(restarted) = &restarted
+        && launch.deck.is_none()
+        && !launch.blank
+    {
+        launch.deck = restarted.deck.clone();
+        launch.blank = restarted.deck.is_none();
+    }
     // A file opened from the file manager that is not a deck (any .json file can be sent
     // here) still opens the window, which says what is wrong with it. A picture of the
     // window is only ever of what was asked for.
-    let mut unopened = None;
+    let mut notice = restarted.map(|restarted| restarted.message());
     let mut session = match (&launch.deck, launch.blank) {
         (Some(path), _) if launch.screenshot.is_some() => Session::open(path)?,
         (Some(path), _) => Session::open(path).unwrap_or_else(|problem| {
-            unopened = Some(format!("Suit could not open this file: {problem}"));
+            notice = Some(format!("Suit could not open this file: {problem}"));
             Session::blank()
         }),
         (None, true) => Session::blank(),
@@ -121,11 +134,10 @@ fn app(launch: Launch) -> Result<SuitApp, String> {
         .as_deref()
         .and_then(Path::parent)
         .unwrap_or(Path::new("."));
-    let picture_only = launch.screenshot.is_some();
     let app = SuitApp::new(session, Some(Sidecar::locate(near)))
         .with_screenshot(launch.screenshot)
         .with_presentation(launch.options, launch.notes);
-    let app = match unopened {
+    let app = match notice {
         Some(notice) => app.with_notice(notice),
         None => app,
     };
@@ -138,7 +150,8 @@ fn app(launch: Launch) -> Result<SuitApp, String> {
             .remembering_decks_in(own.join("recent.json"))
             .keeping_preferences_in(own.join("settings.json"))
             .keeping_library_in(own.join("library"))
-            .recovering_in(own.join("recovery")),
+            .recovering_in(own.join("recovery"))
+            .checking_for_updates(Some(own), suit_update::Install::here()),
         _ => app,
     };
     let app = match launch.theme {

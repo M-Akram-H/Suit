@@ -18,6 +18,34 @@ installed into it, in Suit's own folder. It is for Suit alone: no other program 
 it uses no other Python that may be on the computer, and nothing of it is installed for
 the whole computer. Nothing has to be downloaded or set up after installing.
 
+### Updates
+
+Suits newer than 1.0.1 keep themselves up to date. Once a day, when it starts, Suit asks
+GitHub which release is the newest. If it is newer than the Suit that runs, a strip under
+the tools says so, with **What's new** and **Download and install**:
+
+1. Suit downloads the update while you go on working, with a bar that shows how far it
+   is. **Stop** stops it. The download is checked against the size and the SHA-256 GitHub
+   gives for the file, and is not used if either differs.
+2. Once it is there, Suit asks about unsaved changes, as when it closes; **Keep editing**
+   waits, and **Restart and install** in the strip goes on when you are ready. It never
+   restarts during a presentation.
+3. Suit closes, the update is installed, and Suit starts again with the deck that was
+   open. The status bar says which version it is now.
+
+How it installs depends on how Suit was installed: on Windows the newer setup program
+runs without asking anything, on a Mac the new Suit.app takes the old one's place in
+Applications, the AppImage is replaced by the newer file in the same folder, and on Fedora
+`dnf` installs the newer package, after asking for your password. A Suit built from the
+source or run with Docker cannot update itself: the strip offers the **Download page**.
+
+**Menu → Check for updates** asks at once. **Menu → Check for updates each day** turns
+the daily asking off and on. Asking sends nothing about you or your decks: it reads the
+same public page a browser would. Without an internet connection, the daily asking says
+nothing.
+
+Suit 1.0.1 and earlier do not ask: update them once by hand, as below.
+
 ## With the installer, on Windows
 
 ### What you need
@@ -49,7 +77,8 @@ that is not a deck opens Suit with a message saying so.
 
 ### Updating
 
-Run the setup program of the newer Suit. It sees the Suit that is there, says which
+Suit [updates itself](#updates). By hand: run the setup program of the newer Suit. It
+sees the Suit that is there, says which
 version it will replace, and updates it in the same folder with the choices made the first
 time, asking nothing else. Your decks, your library and your settings stay. If Suit is
 open, it asks you to close it first.
@@ -137,7 +166,9 @@ is not a deck opens Suit with a message saying so.
 
 ### Updating
 
-Quit Suit, open the newer disk image, agree to the licence, and drag Suit onto
+Suit [updates itself](#updates), as long as it is in a folder your account may change,
+such as Applications. By hand: quit Suit, open the newer disk image, agree to the
+licence, and drag Suit onto
 Applications again; choose **Replace**. Your decks, your library and your settings stay:
 they are not in the app. macOS may ask once more to allow the newer Suit, as in step 4.
 
@@ -198,8 +229,10 @@ entry; if you delete it, the entry leaves the menu by itself.
 `./Suit-1.0.1-x86_64.AppImage cli doctor` runs the command-line tool, `suit-cli`, from
 the same file ([chapter 10](10-saving-and-exporting.md#the-command-line)).
 
-**Updating**: download the newer AppImage and start it; delete the old one. The menu
-entry follows the newest file you started.
+**Updating**: Suit [updates itself](#updates): the newer AppImage is downloaded into the
+folder of the old one, under the old one's name with the new version in it, and the old
+one is deleted. By hand: download the newer AppImage and start it; delete the old one. The
+menu entry follows the newest file you started.
 
 **Removing**: delete the file. To take the menu entry away while keeping the file, delete
 `~/.local/share/applications/suit-appimage.desktop`; it does not come back unless the file
@@ -269,6 +302,9 @@ can also be opened by double-clicking it.
 a LaTeX package that is missing, the status bar names the file LaTeX could not find; install
 it with `sudo dnf install 'tex(name.sty)'`, or everything at once with
 `sudo dnf install texlive-scheme-medium`.
+
+**Updating**: Suit [updates itself](#updates), asking for your password for `dnf`. By
+hand: download the newer package and `sudo dnf install` it, as above.
 
 **Removing**: `sudo dnf remove suit`. It takes the Python with it.
 

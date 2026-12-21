@@ -20,6 +20,7 @@ suit-render = { path = "crates/render" }
 suit-engine = { path = "crates/engine" }
 suit-ui = { path = "crates/ui" }
 suit-export = { path = "crates/export" }
+suit-update = { path = "crates/update" }
 
 serde = { version = "1", features = ["derive", "rc"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }

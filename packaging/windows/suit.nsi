@@ -10,6 +10,8 @@
 ; administrator. Where Suit is installed already it updates it in place, in its folder and
 ; with the choices made the first time, and asks nothing but to close Suit if it is open.
 ; Run with /S it asks nothing at all (/D=<folder> chooses the folder, the last argument).
+; Suit updating itself runs it with /S /RESTART: Suit closes for it, and is started again
+; once it is updated (crates/update). Keep /RESTART in every later setup program.
 
 Unicode True
 ManifestDPIAware true
@@ -18,6 +20,7 @@ ManifestSupportedOS all
 !include "MUI2.nsh"
 !include "nsDialogs.nsh"
 !include "LogicLib.nsh"
+!include "FileFunc.nsh"
 
 !define NAME "Suit"
 !define PUBLISHER "Mohamed Akram Hlali"
@@ -123,6 +126,16 @@ Function .onInit
     ${Else}
         StrCpy $WelcomeTitle "Suit ${VERSION}"
         StrCpy $WelcomeText "A visual editor for Manim slides: animated mathematical presentations, made by clicking instead of writing Python.$\r$\n$\r$\nEverything Suit needs comes with it: a Python of its own with Manim in it, and LaTeX for formulas. They go into Suit's folder, for Suit alone. Nothing has to be downloaded afterwards, and no administrator is needed.$\r$\n$\r$\nClick Next to continue."
+    ${EndIf}
+FunctionEnd
+
+; Started by Suit to update itself: Suit closed for the update, and is started again.
+Function .onInstSuccess
+    ${GetParameters} $0
+    ClearErrors
+    ${GetOptions} $0 "/RESTART" $1
+    ${IfNot} ${Errors}
+        Exec '"$INSTDIR\suit.exe"'
     ${EndIf}
 FunctionEnd
 

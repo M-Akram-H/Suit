@@ -21,6 +21,7 @@ mod stage;
 mod steps;
 mod style;
 pub mod theme;
+mod updates;
 
 use std::{
     path::PathBuf,
@@ -118,6 +119,8 @@ pub struct SuitApp {
     inbox: Option<Receiver<PathBuf>>,
     /// The deck asked for last, while unsaved changes are asked about.
     asked: Option<PathBuf>,
+    /// Updating Suit itself, where it is offered (it is not in the tests).
+    updates: Option<updates::Updates>,
 }
 
 impl SuitApp {
@@ -161,6 +164,7 @@ impl SuitApp {
             library_pictures: Pictures::default(),
             inbox: None,
             asked: None,
+            updates: None,
         }
     }
 
@@ -378,6 +382,9 @@ impl SuitApp {
         egui::Panel::top("ribbon")
             .frame(plain(p.panel, 8, 4))
             .show(ui, |ui| self.ribbon(ui));
+        self.follow_updates(ui.ctx());
+        let ctx = ui.ctx().clone();
+        self.update_strip(&ctx, ui);
         egui::Panel::bottom("status")
             .frame(plain(p.chrome, 8, 0))
             .show(ui, |ui| self.status_bar(ui));

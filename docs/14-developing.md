@@ -59,6 +59,7 @@ crates/export        the PDF (pdf.rs), the website (site.rs, render.py, assets/s
 crates/engine        the session: edit.rs, preview.rs, present.rs, pictures.rs,
                      recovery.rs, library.rs; library/ holds the built-in pieces
 crates/ui            the window: one file per panel
+crates/update        Suit updating itself: asking GitHub, downloading, installing
 docs/                these chapters, and spec/manim-core.md
 examples/            example decks; sample.suit.json is compiled into the editor
 tools/               checks against the installed Manim, the smoke test, the library
@@ -86,7 +87,8 @@ object drawn, the
 incremental preview against a run from scratch, recordings against predicted frame
 counts, stopping a Manim that hangs, a website made, made again and stopped, its videos
 counted picture by picture as the processor and as a graphics card encode them, and the
-window from start to presenting.
+window from start to presenting. One more asks GitHub for Suit's newest release and
+downloads a file of it, and so needs the internet.
 
 Before a commit:
 
@@ -333,6 +335,31 @@ hardened runtime (`entitlements.plist` says what Suit's Python needs there) and
 tried yet, for want of a Developer ID.
 
 The Windows setup is not signed either. Windows therefore warns before running it.
+
+### Publishing a release
+
+Suit [updates itself](02-installing.md#updates) from the releases on GitHub
+(`crates/update`), so a release has to be what it looks for:
+
+- **The version** goes up in `Cargo.toml` (`[workspace.package]`), and the release's tag
+  is that version with a `v`: `v1.2.0`. Suit offers a release only when its tag is newer
+  than the Suit that runs.
+- **The files** keep the names the builds give them: `Suit-<version>-Setup.exe`,
+  `Suit-<version>-arm64.dmg`, `Suit-<version>-x86_64.AppImage` and
+  `suit-<version>-1.fc<N>.x86_64.rpm`. Each Suit picks the one for how it was installed
+  by those names. GitHub works out each file's SHA-256 itself, and Suit checks the
+  download against it.
+- **Pre-releases and drafts are never offered.** Publish a release as a pre-release to
+  try it first, and make it a full release when it is ready: from then on, every Suit
+  that asks is offered it.
+- **The Windows setup keeps `/RESTART`.** Suit runs the newer setup program with
+  `/S /RESTART`; without that option, it installs the update but does not start Suit
+  again.
+
+Asking GitHub and downloading are tried against the real releases with
+`cargo test -p suit-update --test live -- --ignored`. Installing itself is tried in the
+tests for the AppImage and for the script that finishes on a Mac; on Windows, on a Mac
+and on Fedora it is to be tried by hand, with a release made for that.
 
 ## The Docker image
 

@@ -2091,3 +2091,99 @@ fn the_command_search_puts_a_piece_on_the_slide() {
         "{made:?}"
     );
 }
+
+/// A release newer than any Suit, with a setup program for Windows of 300 MB.
+fn newer_release() -> suit_update::Release {
+    suit_update::Release {
+        version: suit_update::Version(9, 0, 0),
+        page: "https://github.com/M-Akram-H/Suit/releases/tag/v9.0.0".to_owned(),
+        notes: String::new(),
+        files: vec![suit_update::File {
+            name: "Suit-9.0.0-Setup.exe".to_owned(),
+            url: "https://example.invalid/setup.exe".to_owned(),
+            size: 300 << 20,
+            sha256: None,
+        }],
+    }
+}
+
+fn open_app(app: SuitApp) -> Window {
+    let mut window = Harness::builder()
+        .with_size(egui::vec2(1480.0, 920.0))
+        .with_max_steps(40)
+        .build_ui_state(|ui, app: &mut SuitApp| app.show(ui), app);
+    window.run_ok();
+    window
+}
+
+#[test]
+fn a_newer_suit_is_offered_and_can_be_put_off() {
+    let running = suit_update::Version::running();
+    let windows = suit_update::Install::Windows {
+        folder: PathBuf::from("C:/Suit"),
+    };
+    let app = SuitApp::new(Session::blank(), None).with_update_offered(newer_release(), windows);
+    let mut window = open_app(app);
+    window.get_by_label(&format!("Suit 9.0.0 is available. This is {running}."));
+    window.get_by_label("What's new");
+    window.get_by_role_and_label(Role::Button, "Download and install (300 MB)");
+
+    press(&mut window, "Not now");
+    assert!(
+        window
+            .query_by_label_contains("Suit 9.0.0 is available")
+            .is_none(),
+        "the strip is gone until Suit is next started"
+    );
+}
+
+#[test]
+fn a_suit_that_cannot_update_itself_offers_the_download_page() {
+    let app = SuitApp::new(Session::blank(), None)
+        .with_update_offered(newer_release(), suit_update::Install::ByHand);
+    let window = open_app(app);
+    window.get_by_role_and_label(Role::Button, "Download page");
+    assert!(
+        window
+            .query_by_label_contains("Download and install")
+            .is_none()
+    );
+}
+
+#[test]
+fn an_update_waits_for_unsaved_changes() {
+    let mut session = Session::blank();
+    session.add_object("Circle").unwrap();
+    assert!(session.is_dirty());
+    // Downloaded already; a Suit not installed by an installer cannot install it, which
+    // shows what happens when installing fails.
+    let app = SuitApp::new(session, None).with_update_downloaded(
+        newer_release(),
+        suit_update::Install::ByHand,
+        PathBuf::from("/nowhere/Suit-9.0.0-Setup.exe"),
+    );
+    let mut window = open_app(app);
+    press(&mut window, "Restart and install");
+    window.get_by_label("This deck has changes that are not saved.");
+    press(&mut window, "Keep editing");
+    window.get_by_role_and_label(Role::Button, "Restart and install");
+
+    press(&mut window, "Restart and install");
+    press(&mut window, "Throw them away");
+    for _ in 0..20 {
+        window.step();
+        if window
+            .query_by_label_contains("The update did not work")
+            .is_some()
+        {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    window.get_by_label_contains("The update did not work.");
+    window.get_by_label("Download it by hand");
+    assert!(
+        window.state().session.is_dirty(),
+        "Suit stays open, with the deck as it was"
+    );
+}

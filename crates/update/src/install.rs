@@ -1,0 +1,703 @@
+//! How this Suit was installed, which file of a release updates it, and how that file is
+//! installed. Each way ends with a Suit that starts again by itself:
+//!
+//! - **Windows**: Suit's setup program runs with `/S /RESTART`. It waits until Suit has
+//!   closed, updates it where it is with the choices made the first time, and starts it.
+//! - **Mac**: the disk image is opened and the new Suit.app copied out next to the old
+//!   one while Suit still runs. Once Suit has closed, a small script swaps the two and
+//!   opens the new one.
+//! - **AppImage**: the new file is put next to the old one and started; the old file goes.
+//! - **Fedora**: `dnf` installs the package, with the person's password (`pkexec`), and
+//!   the new Suit is started.
+//!
+//! Anything else, a Suit built from its source or run with Docker, is updated by hand.
+
+use std::{
+    env, fs,
+    path::{Path, PathBuf},
+    process::{Command, Stdio},
+};
+
+use crate::{File, Release, Version};
+
+/// A variable Suit sets for itself when it tries another way of drawing its window. A
+/// Suit started anew starts with none.
+const TRIES: &str = "SUIT_DRAWING_TRIES";
+
+/// How the Suit that runs was installed.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Install {
+    /// By Suit's setup program on Windows, into `folder`.
+    Windows { folder: PathBuf },
+    /// As Suit.app on a Mac; `app` is the app.
+    Mac { app: PathBuf },
+    /// As one AppImage file, run from where it was saved.
+    AppImage { file: PathBuf },
+    /// With Suit's package for Fedora.
+    Fedora,
+    /// Some other way: built from the source, or run with Docker.
+    ByHand,
+}
+
+/// The kind of system, for working out how Suit was installed on it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum System {
+    Windows,
+    Mac,
+    Linux,
+    Other,
+}
+
+impl System {
+    const HERE: System = if cfg!(windows) {
+        System::Windows
+    } else if cfg!(target_os = "macos") {
+        System::Mac
+    } else if cfg!(target_os = "linux") {
+        System::Linux
+    } else {
+        System::Other
+    };
+}
+
+impl Install {
+    /// How the running Suit was installed.
+    pub fn here() -> Install {
+        let exe = env::current_exe()
+            .ok()
+            .map(|exe| exe.canonicalize().unwrap_or(exe));
+        let appimage = env::var_os("APPIMAGE").map(PathBuf::from);
+        Install::detect(exe.as_deref(), appimage.as_deref(), System::HERE, &|path| {
+            path.exists()
+        })
+    }
+
+    /// Works it out from the program `exe`, the AppImage it came from if it did, and what
+    /// `exists` on the system.
+    fn detect(
+        exe: Option<&Path>,
+        appimage: Option<&Path>,
+        system: System,
+        exists: &dyn Fn(&Path) -> bool,
+    ) -> Install {
+        if system == System::Linux
+            && let Some(file) = appimage.filter(|file| file.is_absolute() && exists(file))
+        {
+            return Install::AppImage {
+                file: file.to_path_buf(),
+            };
+        }
+        let Some(exe) = exe else {
+            return Install::ByHand;
+        };
+        let named = |path: Option<&Path>, name: &str| {
+            path.and_then(Path::file_name)
+                .is_some_and(|given| given == name)
+        };
+        match system {
+            // The setup program leaves its uninstaller next to Suit.
+            System::Windows => match exe.parent() {
+                Some(folder) if exists(&folder.join("uninstall.exe")) => Install::Windows {
+                    folder: folder.to_path_buf(),
+                },
+                _ => Install::ByHand,
+            },
+            // Suit.app/Contents/MacOS/suit
+            System::Mac => {
+                let macos = exe.parent();
+                let contents = macos.and_then(Path::parent);
+                let app = contents.and_then(Path::parent);
+                match app {
+                    Some(app)
+                        if named(macos, "MacOS")
+                            && named(contents, "Contents")
+                            && app.extension().is_some_and(|ending| ending == "app") =>
+                    {
+                        Install::Mac {
+                            app: app.to_path_buf(),
+                        }
+                    }
+                    _ => Install::ByHand,
+                }
+            }
+            System::Linux
+                if exe == Path::new("/usr/bin/suit")
+                    && exists(Path::new("/etc/fedora-release"))
+                    && (exists(Path::new("/usr/lib64/suit"))
+                        || exists(Path::new("/usr/lib/suit"))) =>
+            {
+                Install::Fedora
+            }
+            _ => Install::ByHand,
+        }
+    }
+
+    /// The file of `release` that updates this Suit, if it has one.
+    pub fn file<'r>(&self, release: &'r Release) -> Option<&'r File> {
+        let arch = env::consts::ARCH;
+        let ends = |ending: &str| {
+            release
+                .files
+                .iter()
+                .find(|file| file.name.starts_with("Suit-") && file.name.ends_with(ending))
+        };
+        match self {
+            Install::Windows { .. } => ends("-Setup.exe"),
+            // Apple calls the processors of its own that Rust calls aarch64 arm64.
+            Install::Mac { .. } => ends(match arch {
+                "aarch64" => "-arm64.dmg",
+                _ => "-x86_64.dmg",
+            }),
+            Install::AppImage { .. } => ends(&format!("-{arch}.AppImage")),
+            Install::Fedora => pick_rpm(release, arch, fedora_version().as_deref()),
+            Install::ByHand => None,
+        }
+    }
+
+    /// Why this Suit cannot install an update itself, if it cannot. The person can still
+    /// download it from the release's page.
+    pub fn why_not(&self) -> Option<String> {
+        match self {
+            Install::Windows { .. } => None,
+            Install::Mac { app } => {
+                let text = app.to_string_lossy();
+                // macOS runs an app it has not seen moved from where it was downloaded
+                // from a read-only copy of its own.
+                if text.contains("/AppTranslocation/") {
+                    return Some(
+                        "Suit runs from where it was downloaded rather than from \
+                         Applications, so it cannot replace itself. Drag it to \
+                         Applications first."
+                            .to_owned(),
+                    );
+                }
+                let folder = app.parent()?;
+                (!writable(folder)).then(|| cannot_write(folder))
+            }
+            Install::AppImage { file } => {
+                let folder = file.parent()?;
+                (!writable(folder)).then(|| cannot_write(folder))
+            }
+            Install::Fedora => (!Path::new("/usr/bin/pkexec").exists()).then(|| {
+                "Installing a package needs pkexec, to ask for the password, and this \
+                 system has none. Install the update with dnf by hand."
+                    .to_owned()
+            }),
+            Install::ByHand => Some(
+                "This Suit was not installed with one of Suit's installers (it was built \
+                 from its source, or runs with Docker), so it cannot install an update \
+                 itself."
+                    .to_owned(),
+            ),
+        }
+    }
+
+    /// Where the update is downloaded to: for an AppImage next to it, as the new file goes
+    /// there; otherwise a folder for passing files.
+    pub fn download_folder(&self) -> PathBuf {
+        match self {
+            Install::AppImage { file } => {
+                file.parent().map_or_else(env::temp_dir, Path::to_path_buf)
+            }
+            _ => env::temp_dir().join("suit-update"),
+        }
+    }
+
+    /// Installs `downloaded`, the file that updates this Suit to `to`. Once this has
+    /// succeeded Suit is to close straight away: what finishes the update, and starts Suit
+    /// again, is waiting for that, or has started already.
+    pub fn install(&self, downloaded: &Path, to: Version) -> Result<(), String> {
+        match self {
+            Install::Windows { .. } => {
+                Command::new(downloaded)
+                    .args(["/S", "/RESTART"])
+                    .env_remove(TRIES)
+                    .spawn()
+                    .map_err(|problem| format!("The setup program did not start: {problem}"))?;
+                Ok(())
+            }
+            Install::Mac { app } => mac(app, downloaded),
+            Install::AppImage { file } => appimage(file, downloaded, to),
+            Install::Fedora => fedora(downloaded),
+            Install::ByHand => Err(self.why_not().unwrap_or_default()),
+        }
+    }
+}
+
+/// Of a release's packages for Fedora, the one for `fedora` (as `/etc/os-release` gives
+/// its version) if there is one, or else the one for the latest Fedora.
+fn pick_rpm<'r>(release: &'r Release, arch: &str, fedora: Option<&str>) -> Option<&'r File> {
+    let ending = format!(".{arch}.rpm");
+    let mut packages: Vec<&File> = release
+        .files
+        .iter()
+        .filter(|file| file.name.starts_with("suit-") && file.name.ends_with(&ending))
+        .collect();
+    let made_for = |file: &File| -> u32 {
+        let name = file.name.trim_end_matches(&ending);
+        let at = name.rfind(".fc").map_or(name.len(), |at| at + 3);
+        name[at..].parse().unwrap_or(0)
+    };
+    packages.sort_by_key(|file| made_for(file));
+    let wanted: Option<u32> = fedora.and_then(|version| version.parse().ok());
+    packages
+        .iter()
+        .find(|file| Some(made_for(file)) == wanted)
+        .or(packages.last())
+        .copied()
+}
+
+/// The version of Fedora that runs, from `/etc/os-release`.
+fn fedora_version() -> Option<String> {
+    let release = fs::read_to_string("/etc/os-release").ok()?;
+    release.lines().find_map(|line| {
+        line.strip_prefix("VERSION_ID=")
+            .map(|value| value.trim_matches('"').to_owned())
+    })
+}
+
+/// Whether the person may write into `folder`, found by trying.
+fn writable(folder: &Path) -> bool {
+    let probe = folder.join(format!(".suit-update-{}", std::process::id()));
+    let written = fs::write(&probe, b"").is_ok();
+    let _ = fs::remove_file(&probe);
+    written
+}
+
+fn cannot_write(folder: &Path) -> String {
+    format!(
+        "Your account may not change {}, where Suit is, so Suit cannot replace itself.",
+        folder.display()
+    )
+}
+
+/// Starts `program` on its own, so that it goes on when Suit closes.
+fn start_apart(command: &mut Command) -> std::io::Result<()> {
+    #[cfg(unix)]
+    {
+        use std::os::unix::process::CommandExt;
+        command.process_group(0);
+    }
+    command
+        .env_remove(TRIES)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .map(drop)
+}
+
+/// The command `program` with `args`, run to its end; what it said if it failed.
+fn run(program: &str, args: &[&std::ffi::OsStr]) -> Result<(), String> {
+    let output = Command::new(program)
+        .args(args)
+        .stdin(Stdio::null())
+        .output()
+        .map_err(|problem| format!("{program} did not start: {problem}"))?;
+    match output.status.success() {
+        true => Ok(()),
+        false => {
+            let said = String::from_utf8_lossy(&output.stderr);
+            let last = said.lines().rev().find(|line| !line.trim().is_empty());
+            Err(format!(
+                "{program} did not succeed{}",
+                last.map_or(String::new(), |line| format!(": {}", line.trim()))
+            ))
+        }
+    }
+}
+
+/// What finishes an update on a Mac once Suit has closed: waits for Suit to end (for two
+/// minutes at most), puts the new Suit.app in the old one's place, and opens it. Should
+/// the new one not go in, the old one is put back.
+const MAC_FINISH: &str = r#"#!/bin/sh
+pid="$1" app="$2" staged="$3" dmg="$4"
+tries=0
+while kill -0 "$pid" 2>/dev/null; do
+    sleep 0.5
+    tries=$((tries + 1))
+    [ "$tries" -gt 240 ] && exit 1
+done
+old="$(dirname "$app")/.Suit-old.app"
+rm -rf "$old"
+if mv "$app" "$old"; then
+    if mv "$staged" "$app"; then
+        rm -rf "$old"
+    else
+        mv "$old" "$app"
+    fi
+fi
+rm -rf "$staged"
+rm -f "$dmg" "$0"
+xattr -dr com.apple.quarantine "$app" 2>/dev/null
+open "$app"
+"#;
+
+/// Opens the disk image `dmg`, agreeing to its licence as the person did when they first
+/// installed Suit, copies the new Suit.app next to `app`, and leaves the rest to
+/// [`MAC_FINISH`].
+fn mac(app: &Path, dmg: &Path) -> Result<(), String> {
+    let folder = app.parent().ok_or("Suit.app is in no folder.")?;
+    let staged = folder.join(".Suit-update.app");
+    if staged.exists() {
+        fs::remove_dir_all(&staged)
+            .map_err(|problem| format!("{} could not be cleared: {problem}", staged.display()))?;
+    }
+    let mount = env::temp_dir().join(format!("suit-update-{}", std::process::id()));
+    fs::create_dir_all(&mount).map_err(|problem| problem.to_string())?;
+    // hdiutil shows the licence and asks; `yes` agrees, and is stopped once hdiutil is done.
+    let attach = "{ yes || true; } | PAGER=cat hdiutil attach -nobrowse -noautoopen -readonly \
+                  -mountpoint \"$1\" \"$2\" >/dev/null";
+    let opened = run(
+        "/bin/sh",
+        &[
+            "-c".as_ref(),
+            attach.as_ref(),
+            "sh".as_ref(),
+            mount.as_os_str(),
+            dmg.as_os_str(),
+        ],
+    );
+    let copied = opened.and_then(|()| {
+        let new = mount.join("Suit.app");
+        match new.is_dir() {
+            true => run("/usr/bin/ditto", &[new.as_os_str(), staged.as_os_str()]),
+            false => Err("The disk image holds no Suit.app.".to_owned()),
+        }
+    });
+    let _ = run(
+        "/usr/bin/hdiutil",
+        &["detach".as_ref(), "-quiet".as_ref(), mount.as_os_str()],
+    )
+    .or_else(|_| {
+        run(
+            "/usr/bin/hdiutil",
+            &["detach".as_ref(), "-force".as_ref(), mount.as_os_str()],
+        )
+    });
+    let _ = fs::remove_dir(&mount);
+    if let Err(problem) = copied {
+        let _ = fs::remove_dir_all(&staged);
+        return Err(problem);
+    }
+    let script = env::temp_dir().join(format!("suit-update-{}.sh", std::process::id()));
+    fs::write(&script, MAC_FINISH).map_err(|problem| problem.to_string())?;
+    start_apart(
+        Command::new("/bin/sh")
+            .arg(&script)
+            .arg(std::process::id().to_string())
+            .arg(app)
+            .arg(&staged)
+            .arg(dmg),
+    )
+    .map_err(|problem| format!("The update could not be finished: {problem}"))
+}
+
+/// Where the new AppImage goes: under the old one's name with the new version in it, if
+/// the old name has the version in it, as Suit's AppImages are named; else in the old
+/// one's place, under the name the person gave it.
+fn appimage_target(old: &Path, to: Version) -> PathBuf {
+    let running = Version::running().to_string();
+    let name = old.file_name().unwrap_or_default().to_string_lossy();
+    match name.contains(&running) {
+        true => old.with_file_name(name.replace(&running, &to.to_string())),
+        false => old.to_path_buf(),
+    }
+}
+
+/// Puts the downloaded AppImage in place, starts it, and lets the old one go.
+fn appimage(old: &Path, downloaded: &Path, to: Version) -> Result<(), String> {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(downloaded, fs::Permissions::from_mode(0o755)).map_err(|problem| {
+            format!("The new AppImage could not be made a program: {problem}")
+        })?;
+    }
+    let target = appimage_target(old, to);
+    if target != downloaded {
+        fs::rename(downloaded, &target)
+            .map_err(|problem| format!("The new AppImage could not be put in place: {problem}"))?;
+    }
+    start_apart(&mut Command::new(&target))
+        .map_err(|problem| format!("The new AppImage did not start: {problem}"))?;
+    // The running Suit keeps what it has open of the old file; the file itself can go.
+    if target != old {
+        let _ = fs::remove_file(old);
+    }
+    Ok(())
+}
+
+/// Has `dnf` install the downloaded package, asking for the password through `pkexec`,
+/// and starts the new Suit.
+fn fedora(rpm: &Path) -> Result<(), String> {
+    let output = Command::new("/usr/bin/pkexec")
+        .args(["/usr/bin/dnf", "install", "-y"])
+        .arg(rpm)
+        .stdin(Stdio::null())
+        .output()
+        .map_err(|problem| format!("pkexec did not start: {problem}"))?;
+    let _ = fs::remove_file(rpm);
+    match output.status.code() {
+        Some(0) => {}
+        // pkexec's way of saying that the password was not given.
+        Some(126 | 127) => {
+            return Err("The update was not installed: the password was not given.".to_owned());
+        }
+        _ => {
+            let said = String::from_utf8_lossy(&output.stderr);
+            let last = said.lines().rev().find(|line| !line.trim().is_empty());
+            return Err(format!(
+                "dnf could not install the update{}",
+                last.map_or(String::new(), |line| format!(": {}", line.trim()))
+            ));
+        }
+    }
+    start_apart(&mut Command::new("/usr/bin/suit"))
+        .map_err(|problem| format!("Suit was updated, but did not start again: {problem}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn there<'a>(paths: &'a [&'a str]) -> impl Fn(&Path) -> bool + 'a {
+        move |path| paths.iter().any(|given| Path::new(given) == path)
+    }
+
+    #[test]
+    fn how_suit_was_installed_is_worked_out() {
+        // Written with / so that the test reads them the same on every system.
+        let windows = Path::new("C:/Users/ana/AppData/Local/Programs/Suit/suit.exe");
+        let uninstaller = "C:/Users/ana/AppData/Local/Programs/Suit/uninstall.exe";
+        assert!(matches!(
+            Install::detect(Some(windows), None, System::Windows, &there(&[uninstaller])),
+            Install::Windows { .. }
+        ));
+        // Built from the source, there is no uninstaller.
+        assert_eq!(
+            Install::detect(Some(windows), None, System::Windows, &there(&[])),
+            Install::ByHand
+        );
+
+        let mac = Path::new("/Applications/Suit.app/Contents/MacOS/suit");
+        assert_eq!(
+            Install::detect(Some(mac), None, System::Mac, &there(&[])),
+            Install::Mac {
+                app: PathBuf::from("/Applications/Suit.app")
+            }
+        );
+        let built = Path::new("/Users/ana/Suit/target/release/suit");
+        assert_eq!(
+            Install::detect(Some(built), None, System::Mac, &there(&[])),
+            Install::ByHand
+        );
+
+        let image = Path::new("/home/ana/Applications/Suit-1.0.1-x86_64.AppImage");
+        let inside = Path::new("/tmp/.mount_SuitXYZ/usr/bin/suit");
+        let file = "/home/ana/Applications/Suit-1.0.1-x86_64.AppImage";
+        assert_eq!(
+            Install::detect(Some(inside), Some(image), System::Linux, &there(&[file])),
+            Install::AppImage {
+                file: image.to_path_buf()
+            }
+        );
+        let fedora = ["/etc/fedora-release", "/usr/lib64/suit"];
+        assert_eq!(
+            Install::detect(
+                Some(Path::new("/usr/bin/suit")),
+                None,
+                System::Linux,
+                &there(&fedora)
+            ),
+            Install::Fedora
+        );
+        // The same program somewhere else, or without Fedora's package, is updated by hand.
+        assert_eq!(
+            Install::detect(
+                Some(Path::new("/usr/local/bin/suit")),
+                None,
+                System::Linux,
+                &there(&fedora)
+            ),
+            Install::ByHand
+        );
+        assert_eq!(
+            Install::detect(
+                Some(Path::new("/usr/bin/suit")),
+                None,
+                System::Linux,
+                &there(&["/usr/lib64/suit"])
+            ),
+            Install::ByHand
+        );
+        assert_eq!(
+            Install::detect(None, None, System::Linux, &there(&[])),
+            Install::ByHand
+        );
+    }
+
+    fn release(names: &[&str]) -> Release {
+        Release {
+            version: Version(1, 2, 0),
+            page: String::new(),
+            notes: String::new(),
+            files: names
+                .iter()
+                .map(|name| File {
+                    name: (*name).to_owned(),
+                    url: String::new(),
+                    size: 1,
+                    sha256: None,
+                })
+                .collect(),
+        }
+    }
+
+    #[test]
+    fn each_install_finds_its_file() {
+        let all = release(&[
+            "suit-1.2.0-1.fc43.x86_64.rpm",
+            "suit-1.2.0-1.fc44.x86_64.rpm",
+            "Suit-1.2.0-arm64.dmg",
+            "Suit-1.2.0-Setup.exe",
+            "Suit-1.2.0-x86_64.AppImage",
+            "suit-slides.zip",
+        ]);
+        let name = |install: Install| install.file(&all).map(|file| file.name.as_str());
+        let windows = Install::Windows {
+            folder: PathBuf::new(),
+        };
+        assert_eq!(name(windows), Some("Suit-1.2.0-Setup.exe"));
+        assert_eq!(name(Install::ByHand), None);
+        if env::consts::ARCH == "x86_64" {
+            let appimage = Install::AppImage {
+                file: PathBuf::new(),
+            };
+            assert_eq!(name(appimage), Some("Suit-1.2.0-x86_64.AppImage"));
+        }
+        let rpm = |fedora| pick_rpm(&all, "x86_64", fedora).map(|file| file.name.as_str());
+        assert_eq!(rpm(Some("43")), Some("suit-1.2.0-1.fc43.x86_64.rpm"));
+        assert_eq!(rpm(Some("44")), Some("suit-1.2.0-1.fc44.x86_64.rpm"));
+        // A Fedora there is no package for yet takes the one for the latest.
+        assert_eq!(rpm(Some("45")), Some("suit-1.2.0-1.fc44.x86_64.rpm"));
+        assert_eq!(rpm(None), Some("suit-1.2.0-1.fc44.x86_64.rpm"));
+        assert_eq!(pick_rpm(&all, "aarch64", Some("44")), None);
+        assert_eq!(
+            Install::Fedora.file(&release(&["Suit-1.2.0-Setup.exe"])),
+            None
+        );
+    }
+
+    #[test]
+    fn a_new_appimage_takes_the_old_ones_name() {
+        let running = Version::running();
+        let to = Version(running.0 + 1, 0, 0);
+        let old = PathBuf::from(format!("/home/ana/Apps/Suit-{running}-x86_64.AppImage"));
+        assert_eq!(
+            appimage_target(&old, to),
+            PathBuf::from(format!("/home/ana/Apps/Suit-{to}-x86_64.AppImage"))
+        );
+        // A name the person chose is kept.
+        let chosen = PathBuf::from("/home/ana/bin/suit");
+        assert_eq!(appimage_target(&chosen, to), chosen);
+    }
+
+    /// The script that finishes an update on a Mac, run here with stand-ins for macOS's
+    /// `open` and `xattr`: it waits for Suit to end, swaps the apps, and opens the new one.
+    #[cfg(unix)]
+    #[test]
+    fn the_mac_script_swaps_the_apps_once_suit_has_closed() {
+        use std::{os::unix::fs::PermissionsExt, time::Duration};
+        let folder = env::temp_dir().join(format!("suit-mac-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&folder);
+        let (apps, stand_ins) = (folder.join("Applications"), folder.join("bin"));
+        let app = apps.join("Suit.app");
+        let staged = apps.join(".Suit-update.app");
+        fs::create_dir_all(app.join("Contents")).unwrap();
+        fs::create_dir_all(staged.join("Contents")).unwrap();
+        fs::write(app.join("Contents/version"), "old").unwrap();
+        fs::write(staged.join("Contents/version"), "new").unwrap();
+        let dmg = folder.join("Suit.dmg");
+        fs::write(&dmg, "").unwrap();
+        let opened = folder.join("opened");
+        fs::create_dir_all(&stand_ins).unwrap();
+        for (name, body) in [
+            ("open", format!("echo \"$1\" > '{}'", opened.display())),
+            ("xattr", String::new()),
+        ] {
+            let file = stand_ins.join(name);
+            fs::write(&file, format!("#!/bin/sh\n{body}\n")).unwrap();
+            fs::set_permissions(&file, fs::Permissions::from_mode(0o755)).unwrap();
+        }
+        let script = folder.join("finish.sh");
+        fs::write(&script, MAC_FINISH).unwrap();
+
+        // Suit, still running for a moment.
+        let mut suit = Command::new("sleep").arg("1").spawn().unwrap();
+        let path = format!(
+            "{}:{}",
+            stand_ins.display(),
+            env::var("PATH").unwrap_or_default()
+        );
+        let mut finish = Command::new("/bin/sh")
+            .arg(&script)
+            .arg(suit.id().to_string())
+            .args([&app, &staged, &dmg])
+            .env("PATH", path)
+            .spawn()
+            .unwrap();
+        std::thread::sleep(Duration::from_millis(400));
+        assert_eq!(
+            fs::read_to_string(app.join("Contents/version")).unwrap(),
+            "old",
+            "nothing is touched while Suit runs"
+        );
+        suit.wait().unwrap();
+        assert!(finish.wait().unwrap().success());
+        assert_eq!(
+            fs::read_to_string(app.join("Contents/version")).unwrap(),
+            "new"
+        );
+        assert!(!staged.exists() && !dmg.exists() && !script.exists());
+        assert!(!apps.join(".Suit-old.app").exists(), "the old app is gone");
+        assert_eq!(
+            fs::read_to_string(&opened).unwrap().trim(),
+            app.to_string_lossy()
+        );
+        let _ = fs::remove_dir_all(&folder);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn an_appimage_is_replaced_and_started() {
+        let folder = env::temp_dir().join(format!("suit-appimage-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&folder);
+        fs::create_dir_all(&folder).unwrap();
+        let running = Version::running();
+        let to = Version(running.0 + 1, 0, 0);
+        let old = folder.join(format!("Suit-{running}-x86_64.AppImage"));
+        fs::write(&old, "old").unwrap();
+        // The new "AppImage" leaves a mark when it is started.
+        let started = folder.join("started");
+        let downloaded = folder.join(format!("Suit-{to}-x86_64.AppImage"));
+        fs::write(
+            &downloaded,
+            format!("#!/bin/sh\ntouch '{}'\n", started.display()),
+        )
+        .unwrap();
+        let install = Install::AppImage { file: old.clone() };
+        assert_eq!(install.why_not(), None);
+        assert_eq!(install.download_folder(), folder);
+        install.install(&downloaded, to).unwrap();
+        assert!(!old.exists(), "the old AppImage is gone");
+        for _ in 0..50 {
+            if started.exists() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(100));
+        }
+        assert!(started.exists(), "the new one was started");
+        let _ = fs::remove_dir_all(&folder);
+    }
+}
