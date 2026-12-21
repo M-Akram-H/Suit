@@ -103,6 +103,10 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/suit.desktop
 %doc %{_docdir}/suit/README.md
 
 %changelog
+* Mon Dec 21 2026 Mohamed Akram Hlali - 1.1.1-1
+- In Properties, a text of many lines no longer covers the settings below it,
+  and the code of a listing is shown at a width it can be read at.
+
 * Mon Dec 21 2026 Mohamed Akram Hlali - 1.1.0-1
 - A website can be locked with a password; Suit updates itself; texts and
   formulas of several lines; lines can be grabbed on the canvas.
