@@ -350,7 +350,7 @@ Suit [updates itself](02-installing.md#updates) from the releases on GitHub
   `Suit-<version>-arm64.dmg`, `Suit-<version>-x86_64.AppImage` and
   `suit-<version>-1.fc<N>.x86_64.rpm`. Each Suit picks the one for how it was installed
   by those names. GitHub works out each file's SHA-256 itself, and Suit checks the
-  download against it.
+  download against it; a file without one is refused.
 - **Pre-releases and drafts are never offered.** Publish a release as a pre-release to
   try it first, and make it a full release when it is ready: from then on, every Suit
   that asks is offered it.

@@ -274,17 +274,15 @@ impl SuitApp {
             updates.state = State::Offered(release);
             return;
         };
-        let folder = updates.install.download_folder();
-        // A folder of Suit's own, not the person's: what an update before left there goes.
-        let own_folder = !matches!(updates.install, Install::AppImage { .. });
+        let install = updates.install.clone();
         let progress = Arc::new(Progress::default());
         let (tell, done) = mpsc::channel();
         let (following, ctx) = (progress.clone(), ctx.clone());
         thread::spawn(move || {
-            if own_folder {
-                let _ = std::fs::remove_dir_all(&folder);
-            }
-            let _ = tell.send(suit_update::download(&file, &folder, &following));
+            let downloaded = install
+                .download_folder()
+                .and_then(|folder| suit_update::download(&file, &folder, &following));
+            let _ = tell.send(downloaded);
             ctx.request_repaint();
         });
         updates.state = State::Downloading {

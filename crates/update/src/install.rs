@@ -13,7 +13,9 @@
 //! Anything else, a Suit built from its source or run with Docker, is updated by hand.
 
 use std::{
-    env, fs,
+    env,
+    ffi::OsString,
+    fs, io,
     path::{Path, PathBuf},
     process::{Command, Stdio},
 };
@@ -192,15 +194,18 @@ impl Install {
         }
     }
 
-    /// Where the update is downloaded to: for an AppImage next to it, as the new file goes
-    /// there; otherwise a folder for passing files.
-    pub fn download_folder(&self) -> PathBuf {
-        match self {
-            Install::AppImage { file } => {
-                file.parent().map_or_else(env::temp_dir, Path::to_path_buf)
-            }
-            _ => env::temp_dir().join("suit-update"),
+    /// The folder to download the update to, there and ready: for an AppImage the one it is
+    /// in, as the new file goes there; otherwise one of Suit's own, made anew, so that what
+    /// an update before left in it is gone.
+    pub fn download_folder(&self) -> Result<PathBuf, String> {
+        if let Install::AppImage { file } = self {
+            let folder = file.parent().ok_or("The AppImage is in no folder.")?;
+            return Ok(folder.to_path_buf());
         }
+        let folder = own_folder(cfg!(target_os = "linux"), |variable| env::var_os(variable));
+        make_anew(&folder)
+            .map_err(|problem| format!("{} could not be made: {problem}", folder.display()))?;
+        Ok(folder)
     }
 
     /// Installs `downloaded`, the file that updates this Suit to `to`. Once this has
@@ -222,6 +227,45 @@ impl Install {
             Install::ByHand => Err(self.why_not().unwrap_or_default()),
         }
     }
+}
+
+/// Suit's own folder for updates. On Windows and a Mac the folder for passing files is each
+/// person's own. On Linux everyone on the computer shares it, and the package that is
+/// downloaded is installed as root: there it goes into the person's cache.
+fn own_folder(linux: bool, set: impl Fn(&str) -> Option<OsString>) -> PathBuf {
+    let under = |variable: &str| {
+        set(variable)
+            .map(PathBuf::from)
+            .filter(|folder| folder.is_absolute())
+    };
+    linux
+        .then(|| under("XDG_CACHE_HOME").or_else(|| Some(under("HOME")?.join(".cache"))))
+        .flatten()
+        .map_or_else(
+            || env::temp_dir().join("suit-update"),
+            |cache| cache.join("suit").join("update"),
+        )
+}
+
+/// Makes `folder` anew and empty, for this person alone. One that is there and cannot be
+/// removed is somebody else's, who could change what is downloaded into it before it is
+/// installed: that is refused.
+fn make_anew(folder: &Path) -> io::Result<()> {
+    match fs::remove_dir_all(folder) {
+        Err(problem) if problem.kind() != io::ErrorKind::NotFound => return Err(problem),
+        _ => {}
+    }
+    if let Some(parent) = folder.parent() {
+        fs::create_dir_all(parent)?;
+    }
+    let mut new = fs::DirBuilder::new();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::DirBuilderExt;
+        new.mode(0o700);
+    }
+    // Not `recursive`, which would take a folder that somebody has just put there.
+    new.create(folder)
 }
 
 /// Of a release's packages for Fedora, the one for `fedora` (as `/etc/os-release` gives
@@ -668,6 +712,65 @@ mod tests {
         let _ = fs::remove_dir_all(&folder);
     }
 
+    #[test]
+    fn a_package_is_not_downloaded_where_others_can_reach_it() {
+        let home = env::temp_dir().join("home");
+        let cache = env::temp_dir().join("cache");
+        let set = |cache: Option<&Path>| {
+            let (home, cache) = (home.clone(), cache.map(Path::to_path_buf));
+            move |variable: &str| match variable {
+                "HOME" => Some(home.clone().into_os_string()),
+                "XDG_CACHE_HOME" => cache.clone().map(PathBuf::into_os_string),
+                _ => None,
+            }
+        };
+        assert_eq!(own_folder(true, set(None)), home.join(".cache/suit/update"));
+        assert_eq!(
+            own_folder(true, set(Some(&cache))),
+            cache.join("suit/update")
+        );
+        assert_eq!(
+            own_folder(true, set(Some(Path::new("somewhere")))),
+            home.join(".cache/suit/update"),
+            "a folder that depends on where Suit was started is no place"
+        );
+        let shared = env::temp_dir().join("suit-update");
+        assert_eq!(own_folder(false, set(None)), shared);
+        assert_eq!(own_folder(true, |_| None), shared, "made anew all the same");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn the_folder_for_updates_is_made_anew_for_one_person() {
+        use std::os::unix::fs::{PermissionsExt, symlink};
+        let base = env::temp_dir().join(format!("suit-folder-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        let folder = base.join("cache/suit/update");
+        let is_private = || {
+            let mode = fs::symlink_metadata(&folder).unwrap().permissions().mode();
+            let empty = fs::read_dir(&folder).unwrap().next().is_none();
+            mode & 0o777 == 0o700 && empty
+        };
+        make_anew(&folder).unwrap();
+        assert!(is_private(), "one that was not there");
+
+        fs::write(folder.join("left.rpm"), "from before").unwrap();
+        fs::set_permissions(&folder, fs::Permissions::from_mode(0o777)).unwrap();
+        make_anew(&folder).unwrap();
+        assert!(is_private(), "one that anybody could write into");
+
+        // A link put in its place is not followed: what it leads to is left alone.
+        let elsewhere = base.join("elsewhere");
+        fs::create_dir(&elsewhere).unwrap();
+        fs::write(elsewhere.join("kept"), "").unwrap();
+        fs::remove_dir(&folder).unwrap();
+        symlink(&elsewhere, &folder).unwrap();
+        make_anew(&folder).unwrap();
+        assert!(is_private(), "one that was a link");
+        assert!(elsewhere.join("kept").exists());
+        let _ = fs::remove_dir_all(&base);
+    }
+
     #[cfg(unix)]
     #[test]
     fn an_appimage_is_replaced_and_started() {
@@ -688,7 +791,8 @@ mod tests {
         .unwrap();
         let install = Install::AppImage { file: old.clone() };
         assert_eq!(install.why_not(), None);
-        assert_eq!(install.download_folder(), folder);
+        assert_eq!(install.download_folder().as_ref(), Ok(&folder));
+        assert!(old.exists(), "what is next to an AppImage stays");
         install.install(&downloaded, to).unwrap();
         assert!(!old.exists(), "the old AppImage is gone");
         for _ in 0..50 {

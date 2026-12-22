@@ -29,7 +29,9 @@ the tools says so, with **What's new** and **Download and install**:
 
 1. Suit downloads the update while you go on working, with a bar that shows how far it
    is. **Stop** stops it. The download is checked against the size and the SHA-256 GitHub
-   gives for the file, and is not used if either differs.
+   gives for the file, and is not used if either differs. On Fedora it goes into
+   `~/.cache/suit/update`, which only you can open, so that nobody else who uses the
+   computer can change the package before it is installed.
 2. Once it is there, Suit asks about unsaved changes, as when it closes; **Keep editing**
    waits, and **Restart and install** in the strip goes on when you are ready. It never
    restarts during a presentation.

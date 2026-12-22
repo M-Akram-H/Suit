@@ -51,14 +51,21 @@ impl Progress {
 
 /// Downloads `file` into `folder` under its own name, and returns where it is. It is
 /// written under another name until it has all come and its size and SHA-256 are as
-/// GitHub says, so that a file of that name is always whole. `progress` follows it, and
-/// can stop it.
+/// GitHub says, so that a file of that name is always whole. A file whose SHA-256 GitHub
+/// does not give cannot be checked, and is not downloaded. `progress` follows it, and can
+/// stop it.
 pub fn download(file: &File, folder: &Path, progress: &Progress) -> Result<PathBuf, String> {
+    let Some(sha256) = &file.sha256 else {
+        return Err(format!(
+            "GitHub gives no SHA-256 for {}, so Suit cannot check that it arrives as it is there.",
+            file.name
+        ));
+    };
     fs::create_dir_all(folder)
         .map_err(|problem| format!("{} could not be made: {problem}", folder.display()))?;
     let done = folder.join(&file.name);
     let part = folder.join(format!(".{}.part", file.name));
-    let fetched = fetch(file, &part, progress);
+    let fetched = fetch(file, sha256, &part, progress);
     if let Err(problem) = fetched {
         let _ = fs::remove_file(&part);
         return Err(problem);
@@ -70,7 +77,7 @@ pub fn download(file: &File, folder: &Path, progress: &Progress) -> Result<PathB
     Ok(done)
 }
 
-fn fetch(file: &File, part: &Path, progress: &Progress) -> Result<(), String> {
+fn fetch(file: &File, sha256: &str, part: &Path, progress: &Progress) -> Result<(), String> {
     progress.whole.store(file.size, Ordering::Relaxed);
     progress.done.store(0, Ordering::Relaxed);
     let mut answer = agent(None)
@@ -112,12 +119,9 @@ fn fetch(file: &File, part: &Path, progress: &Progress) -> Result<(), String> {
             file.size
         ));
     }
-    let got = hex(&hash.finalize());
-    match &file.sha256 {
-        Some(wanted) if *wanted != got => {
-            Err("The download is not the file GitHub has: its SHA-256 differs.".to_owned())
-        }
-        _ => Ok(()),
+    match hex(&hash.finalize()) == sha256 {
+        true => Ok(()),
+        false => Err("The download is not the file GitHub has: its SHA-256 differs.".to_owned()),
     }
 }
 
@@ -136,6 +140,20 @@ mod tests {
             got,
             "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
         );
+    }
+
+    #[test]
+    fn a_file_that_cannot_be_checked_is_not_downloaded() {
+        let folder = std::env::temp_dir().join(format!("suit-unchecked-{}", std::process::id()));
+        let file = File {
+            name: "Suit-9.0.0-Setup.exe".to_owned(),
+            url: "http://127.0.0.1:9/nothing".to_owned(),
+            size: 10,
+            sha256: None,
+        };
+        let refused = download(&file, &folder, &Progress::default()).unwrap_err();
+        assert!(refused.contains("no SHA-256"), "{refused}");
+        assert!(!folder.exists(), "it did not even begin");
     }
 
     #[test]
