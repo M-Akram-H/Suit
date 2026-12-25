@@ -66,10 +66,7 @@ pub fn arrow(ui: &mut egui::Ui, enabled: bool, glyph: &str, meaning: &str) -> bo
         other => other,
     };
     let response = ui
-        .add_enabled(
-            enabled,
-            egui::Button::new(theme::glyph(shown).size(16.0)).frame(false),
-        )
+        .add_enabled(enabled, egui::Button::new(theme::glyph(shown).size(16.0)))
         .on_hover_text(meaning);
     response.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, enabled, meaning));
     response.clicked()

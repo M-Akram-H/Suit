@@ -88,12 +88,15 @@ pub enum AfterDiscard {
     Update,
 }
 
+/// How high the deck's tab is, and with it the strip it is in.
+const TAB: f32 = 28.0;
+
 impl SuitApp {
     /// The strip along the very top: Suit, the open deck as a tab, and the theme.
     pub(crate) fn tabs_row(&mut self, ui: &mut egui::Ui) {
         let p = theme::of(ui);
         ui.horizontal(|ui| {
-            ui.set_height(34.0);
+            ui.set_height(TAB);
             ui.add_space(4.0);
             ui.label(theme::glyph(icon::PRESENTATION).size(18.0).color(p.accent));
             ui.label(theme::medium("Suit").size(14.5).color(p.text));
@@ -109,7 +112,7 @@ impl SuitApp {
                     sw: 0,
                     se: 0,
                 })
-                .inner_margin(egui::Margin::symmetric(12, 7))
+                .inner_margin(egui::Margin::symmetric(10, 3))
                 .show(ui, |ui| {
                     ui.horizontal(|ui| {
                         ui.label(theme::glyph(icon::FILE_TEXT).color(p.accent));
@@ -120,7 +123,22 @@ impl SuitApp {
                         }
                     });
                 });
-            if theme::tool(ui, icon::PLUS, "New", "Start a new, empty deck").clicked() {
+            // Only a plus, in a quiet colour and with no pill until the pointer is on it.
+            // The pill is always there, only unseen at rest: a button that gains its frame
+            // under the pointer is padded differently, and its plus moves.
+            let new = ui
+                .scope(|ui| {
+                    let rest = &mut ui.visuals_mut().widgets.inactive;
+                    rest.weak_bg_fill = egui::Color32::TRANSPARENT;
+                    rest.bg_stroke.color = egui::Color32::TRANSPARENT;
+                    let plus = egui::Button::new(theme::glyph(icon::PLUS).color(p.weak))
+                        .min_size(egui::vec2(24.0, 24.0));
+                    ui.add(plus)
+                })
+                .inner
+                .on_hover_text("Start a new, empty deck");
+            theme::name(&new, true, "New");
+            if new.clicked() {
                 self.leave(AfterDiscard::New, ui.ctx());
             }
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
@@ -156,7 +174,6 @@ impl SuitApp {
                 {
                     self.mode = mode;
                 }
-                ui.add_space(10.0);
             }
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 ui.add_space(6.0);
@@ -428,12 +445,35 @@ impl SuitApp {
         ui.horizontal(|ui| {
             ui.set_height(28.0);
             ui.add_space(4.0);
+            let config = &self.session.deck.config;
+            let frames: u32 = self
+                .session
+                .checked
+                .slides
+                .iter()
+                .map(|s| s.frames + s.gap_frames)
+                .sum();
+            let slides = match self.session.deck.slides.len() {
+                1 => "1 slide".to_owned(),
+                count => format!("{count} slides"),
+            };
+            ui.label(
+                RichText::new(format!(
+                    "{slides} · {} · {}×{} at {} fps",
+                    style::seconds(f64::from(frames) / f64::from(config.fps)),
+                    config.width,
+                    config.height,
+                    config.fps
+                ))
+                .color(p.weak),
+            );
+            ui.add_space(8.0);
             self.website_progress(ui);
             self.preview_status(ui);
             if let Some(notice) = &self.notice {
                 // A long one is cut short rather than run into what is on the right; all of
                 // it shows when the pointer rests on it.
-                let room = (ui.available_width() - 420.0).max(120.0);
+                let room = (ui.available_width() - 180.0).max(120.0);
                 ui.scope(|ui| {
                     ui.set_max_width(room);
                     let label = egui::Label::new(RichText::new(notice).color(p.weak)).truncate();
@@ -442,29 +482,6 @@ impl SuitApp {
             }
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 ui.add_space(6.0);
-                let config = &self.session.deck.config;
-                let frames: u32 = self
-                    .session
-                    .checked
-                    .slides
-                    .iter()
-                    .map(|s| s.frames + s.gap_frames)
-                    .sum();
-                let slides = match self.session.deck.slides.len() {
-                    1 => "1 slide".to_owned(),
-                    count => format!("{count} slides"),
-                };
-                ui.label(
-                    RichText::new(format!(
-                        "{slides} · {} · {}×{} at {} fps",
-                        style::seconds(f64::from(frames) / f64::from(config.fps)),
-                        config.width,
-                        config.height,
-                        config.fps
-                    ))
-                    .color(p.weak),
-                );
-                ui.add_space(8.0);
                 self.problems_badge(ui);
             });
         });

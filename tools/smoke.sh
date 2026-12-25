@@ -36,7 +36,8 @@ press() { xdotool key "$@"; }
 
 main=""
 for _ in $(seq 60); do
-    main="$(window '^Suit$')"
+    # The window is named after its deck: "sample.suit.json — Suit".
+    main="$(window 'suit\.json.*Suit$')"
     [ -n "$main" ] && break
     sleep 0.5
 done

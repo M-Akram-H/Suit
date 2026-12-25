@@ -4,6 +4,7 @@
 //! the engine. That keeps every editor free of bookkeeping and makes each change undoable.
 
 use eframe::egui::{self, RichText};
+use eframe::egui::{Align, Layout};
 use suit_check::{ObjectState, State};
 use suit_codegen::pretty::Pretty;
 use suit_core::{
@@ -283,10 +284,10 @@ fn edit_command(
     match command {
         Command::LetObject { var, value } => {
             let mut name = scope.deck.names.get(&*var).cloned().unwrap_or_default();
-            ui.horizontal(|ui| {
-                ui.label("name");
+            editors::field(ui, "name", None, |ui| {
+                let edit = egui::TextEdit::singleline(&mut name);
                 if ui
-                    .add(egui::TextEdit::singleline(&mut name).desired_width(180.0))
+                    .add(edit.desired_width(ui.spacing().combo_width))
                     .changed()
                 {
                     *renamed = Some((*var, name.clone()));
@@ -297,24 +298,22 @@ fn edit_command(
         }
         Command::LetValue { var, value } => {
             let mut name = scope.deck.names.get(&*var).cloned().unwrap_or_default();
-            ui.horizontal(|ui| {
-                ui.label("name");
+            editors::field(ui, "name", None, |ui| {
+                let edit = egui::TextEdit::singleline(&mut name);
                 if ui
-                    .add(egui::TextEdit::singleline(&mut name).desired_width(180.0))
+                    .add(edit.desired_width(ui.spacing().combo_width))
                     .changed()
                 {
                     *renamed = Some((*var, name.clone()));
                 }
             });
-            ui.horizontal(|ui| {
-                ui.label("is");
+            editors::field(ui, "is", None, |ui| {
                 editors::formula(ui, scope, value);
             });
             ui.weak("Steps after this one can use it by its name, in any formula.");
         }
         Command::Apply { target, call } => {
-            ui.horizontal(|ui| {
-                ui.label("object");
+            editors::field(ui, "object", None, |ui| {
                 edit_place(ui, scope, &any, target);
             });
             let kind = scope.kind_of(target).cloned().unwrap_or(any);
@@ -412,7 +411,7 @@ fn edit_command(
         }
         Command::Attach { target, updater } => {
             ui.horizontal(|ui| {
-                ui.label("object");
+                editors::name_of(ui, "object");
                 edit_place(ui, scope, &any, target);
             });
             let kind = scope.kind_of(target).cloned().unwrap_or(any);
@@ -437,8 +436,7 @@ fn edit_command(
             }
         }
         Command::Detach { target } => {
-            ui.horizontal(|ui| {
-                ui.label("object");
+            editors::field(ui, "object", None, |ui| {
                 edit_place(ui, scope, &any, target);
             });
         }
@@ -530,7 +528,8 @@ fn edit_object(
     let mut moved = Vec::new();
     match object {
         Object::New { ctor, args } => {
-            ui.weak(format!("A {ctor}"));
+            ui.separator();
+            ui.label(crate::theme::medium(format!("A {ctor}")));
             match scope.sig.ctors.get(ctor) {
                 Some(sig) => {
                     // A graph's range is where its rule is worked out, in fine steps.
@@ -617,8 +616,15 @@ fn edit_object(
         Object::Chain { base, call } => {
             edit_object(ui, scope, &mut base.item, false, var);
             ui.add_space(4.0);
+            ui.separator();
             ui.horizontal(|ui| {
-                ui.weak("then");
+                let width = editors::control_width(ui);
+                let size = egui::vec2(width, ui.spacing().interact_size.y);
+                ui.allocate_ui_with_layout(size, Layout::left_to_right(Align::Center), |ui| {
+                    ui.set_min_width(width);
+                    ui.label(crate::theme::medium("Then"));
+                });
+                editors::skip_fx(ui);
                 if ui.small_button("×").on_hover_text("Remove this").clicked() {
                     unwrap = true;
                 }
@@ -639,14 +645,16 @@ fn edit_object(
     }
     if outermost {
         ui.add_space(4.0);
-        ui.menu_button("Then also…", |ui| {
-            for (name, _) in scope.sig.methods_of(&kind) {
-                if ui.button(editors::label(name)).clicked() {
-                    let inner = std::mem::replace(object, Object::Copy(Place::var(VarId(0))));
-                    *object = inner.then(starting_call(scope, &kind, name));
-                    ui.close();
+        editors::under_the_fields(ui, |ui| {
+            ui.menu_button("Then also…", |ui| {
+                for (name, _) in scope.sig.methods_of(&kind) {
+                    if ui.button(editors::label(name)).clicked() {
+                        let inner = std::mem::replace(object, Object::Copy(Place::var(VarId(0))));
+                        *object = inner.then(starting_call(scope, &kind, name));
+                        ui.close();
+                    }
                 }
-            }
+            });
         });
     }
 }
@@ -877,8 +885,7 @@ fn fill_required(scope: &Scope, slots: &[Slot], args: &mut Args) {
 /// A method call on an object of `kind`: which method, and its arguments.
 fn edit_call(ui: &mut egui::Ui, scope: &Scope, kind: &Sym, call: &mut Call) {
     let mut chosen = None;
-    ui.horizontal(|ui| {
-        ui.label("do");
+    editors::field(ui, "do", None, |ui| {
         egui::ComboBox::from_id_salt("method")
             .selected_text(editors::label(&call.method))
             .show_ui(ui, |ui| {
@@ -925,6 +932,7 @@ fn edit_anim(
                 ui.horizontal(|ui| {
                     let mut chosen = None;
                     egui::ComboBox::from_id_salt("animation")
+                        .width(editors::control_width(ui))
                         .selected_text(ctor.as_str())
                         .show_ui(ui, |ui| {
                             for name in scope.sig.anims.keys() {
@@ -937,6 +945,7 @@ fn edit_anim(
                         retarget(scope, args, &name);
                         *ctor = name;
                     }
+                    editors::skip_fx(ui);
                     remove = ui
                         .small_button("×")
                         .on_hover_text("Remove this animation")
@@ -1068,37 +1077,54 @@ fn edit_opts(
     default_rate: Option<&str>,
     stagger: bool,
 ) {
-    egui::Grid::new("options").num_columns(3).spacing([8.0, 5.0]).show(ui, |ui| {
-        ui.label("takes");
-        let mut time = opts.run_time.unwrap_or_else(|| Time::from_secs(length.unwrap_or(1.0)));
-        if edit_time(ui, &mut time) {
-            opts.run_time = Some(time);
-        }
-        if opts.run_time.is_some() && ui.small_button("×").on_hover_text("Back to the usual length").clicked() {
-            opts.run_time = None;
-        } else if opts.run_time.is_none() {
-            ui.weak("usual");
-        }
-        ui.end_row();
-
-        ui.label("easing");
-        let usual = default_rate.unwrap_or("smooth");
-        let shown = opts.rate.as_ref().map_or(format!("{usual} (usual)"), |rate| rate.to_string());
-        egui::ComboBox::from_id_salt("easing").selected_text(shown).show_ui(ui, |ui| {
-            if ui.selectable_label(opts.rate.is_none(), format!("{usual} (usual)")).clicked() {
-                opts.rate = None;
+    editors::field(ui, "takes", None, |ui| {
+        ui.horizontal(|ui| {
+            // Beside the number: that it is the usual length, or the way back to it.
+            ui.spacing_mut().interact_size.x = 72.0;
+            let mut time = opts
+                .run_time
+                .unwrap_or_else(|| Time::from_secs(length.unwrap_or(1.0)));
+            if edit_time(ui, &mut time) {
+                opts.run_time = Some(time);
             }
-            for name in scope.sig.rates.keys() {
-                if ui.selectable_label(opts.rate.as_ref() == Some(name), name.as_str()).clicked() {
-                    opts.rate = Some(name.clone());
-                }
+            if opts.run_time.is_none() {
+                ui.weak("usual");
+            } else if ui
+                .small_button("×")
+                .on_hover_text("Back to the usual length")
+                .clicked()
+            {
+                opts.run_time = None;
             }
         });
-        ui.label("");
-        ui.end_row();
-
-        if stagger {
-            ui.label("stagger");
+    });
+    editors::field(ui, "easing", None, |ui| {
+        let usual = default_rate.unwrap_or("smooth");
+        let shown = opts
+            .rate
+            .as_ref()
+            .map_or(format!("{usual} (usual)"), |rate| rate.to_string());
+        egui::ComboBox::from_id_salt("easing")
+            .selected_text(shown)
+            .show_ui(ui, |ui| {
+                if ui
+                    .selectable_label(opts.rate.is_none(), format!("{usual} (usual)"))
+                    .clicked()
+                {
+                    opts.rate = None;
+                }
+                for name in scope.sig.rates.keys() {
+                    if ui
+                        .selectable_label(opts.rate.as_ref() == Some(name), name.as_str())
+                        .clicked()
+                    {
+                        opts.rate = Some(name.clone());
+                    }
+                }
+            });
+    });
+    if stagger {
+        editors::field(ui, "stagger", None, |ui| {
             let mut lag = opts.lag.unwrap_or(0.0);
             let dragged = ui
                 .add(egui::DragValue::new(&mut lag).speed(0.01).range(0.0..=1.0).max_decimals(2))
@@ -1107,8 +1133,6 @@ fn edit_opts(
             if dragged {
                 opts.lag = Some(lag).filter(|lag| *lag > 0.0);
             }
-            ui.label("");
-            ui.end_row();
-        }
-    });
+        });
+    }
 }

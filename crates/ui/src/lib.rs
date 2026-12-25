@@ -50,10 +50,12 @@ use crate::{
 /// How narrow and how wide the side panels can be dragged: the slides on the left, the
 /// steps and properties on the right. Narrower, their contents no longer fit; wider,
 /// too little is left of the canvas in the smallest window.
-const SLIDES_WIDTHS: std::ops::RangeInclusive<f32> = 170.0..=320.0;
-const STEPS_WIDTHS: std::ops::RangeInclusive<f32> = 320.0..=500.0;
+const SLIDES_WIDTHS: std::ops::RangeInclusive<f32> = 196.0..=320.0;
+const STEPS_WIDTHS: std::ops::RangeInclusive<f32> = 340.0..=500.0;
 
 pub struct SuitApp {
+    /// What the window was last named.
+    window_title: String,
     pub session: Session,
     /// Where Python is, if previews are wanted. `None` leaves the canvas empty (tests).
     sidecar: Option<Sidecar>,
@@ -154,6 +156,7 @@ impl SuitApp {
             grouping: None,
             leaving: false,
             screenshot: None,
+            window_title: String::new(),
             settled: 0,
             website: None,
             made_website: None,
@@ -328,6 +331,15 @@ impl SuitApp {
         self.note_recent();
     }
 
+    /// Names the window after its deck, for the Dock, the taskbar and the list of windows.
+    fn name_window(&mut self, ctx: &egui::Context) {
+        let title = format!("{} — Suit", self.session.title());
+        if self.window_title != title {
+            ctx.send_viewport_cmd(egui::ViewportCommand::Title(title.clone()));
+            self.window_title = title;
+        }
+    }
+
     fn attach_preview(&mut self, ctx: &egui::Context) {
         if self.previewing {
             return;
@@ -352,6 +364,7 @@ impl SuitApp {
             return;
         }
         self.attach_preview(ui.ctx());
+        self.name_window(ui.ctx());
         if let Some(wait) = self.session.tick() {
             ui.ctx().request_repaint_after(wait);
         }
@@ -376,18 +389,23 @@ impl SuitApp {
         self.keys(ui.ctx());
 
         let p = theme::of(ui);
-        let hairline = egui::Stroke::new(1.0, p.border);
         let plain = |fill: egui::Color32, x: i8, y: i8| {
             egui::Frame::new()
                 .fill(fill)
                 .inner_margin(egui::Margin::symmetric(x, y))
         };
         egui::Panel::top("tabs")
-            .frame(plain(p.chrome, 8, 0))
+            // Room above the tab, and none below: it runs into the row under it.
+            .frame(plain(p.chrome, 8, 0).inner_margin(egui::Margin {
+                left: 8,
+                right: 8,
+                top: 6,
+                bottom: 0,
+            }))
             .show_separator_line(false)
             .show(ui, |ui| self.tabs_row(ui));
         egui::Panel::top("modes")
-            .frame(plain(p.panel, 8, 2).stroke(hairline))
+            .frame(plain(p.panel, 8, 2))
             .show(ui, |ui| self.modes_row(ui));
         egui::Panel::top("ribbon")
             .frame(plain(p.panel, 8, 4))
