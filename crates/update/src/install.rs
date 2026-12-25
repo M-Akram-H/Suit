@@ -7,8 +7,9 @@
 //!   one while Suit still runs. Once Suit has closed, a small script swaps the two and
 //!   opens the new one.
 //! - **AppImage**: the new file is put next to the old one and started; the old file goes.
-//! - **Fedora**: `dnf` installs the package, with the person's password (`pkexec`), and
-//!   the new Suit is started.
+//! - **A Linux package** (Fedora, Red Hat Enterprise Linux, Ubuntu and Debian, Arch and
+//!   Omarchy): the distribution's package manager installs the new one, with the person's
+//!   password (`pkexec`), and the new Suit is started.
 //!
 //! Anything else, a Suit built from its source or run with Docker, is updated by hand.
 
@@ -37,6 +38,12 @@ pub enum Install {
     AppImage { file: PathBuf },
     /// With Suit's package for Fedora.
     Fedora,
+    /// With Suit's package for Red Hat Enterprise Linux, or a system made from it.
+    RedHat,
+    /// With Suit's package for Ubuntu and Debian.
+    Debian,
+    /// With Suit's package for Arch Linux and Omarchy.
+    Arch,
     /// Some other way: built from the source, or run with Docker.
     ByHand,
 }
@@ -122,13 +129,26 @@ impl Install {
                     _ => Install::ByHand,
                 }
             }
+            // A package puts the program in /usr/bin and Suit's Python under a lib
+            // folder; which package it was, the system says.
             System::Linux
                 if exe == Path::new("/usr/bin/suit")
-                    && exists(Path::new("/etc/fedora-release"))
                     && (exists(Path::new("/usr/lib64/suit"))
                         || exists(Path::new("/usr/lib/suit"))) =>
             {
-                Install::Fedora
+                let release = |file: &str| exists(Path::new(file));
+                // Fedora has a redhat-release too, so it is asked about first.
+                if release("/etc/fedora-release") {
+                    Install::Fedora
+                } else if release("/etc/redhat-release") {
+                    Install::RedHat
+                } else if release("/etc/debian_version") {
+                    Install::Debian
+                } else if release("/etc/arch-release") {
+                    Install::Arch
+                } else {
+                    Install::ByHand
+                }
             }
             _ => Install::ByHand,
         }
@@ -151,8 +171,32 @@ impl Install {
                 _ => "-x86_64.dmg",
             }),
             Install::AppImage { .. } => ends(&format!("-{arch}.AppImage")),
-            Install::Fedora => pick_rpm(release, arch, fedora_version().as_deref()),
+            Install::Fedora => pick_rpm(release, arch, system_version().as_deref()),
+            Install::RedHat => pick_el_rpm(release, arch, system_version().as_deref()),
+            Install::Debian => {
+                // Debian's names for the processors.
+                let arch = match arch {
+                    "x86_64" => "amd64",
+                    "aarch64" => "arm64",
+                    other => other,
+                };
+                package(release, "suit_", &format!("_{arch}.deb"))
+            }
+            Install::Arch => package(release, "suit-", &format!("-{arch}.pkg.tar.zst")),
             Install::ByHand => None,
+        }
+    }
+
+    /// The package manager that installs this Suit's updates, and the command that does,
+    /// to be followed by the package.
+    fn package_manager(&self) -> Option<(&'static str, &'static [&'static str])> {
+        match self {
+            Install::Fedora | Install::RedHat => {
+                Some(("dnf", &["/usr/bin/dnf", "install", "-y"]))
+            }
+            Install::Debian => Some(("apt", &["/usr/bin/apt-get", "install", "-y"])),
+            Install::Arch => Some(("pacman", &["/usr/bin/pacman", "-U", "--noconfirm"])),
+            _ => None,
         }
     }
 
@@ -180,11 +224,15 @@ impl Install {
                 let folder = file.parent()?;
                 (!writable(folder)).then(|| cannot_write(folder))
             }
-            Install::Fedora => (!Path::new("/usr/bin/pkexec").exists()).then(|| {
-                "Installing a package needs pkexec, to ask for the password, and this \
-                 system has none. Install the update with dnf by hand."
-                    .to_owned()
-            }),
+            Install::Fedora | Install::RedHat | Install::Debian | Install::Arch => {
+                (!Path::new("/usr/bin/pkexec").exists()).then(|| {
+                    let by = self.package_manager().map_or("", |(name, _)| name);
+                    format!(
+                        "Installing a package needs pkexec, to ask for the password, and \
+                         this system has none. Install the update with {by} by hand."
+                    )
+                })
+            }
             Install::ByHand => Some(
                 "This Suit was not installed with one of Suit's installers (it was built \
                  from its source, or runs with Docker), so it cannot install an update \
@@ -223,7 +271,10 @@ impl Install {
             }
             Install::Mac { app } => mac(app, downloaded),
             Install::AppImage { file } => appimage(file, downloaded, to),
-            Install::Fedora => fedora(downloaded),
+            Install::Fedora | Install::RedHat | Install::Debian | Install::Arch => {
+                let (name, command) = self.package_manager().ok_or("No package manager.")?;
+                with_package_manager(name, command, downloaded)
+            }
             Install::ByHand => Err(self.why_not().unwrap_or_default()),
         }
     }
@@ -276,6 +327,7 @@ fn pick_rpm<'r>(release: &'r Release, arch: &str, fedora: Option<&str>) -> Optio
         .files
         .iter()
         .filter(|file| file.name.starts_with("suit-") && file.name.ends_with(&ending))
+        .filter(|file| file.name.contains(".fc"))
         .collect();
     let made_for = |file: &File| -> u32 {
         let name = file.name.trim_end_matches(&ending);
@@ -291,8 +343,23 @@ fn pick_rpm<'r>(release: &'r Release, arch: &str, fedora: Option<&str>) -> Optio
         .copied()
 }
 
-/// The version of Fedora that runs, from `/etc/os-release`.
-fn fedora_version() -> Option<String> {
+/// Of a release's files, the first whose name starts and ends like this.
+fn package<'r>(release: &'r Release, start: &str, ending: &str) -> Option<&'r File> {
+    release
+        .files
+        .iter()
+        .find(|file| file.name.starts_with(start) && file.name.ends_with(ending))
+}
+
+/// Of a release's packages for Red Hat Enterprise Linux, the one for the version that
+/// runs (`9.6` takes `.el9`). One made for another version would not install.
+fn pick_el_rpm<'r>(release: &'r Release, arch: &str, version: Option<&str>) -> Option<&'r File> {
+    let major = version?.split('.').next()?;
+    package(release, "suit-", &format!(".el{major}.{arch}.rpm"))
+}
+
+/// The version of the system that runs, from `/etc/os-release`.
+fn system_version() -> Option<String> {
     let release = fs::read_to_string("/etc/os-release").ok()?;
     release.lines().find_map(|line| {
         line.strip_prefix("VERSION_ID=")
@@ -472,16 +539,16 @@ fn appimage(old: &Path, downloaded: &Path, to: Version) -> Result<(), String> {
     Ok(())
 }
 
-/// Has `dnf` install the downloaded package, asking for the password through `pkexec`,
-/// and starts the new Suit.
-fn fedora(rpm: &Path) -> Result<(), String> {
+/// Has the package manager `name` install the downloaded package with `command`, asking
+/// for the password through `pkexec`, and starts the new Suit.
+fn with_package_manager(name: &str, command: &[&str], file: &Path) -> Result<(), String> {
     let output = Command::new("/usr/bin/pkexec")
-        .args(["/usr/bin/dnf", "install", "-y"])
-        .arg(rpm)
+        .args(command)
+        .arg(file)
         .stdin(Stdio::null())
         .output()
         .map_err(|problem| format!("pkexec did not start: {problem}"))?;
-    let _ = fs::remove_file(rpm);
+    let _ = fs::remove_file(file);
     match output.status.code() {
         Some(0) => {}
         // pkexec's way of saying that the password was not given.
@@ -492,7 +559,7 @@ fn fedora(rpm: &Path) -> Result<(), String> {
             let said = String::from_utf8_lossy(&output.stderr);
             let last = said.lines().rev().find(|line| !line.trim().is_empty());
             return Err(format!(
-                "dnf could not install the update{}",
+                "{name} could not install the update{}",
                 last.map_or(String::new(), |line| format!(": {}", line.trim()))
             ));
         }
@@ -556,7 +623,25 @@ mod tests {
             ),
             Install::Fedora
         );
-        // The same program somewhere else, or without Fedora's package, is updated by hand.
+        // Each system's package is told apart by what the system says it is.
+        for (says, install) in [
+            (&["/etc/redhat-release"][..], Install::RedHat),
+            (&["/etc/fedora-release", "/etc/redhat-release"], Install::Fedora),
+            (&["/etc/debian_version"], Install::Debian),
+            (&["/etc/arch-release"], Install::Arch),
+        ] {
+            let mut paths = says.to_vec();
+            paths.push("/usr/lib/suit");
+            let found = Install::detect(
+                Some(Path::new("/usr/bin/suit")),
+                None,
+                System::Linux,
+                &there(&paths),
+            );
+            assert_eq!(found, install);
+        }
+        // The same program somewhere else, or without a package of Suit's, is updated by
+        // hand.
         assert_eq!(
             Install::detect(
                 Some(Path::new("/usr/local/bin/suit")),
@@ -631,6 +716,29 @@ mod tests {
             Install::Fedora.file(&release(&["Suit-1.2.0-Setup.exe"])),
             None
         );
+    }
+
+    #[test]
+    fn each_distribution_takes_only_its_own_package() {
+        let all = release(&[
+            "suit-1.2.0-1.el9.x86_64.rpm",
+            "suit-1.2.0-1.el10.x86_64.rpm",
+            "suit-1.2.0-1.fc44.x86_64.rpm",
+            "suit_1.2.0-1_amd64.deb",
+            "suit-1.2.0-1-x86_64.pkg.tar.zst",
+        ]);
+        let el = |version| pick_el_rpm(&all, "x86_64", version).map(|file| file.name.as_str());
+        assert_eq!(el(Some("9.6")), Some("suit-1.2.0-1.el9.x86_64.rpm"));
+        assert_eq!(el(Some("10")), Some("suit-1.2.0-1.el10.x86_64.rpm"));
+        assert_eq!(el(Some("8.10")), None);
+        // Fedora does not take Red Hat's, even when it knows of no other.
+        let red_hat = release(&["suit-1.2.0-1.el9.x86_64.rpm"]);
+        assert_eq!(pick_rpm(&red_hat, "x86_64", Some("44")), None);
+        if env::consts::ARCH == "x86_64" {
+            let name = |install: Install| install.file(&all).map(|file| file.name.as_str());
+            assert_eq!(name(Install::Debian), Some("suit_1.2.0-1_amd64.deb"));
+            assert_eq!(name(Install::Arch), Some("suit-1.2.0-1-x86_64.pkg.tar.zst"));
+        }
     }
 
     #[test]
