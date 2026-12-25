@@ -154,6 +154,10 @@ fn app(mut launch: Launch) -> Result<SuitApp, String> {
             .checking_for_updates(Some(own), suit_update::Install::here()),
         _ => app,
     };
+    let app = match suit_ui::omarchy::colors_file() {
+        Some(colors) => app.following_omarchy(colors),
+        None => app,
+    };
     let app = match launch.theme {
         Some(theme) => app.with_theme(theme),
         None => app,

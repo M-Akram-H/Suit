@@ -319,7 +319,7 @@ impl SuitApp {
         palette.chosen = palette.chosen.min(last);
         let mut act = None;
         let mut close = escape;
-        let p = theme::palette(ctx.global_style().visuals.dark_mode);
+        let p = theme::current(ctx);
         egui::Window::new("Find tools and commands")
             .title_bar(false)
             .resizable(false)

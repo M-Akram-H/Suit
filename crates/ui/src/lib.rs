@@ -10,6 +10,7 @@ mod editors;
 mod exports;
 mod files;
 mod library;
+pub mod omarchy;
 mod palette;
 mod present;
 mod problems;
@@ -102,6 +103,10 @@ pub struct SuitApp {
     mode: Mode,
     /// Light, dark, or as the system is.
     theme: theme::Choice,
+    /// The desktop's theme, watched, where it is Omarchy.
+    omarchy: Option<omarchy::Watch>,
+    /// The theme of the desktop's the window is drawn in, if it is.
+    followed: Option<omarchy::Scheme>,
     /// Whether the look has been put into the window's context yet.
     looks_installed: bool,
     /// Where the person's choices are kept, if they are (they are not in the tests).
@@ -158,6 +163,8 @@ impl SuitApp {
             left_behind: Vec::new(),
             mode: Mode::default(),
             theme: theme::Choice::default(),
+            omarchy: None,
+            followed: None,
             looks_installed: false,
             preferences: None,
             problems_open: None,
@@ -240,10 +247,37 @@ impl SuitApp {
         self
     }
 
+    /// Takes "as the system is" to mean in the colours of the Omarchy theme whose
+    /// `colors.toml` is `file`, and follows it as it changes.
+    pub fn following_omarchy(mut self, file: PathBuf) -> SuitApp {
+        self.omarchy = Some(omarchy::Watch::new(file));
+        self
+    }
+
+    /// Puts the colours chosen into `ctx`.
+    fn apply_look(&mut self, ctx: &egui::Context) {
+        self.followed = self.desktop_scheme();
+        match self.followed {
+            Some(scheme) => theme::follow(ctx, &scheme),
+            None => {
+                theme::unfollow(ctx);
+                self.theme.apply(ctx);
+            }
+        }
+    }
+
+    /// The desktop's theme, if the window is to be drawn in it.
+    fn desktop_scheme(&self) -> Option<omarchy::Scheme> {
+        self.omarchy
+            .as_ref()
+            .filter(|_| self.theme == theme::Choice::System)
+            .and_then(omarchy::Watch::scheme)
+    }
+
     /// Draws the window in `choice` from now on, and remembers it.
     pub(crate) fn set_theme(&mut self, choice: theme::Choice, ctx: &egui::Context) {
         self.theme = choice;
-        choice.apply(ctx);
+        self.apply_look(ctx);
         if let Some(preferences) = &mut self.preferences {
             preferences.set_theme(choice);
         }
@@ -341,9 +375,15 @@ impl SuitApp {
             // Faces put into egui count from the next frame: this one draws nothing.
             self.looks_installed = true;
             theme::install(ui.ctx());
-            self.theme.apply(ui.ctx());
+            self.apply_look(ui.ctx());
             ui.ctx().request_repaint();
             return;
+        }
+        if let Some(watch) = &mut self.omarchy {
+            watch.start(ui.ctx());
+        }
+        if self.followed != self.desktop_scheme() {
+            self.apply_look(ui.ctx());
         }
         self.attach_preview(ui.ctx());
         if let Some(wait) = self.session.tick() {

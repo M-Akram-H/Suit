@@ -112,7 +112,7 @@ impl SuitApp {
         };
         let mut open = true;
         let mut wanted = None;
-        let p = theme::palette(ctx.global_style().visuals.dark_mode);
+        let p = theme::current(ctx);
         let shown: Vec<usize> = self
             .library
             .items
