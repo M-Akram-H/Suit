@@ -189,6 +189,7 @@ python3 -m venv .venv
 | [Graphs and tangents](docs/07-graphs-and-tangents.md) · [Formulas](docs/08-formulas.md) | The mathematical side |
 | [Slides and presenting](docs/09-slides-and-presenting.md) · [Saving and exporting](docs/10-saving-and-exporting.md) | Giving the talk |
 | [The library](docs/16-the-library.md) | Pieces and templates to start from, and keeping your own |
+| [Suit on Omarchy](docs/17-omarchy.md) | The bar widget, the deck picker and the theme |
 | [Problems](docs/11-problems.md) · [Troubleshooting](docs/15-troubleshooting.md) | When something is wrong |
 | [How it works](docs/12-how-it-works.md) · [The deck file](docs/13-deck-file-format.md) · [Developing](docs/14-developing.md) | The inside |
 | [The specification](docs/spec/manim-core.md) | The formal definition of what a deck means |
