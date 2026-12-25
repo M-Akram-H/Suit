@@ -50,7 +50,7 @@ use crate::{
 /// How narrow and how wide the side panels can be dragged: the slides on the left, the
 /// steps and properties on the right. Narrower, their contents no longer fit; wider,
 /// too little is left of the canvas in the smallest window.
-const SLIDES_WIDTHS: std::ops::RangeInclusive<f32> = 170.0..=320.0;
+const SLIDES_WIDTHS: std::ops::RangeInclusive<f32> = 196.0..=320.0;
 const STEPS_WIDTHS: std::ops::RangeInclusive<f32> = 340.0..=500.0;
 
 pub struct SuitApp {

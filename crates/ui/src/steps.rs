@@ -212,6 +212,9 @@ impl SuitApp {
         let mut add = None;
         let mut duplicate = false;
         ui.horizontal_wrapped(|ui| {
+            // Closer set than elsewhere, so that two rows hold them at the panel's usual width.
+            ui.spacing_mut().item_spacing.x = 4.0;
+            ui.spacing_mut().button_padding.x = 6.0;
             ui.add_enabled_ui(target.is_some(), |ui| {
                 let Some(target) = &target else {
                     for (glyph, label) in [
