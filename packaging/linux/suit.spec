@@ -1,8 +1,9 @@
-# Suit for Fedora. The programs, and the Python Suit brings with Manim in it, are built
+# Suit for Fedora and Red Hat Enterprise Linux. The programs, and the Python Suit brings with Manim in it, are built
 # before this is run (see build-rpm.sh); this file says what goes where, and what Suit
 # needs to find on the system.
 #
-#   rpmbuild -bb suit.spec --define "srcroot /path/to/Suit" --define "suit_version 1.0.0"
+#   rpmbuild -bb suit.spec --define "srcroot /path/to/Suit" --define "suit_version 1.0.0" \
+#       --define "suit_target /path/to/Suit/target/fedora"
 
 %global debug_package %{nil}
 
@@ -24,7 +25,7 @@ Summary:        A visual editor for Manim slides
 # THIRD-PARTY.md: these are the main ones.
 License:        MIT AND Apache-2.0 AND PSF-2.0 AND BSD-3-Clause AND LGPL-2.1-or-later AND LGPL-3.0-or-later AND GPL-2.0-or-later
 
-# What the window is drawn with. Any Fedora desktop has these already; they are loaded
+# What the window is drawn with. Any desktop has these already; they are loaded
 # while Suit runs, so rpm cannot find them by itself. X11's are for an X11 session, and
 # for programs under Wayland that are shown through Xwayland.
 Requires:       libxkbcommon
@@ -38,7 +39,7 @@ Requires:       libXrandr
 Requires:       libXi
 Recommends:     mesa-vulkan-drivers
 
-# What the two parts of Manim that are compiled for Fedora (pycairo and ManimPango) were
+# What the two parts of Manim that are compiled for the system (pycairo and ManimPango) were
 # compiled against.
 Requires:       cairo
 Requires:       pango
@@ -49,8 +50,10 @@ Requires:       freetype
 
 # LaTeX, which Manim typesets formulas with: what its usual formulas use, and no more.
 Requires:       texlive-latex
-Requires:       texlive-standalone
-Requires:       texlive-preview
+# Asked for by what they hold: on Red Hat Enterprise Linux the two are in EPEL, under
+# other names for one of them.
+Requires:       tex(standalone.cls)
+Requires:       tex(preview.sty)
 Requires:       texlive-babel-english
 Requires:       texlive-amsmath
 Requires:       texlive-amsfonts
@@ -67,21 +70,8 @@ Manim comes with the package, in a Python of Suit's own under /usr/lib64/suit,
 which nothing else uses. Nothing has to be set up afterwards.
 
 %install
-install -Dm755 %{srcroot}/target/fedora/release/suit      %{buildroot}%{_bindir}/suit
-install -Dm755 %{srcroot}/target/fedora/release/suit-cli  %{buildroot}%{_bindir}/suit-cli
-strip --strip-unneeded %{buildroot}%{_bindir}/suit %{buildroot}%{_bindir}/suit-cli
-install -d %{buildroot}%{_libdir}/suit
-cp -a %{srcroot}/target/fedora/python                     %{buildroot}%{_libdir}/suit/python
-install -Dm644 %{srcroot}/packaging/linux/suit.desktop    %{buildroot}%{_datadir}/applications/suit.desktop
-install -Dm644 %{srcroot}/packaging/linux/suit.xml        %{buildroot}%{_datadir}/mime/packages/suit.xml
-install -Dm644 %{srcroot}/crates/ui/assets/icon.png       %{buildroot}%{_datadir}/icons/hicolor/256x256/apps/suit.png
-install -Dm644 -t %{buildroot}%{_datadir}/suit/examples   %{srcroot}/examples/*.suit.json
-install -Dm644 %{srcroot}/LICENSE                         %{buildroot}%{_licensedir}/suit/LICENSE
-install -Dm644 %{srcroot}/packaging/THIRD-PARTY.md        %{buildroot}%{_licensedir}/suit/THIRD-PARTY.md
-install -Dm644 %{srcroot}/crates/ui/assets/fonts/Inter-LICENSE.txt %{buildroot}%{_licensedir}/suit/Inter-LICENSE.txt
-install -Dm644 %{srcroot}/packaging/licenses/Phosphor-LICENSE.txt  %{buildroot}%{_licensedir}/suit/Phosphor-LICENSE.txt
-install -Dm644 %{srcroot}/packaging/licenses/RUST-CRATES.txt      %{buildroot}%{_licensedir}/suit/RUST-CRATES.txt
-install -Dm644 %{srcroot}/README.md                       %{buildroot}%{_docdir}/suit/README.md
+%{srcroot}/packaging/linux/install.sh %{buildroot} %{suit_target} %{_libdir} %{_licensedir}/suit
+install -Dm644 %{srcroot}/README.md %{buildroot}%{_docdir}/suit/README.md
 
 %check
 desktop-file-validate %{buildroot}%{_datadir}/applications/suit.desktop
@@ -90,6 +80,7 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/suit.desktop
 %files
 %{_bindir}/suit
 %{_bindir}/suit-cli
+%{_bindir}/suit-omarchy
 %{_libdir}/suit/
 %{_datadir}/applications/suit.desktop
 %{_datadir}/mime/packages/suit.xml

@@ -1,0 +1,20 @@
+Package: suit
+Version: @VERSION@-1
+Section: science
+Priority: optional
+Architecture: amd64
+Maintainer: Mohamed Akram Hlali <noreply@github.com>
+Installed-Size: @SIZE@
+Depends: libc6 (>= 2.35), libgcc-s1, libxkbcommon0, libxkbcommon-x11-0, libwayland-client0,
+ libvulkan1, libx11-6, libx11-xcb1, libxcursor1, libxrandr2, libxi6, libcairo2,
+ libpango-1.0-0, libpangocairo-1.0-0, libglib2.0-0 | libglib2.0-0t64, libharfbuzz0b,
+ libfontconfig1, libfreetype6, texlive-latex-base, texlive-latex-extra,
+ texlive-fonts-recommended, dvisvgm
+Recommends: mesa-vulkan-drivers, pkexec | policykit-1
+Homepage: https://github.com/M-Akram-H/Suit
+Description: visual editor for Manim slides
+ Suit is a window in which animated mathematical slides are made by clicking
+ instead of writing Python. The drawing is done by Manim itself.
+ .
+ Manim comes with the package, in a Python of Suit's own under /usr/lib/suit,
+ which nothing else uses. LaTeX comes from the distribution.

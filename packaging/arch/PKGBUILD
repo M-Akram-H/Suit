@@ -1,0 +1,37 @@
+# Suit for Arch Linux and Omarchy, built from this copy of the source:
+#
+#   cd packaging/arch && makepkg -si
+#
+# It downloads the Python Suit brings and, into it, Manim; LaTeX is Arch's own.
+# build-pkg.sh does the same in a container, without installing anything.
+
+pkgname=suit
+_root="${startdir:-$PWD}/../.."
+pkgver="$(sed -n 's/^version = "\(.*\)"$/\1/p' "$_root/Cargo.toml" | head -1)"
+pkgrel=1
+pkgdesc='A visual editor for Manim slides'
+arch=(x86_64)
+url='https://github.com/M-Akram-H/Suit'
+license=(MIT)
+depends=(cairo pango glib2 harfbuzz fontconfig freetype2 libxkbcommon libxkbcommon-x11
+    wayland vulkan-icd-loader libx11 libxcursor libxrandr libxi
+    texlive-latex texlive-latexextra texlive-latexrecommended texlive-fontsrecommended
+    texlive-binextra texlive-langenglish)
+makedepends=(cargo clang pkgconf python)
+optdepends=('vulkan-driver: draws the window with the graphics card'
+    'polkit: installing updates from within Suit')
+# Suit's Python is put in as it was built, and pycairo does not link with makepkg's LTO.
+options=(!strip !debug !lto)
+
+build() {
+    cd "$_root"
+    export CARGO_HOME="${CARGO_HOME:-$_root/target/arch/cargo-home}"
+    PYTHON_ARCHIVE="$(python packaging/bundle.py linux-python)" \
+        packaging/linux/build-programs.sh "$_root/target/arch"
+}
+
+package() {
+    "$_root/packaging/linux/install.sh" "$pkgdir" "$_root/target/arch" /usr/lib \
+        /usr/share/licenses/suit
+    install -Dm644 "$_root/README.md" "$pkgdir/usr/share/doc/suit/README.md"
+}
