@@ -123,7 +123,13 @@ impl SuitApp {
                         }
                     });
                 });
-            if theme::tool(ui, icon::PLUS, "New", "Start a new, empty deck").clicked() {
+            // Only a plus, in a quiet colour and with no pill until the pointer is on it.
+            let plus = egui::Button::new(theme::glyph(icon::PLUS).color(p.weak))
+                .frame_when_inactive(false)
+                .min_size(egui::vec2(24.0, 24.0));
+            let new = ui.add(plus).on_hover_text("Start a new, empty deck");
+            theme::name(&new, true, "New");
+            if new.clicked() {
                 self.leave(AfterDiscard::New, ui.ctx());
             }
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
