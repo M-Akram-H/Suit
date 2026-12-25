@@ -124,10 +124,19 @@ impl SuitApp {
                     });
                 });
             // Only a plus, in a quiet colour and with no pill until the pointer is on it.
-            let plus = egui::Button::new(theme::glyph(icon::PLUS).color(p.weak))
-                .frame_when_inactive(false)
-                .min_size(egui::vec2(24.0, 24.0));
-            let new = ui.add(plus).on_hover_text("Start a new, empty deck");
+            // The pill is always there, only unseen at rest: a button that gains its frame
+            // under the pointer is padded differently, and its plus moves.
+            let new = ui
+                .scope(|ui| {
+                    let rest = &mut ui.visuals_mut().widgets.inactive;
+                    rest.weak_bg_fill = egui::Color32::TRANSPARENT;
+                    rest.bg_stroke.color = egui::Color32::TRANSPARENT;
+                    let plus = egui::Button::new(theme::glyph(icon::PLUS).color(p.weak))
+                        .min_size(egui::vec2(24.0, 24.0));
+                    ui.add(plus)
+                })
+                .inner
+                .on_hover_text("Start a new, empty deck");
             theme::name(&new, true, "New");
             if new.clicked() {
                 self.leave(AfterDiscard::New, ui.ctx());
