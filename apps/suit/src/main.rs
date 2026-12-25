@@ -231,10 +231,12 @@ fn main() {
         .with_app_id("suit")
         .with_inner_size([1480.0, 920.0])
         .with_min_inner_size([1000.0, 640.0]);
-    // Suit.app has its own icon, drawn for the Dock; the window's would replace it.
+    // Suit.app has its own icon, drawn for the Dock; the window's would replace it. So the
+    // window is given an empty one: given none, eframe puts egui's in the Dock.
     let own_icon = cfg!(target_os = "macos") && in_its_app();
     let viewport = match SuitApp::icon() {
-        Some(icon) if !own_icon => viewport.with_icon(icon),
+        _ if own_icon => viewport.with_icon(eframe::egui::IconData::default()),
+        Some(icon) => viewport.with_icon(icon),
         _ => viewport,
     };
     let options = eframe::NativeOptions {
