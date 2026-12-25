@@ -2,6 +2,7 @@
 //! can be put on it, and picking and dragging what is there.
 
 use eframe::egui::{self, Align2, Color32, FontId, Rect, Sense, Stroke, StrokeKind, vec2};
+use std::time::Duration;
 use suit_core::{Anim, Arg, Args, Command, Expr, Node, Place, Updater, VarId};
 use suit_engine::{Preview, Session};
 use suit_render::Snapshot;
@@ -131,6 +132,17 @@ struct Dropped {
     to: [f64; 2],
     /// Where on screen to ask what the move should be; `None` once that is decided.
     ask_at: Option<egui::Pos2>,
+}
+
+/// Asks for the window to be drawn again in `seconds`, when the next frame of a slide is
+/// due. Not sooner: a screen may refresh several times as often as the slide changes, and
+/// drawing the same picture again costs power for nothing.
+pub(crate) fn repaint_in(ctx: &egui::Context, seconds: f64) {
+    // A little late rather than a little early, which would find the old frame still due.
+    let wait = Duration::try_from_secs_f64(seconds + 0.001).unwrap_or_default();
+    // egui takes a frame off every wait, so that one is added.
+    let frame = ctx.input(|input| input.predicted_dt);
+    ctx.request_repaint_after(wait + Duration::try_from_secs_f32(frame).unwrap_or_default());
 }
 
 impl SuitApp {
@@ -581,7 +593,11 @@ impl SuitApp {
                     frames - 1
                 }
             };
-            ctx.request_repaint();
+            match playback.origin {
+                Some(_) => repaint_in(ctx, origin + (due + 1) as f64 / per_second - time),
+                // Once more, for the buttons to show that it has stopped.
+                None => ctx.request_repaint(),
+            }
         }
         Some(playback.frame)
     }

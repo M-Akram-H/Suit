@@ -119,6 +119,18 @@ impl Presenter {
         matches!(self.run, Run::Playing { .. })
     }
 
+    /// How many seconds after the last [`Presenter::advance`] the next frame is due.
+    /// `None` if nothing is running.
+    pub fn next_frame_in(&self, config: &SlideConfig, fps: u32) -> Option<f64> {
+        let rate = match self.reversed {
+            true => config.reversed_playback_rate,
+            false => config.playback_rate,
+        };
+        let per_second = rate * f64::from(fps);
+        (self.is_running() && per_second > 0.0)
+            .then(|| (self.position.floor() + 1.0 - self.position) / per_second)
+    }
+
     /// Whether the presentation has gone past its last slide and was to end there.
     pub fn is_over(&self) -> bool {
         self.over
@@ -436,6 +448,25 @@ mod tests {
         assert_eq!(at(&mut presenter, &deck, 10.5, 60), Some((2, 0)));
         assert_eq!(at(&mut presenter, &deck, 12.0, 60), Some((2, 59)));
         assert!(!presenter.is_running());
+    }
+
+    #[test]
+    fn the_next_frame_is_due_when_this_one_has_had_its_time() {
+        let mut deck = deck(1);
+        deck.slides[0].config.playback_rate = 0.5;
+        let config = deck.slides[0].config.clone();
+        let mut presenter = Presenter::new(&deck, 0).unwrap();
+        assert_eq!(presenter.next_frame_in(&config, FPS), None);
+        // At half the speed a frame lasts a thirtieth of a second.
+        at(&mut presenter, &deck, 0.0, 60);
+        let whole = presenter.next_frame_in(&config, FPS).unwrap();
+        assert!((whole - 1.0 / 30.0).abs() < 1e-9);
+        // Three quarters into the second frame, a quarter of it is left.
+        at(&mut presenter, &deck, 1.75 / 30.0, 60);
+        let rest = presenter.next_frame_in(&config, FPS).unwrap();
+        assert!((rest - 0.25 / 30.0).abs() < 1e-9);
+        at(&mut presenter, &deck, 9.0, 60);
+        assert_eq!(presenter.next_frame_in(&config, FPS), None);
     }
 
     #[test]
