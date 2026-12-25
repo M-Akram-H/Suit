@@ -51,11 +51,12 @@ approximation.
 
 ## Get it running
 
-There are three ways:
+There are four ways:
 
 | Way | For |
 |---|---|
 | [An installer](#with-an-installer) | Windows, any Linux (the AppImage), and Fedora |
+| [A package](docs/02-installing.md#with-a-package-on-arch-and-omarchy) | Arch and Omarchy, built from this folder |
 | [Docker](#with-docker) | Any system. Suit runs in your web browser. |
 | [From the source](#without-docker-linux) | Linux, and people who want to change Suit |
 

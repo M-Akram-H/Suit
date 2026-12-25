@@ -1,7 +1,7 @@
 # Suit on Omarchy
 
 With Suit [installed](02-installing.md), run this as yourself, from the source folder
-(where a package installed Suit with these files, the command is `suit-omarchy`):
+(where [the Arch package](02-installing.md#with-a-package-on-arch-and-omarchy) installed Suit, the command is `suit-omarchy`):
 
 ```bash
 omarchy/suit-omarchy

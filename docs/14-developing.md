@@ -363,6 +363,12 @@ Asking GitHub and downloading are tried against the real releases with
 tests for the AppImage and for the script that finishes on a Mac; on Windows, on a Mac
 and on Fedora it is to be tried by hand, with a release made for that.
 
+### The Arch package
+
+`packaging/arch/PKGBUILD` builds Suit and says where it goes. `build-pkg.sh` beside it
+runs that in a container, and `test-pkg.sh` installs the package into a clean one and
+runs `packaging/linux/try.sh` there.
+
 ## The Docker image
 
 ```bash
