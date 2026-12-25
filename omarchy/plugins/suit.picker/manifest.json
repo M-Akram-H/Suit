@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "suit.picker",
+  "name": "Suit deck picker",
+  "version": "1.0.0",
+  "author": "Suit",
+  "description": "Find a Suit deck by name and open or present it from the keyboard",
+  "kinds": ["overlay"],
+  "entryPoints": { "overlay": "Picker.qml" }
+}

@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "suit.decks",
+  "name": "Suit decks",
+  "version": "1.0.0",
+  "author": "Suit",
+  "description": "Open and present your Suit decks from the bar",
+  "kinds": ["bar-widget"],
+  "entryPoints": { "barWidget": "BarWidget.qml" },
+  "barWidget": {
+    "displayName": "Suit decks",
+    "description": "Open and present your Suit decks from the bar",
+    "category": "Tools",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}

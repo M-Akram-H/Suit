@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+# Sets Suit up on Omarchy, for the person who runs it:
+#
+#   suit-omarchy            installs the two shell plugins (the bar widget with your
+#                           decks, and the deck picker), puts the widget on the bar, and
+#                           adds Suit's Hyprland rule and key
+#   suit-omarchy remove     takes all of that away again
+#
+# Suit follows the Omarchy theme by itself; nothing has to be set up for that.
+set -euo pipefail
+
+here="$(dirname "$(readlink -f "$0")")"
+# Beside this script in the source; under share/ where a package installed it.
+share="$here"
+[ -d "$share/plugins" ] || share="$here/../share/suit/omarchy"
+
+config="${XDG_CONFIG_HOME:-$HOME/.config}"
+plugins="$config/omarchy/plugins"
+hypr="$config/hypr"
+require='require("hypr.suit")'
+
+if ! command -v omarchy >/dev/null 2>&1; then
+    echo "suit-omarchy: this is not Omarchy (there is no omarchy command)." >&2
+    exit 1
+fi
+
+# The shell may not be running (over SSH, say): the files are in place either way.
+tell_shell() {
+    "$@" >/dev/null 2>&1 || echo "suit-omarchy: \"$*\" did not succeed; run it from your desktop." >&2
+}
+
+case "${1:-install}" in
+install)
+    mkdir -p "$plugins"
+    for plugin in "$share"/plugins/*; do
+        name="$(basename "$plugin")"
+        rm -rf "${plugins:?}/$name"
+        cp -r "$plugin" "$plugins/$name"
+    done
+    tell_shell omarchy-shell shell reloadPlugins
+    tell_shell omarchy plugin enable suit.picker
+    tell_shell omarchy bar put suit.decks --section right
+
+    if [ -f "$hypr/hyprland.lua" ]; then
+        cp "$share/suit.lua" "$hypr/suit.lua"
+        if ! grep -qxF "$require" "$hypr/hyprland.lua"; then
+            cp "$hypr/hyprland.lua" "$hypr/hyprland.lua.before-suit"
+            printf '\n%s\n' "$require" >>"$hypr/hyprland.lua"
+        fi
+        tell_shell hyprctl reload
+    else
+        echo "suit-omarchy: there is no $hypr/hyprland.lua, so no window rule was added." >&2
+    fi
+    echo "Suit is set up: its decks are on the bar, and SUPER+ALT+D finds one."
+    ;;
+remove)
+    tell_shell omarchy plugin disable suit.decks
+    tell_shell omarchy plugin disable suit.picker
+    rm -rf "$plugins/suit.decks" "$plugins/suit.picker"
+    if [ -f "$hypr/hyprland.lua" ]; then
+        sed -i "/^require(\"hypr\.suit\")$/d" "$hypr/hyprland.lua"
+    fi
+    rm -f "$hypr/suit.lua"
+    tell_shell omarchy-shell shell reloadPlugins
+    tell_shell hyprctl reload
+    echo "Suit's Omarchy plugins and rule are gone."
+    ;;
+*)
+    echo "usage: suit-omarchy [install|remove]" >&2
+    exit 2
+    ;;
+esac
