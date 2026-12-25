@@ -6,3 +6,7 @@ __pycache__/
 *.pyc
 # Settings of one's own for docker compose
 /.env
+# makepkg, run in packaging/arch
+/packaging/arch/src/
+/packaging/arch/pkg/
+*.pkg.tar.zst
