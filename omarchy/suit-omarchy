@@ -29,6 +29,16 @@ tell_shell() {
     "$@" >/dev/null 2>&1 || echo "suit-omarchy: \"$*\" did not succeed; run it from your desktop." >&2
 }
 
+# The shell finds new plugins in its own time, and knows nothing of one until it has.
+once_found() {
+    omarchy-shell shell rescanPlugins >/dev/null 2>&1 || true
+    for _ in $(seq 20); do
+        "$@" >/dev/null 2>&1 && return
+        sleep 0.25
+    done
+    tell_shell "$@"
+}
+
 case "${1:-install}" in
 install)
     mkdir -p "$plugins"
@@ -38,8 +48,8 @@ install)
         cp -r "$plugin" "$plugins/$name"
     done
     tell_shell omarchy-shell shell reloadPlugins
-    tell_shell omarchy plugin enable suit.picker
-    tell_shell omarchy bar put suit.decks --section right
+    once_found omarchy plugin enable suit.picker
+    once_found omarchy bar put suit.decks --section right
 
     if [ -f "$hypr/hyprland.lua" ]; then
         cp "$share/suit.lua" "$hypr/suit.lua"
@@ -58,7 +68,14 @@ remove)
     tell_shell omarchy plugin disable suit.picker
     rm -rf "$plugins/suit.decks" "$plugins/suit.picker"
     if [ -f "$hypr/hyprland.lua" ]; then
-        sed -i "/^require(\"hypr\.suit\")$/d" "$hypr/hyprland.lua"
+        backup="$hypr/hyprland.lua.before-suit"
+        # Untouched since it was set up, the file goes back to exactly what it was.
+        if [ -f "$backup" ] && printf '\n%s\n' "$require" | cat "$backup" - | cmp -s - "$hypr/hyprland.lua"; then
+            cat "$backup" >"$hypr/hyprland.lua"
+            rm "$backup"
+        else
+            sed -i "/^require(\"hypr\.suit\")$/d" "$hypr/hyprland.lua"
+        fi
     fi
     rm -f "$hypr/suit.lua"
     tell_shell omarchy-shell shell reloadPlugins
