@@ -230,7 +230,9 @@ fn main() {
         .with_title("Suit")
         .with_app_id("suit")
         .with_inner_size([1480.0, 920.0])
-        .with_min_inner_size([1000.0, 640.0]);
+        .with_min_inner_size([1000.0, 640.0])
+        // The size above is what it goes back to when it is no longer filling the screen.
+        .with_maximized(true);
     // Suit.app has its own icon, drawn for the Dock; the window's would replace it. So the
     // window is given an empty one: given none, eframe puts egui's in the Dock.
     let own_icon = cfg!(target_os = "macos") && in_its_app();
