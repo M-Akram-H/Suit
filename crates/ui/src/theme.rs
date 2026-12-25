@@ -12,11 +12,13 @@ use eframe::egui::{
 };
 use serde::{Deserialize, Serialize};
 
+use crate::omarchy::Scheme;
+
 /// Phosphor's icons, by name: `icon::PLAY`.
 pub use egui_phosphor::regular as icon;
 
 /// Every colour the window uses, for one theme.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Palette {
     /// The strip with the deck's tab, above everything.
     pub chrome: Color32,
@@ -102,15 +104,57 @@ pub const ON_SLIDE_CHOSEN: Color32 = Color32::from_rgb(0x58, 0xC4, 0xDD);
 pub const ON_SLIDE_PICKED: Color32 = Color32::from_rgb(0xE8, 0xB8, 0x4A);
 
 /// The palette of the theme `ui` is drawn in.
-pub fn of(ui: &egui::Ui) -> &'static Palette {
-    palette(ui.visuals().dark_mode)
+pub fn of(ui: &egui::Ui) -> Palette {
+    match follows(ui.ctx()) {
+        Some(palette) => palette,
+        None => *palette(ui.visuals().dark_mode),
+    }
 }
 
+/// The palette of the theme `ctx` is drawn in.
+pub fn current(ctx: &egui::Context) -> Palette {
+    follows(ctx).unwrap_or_else(|| *palette(ctx.global_style().visuals.dark_mode))
+}
+
+/// Suit's own light or dark palette.
 pub fn palette(dark: bool) -> &'static Palette {
     match dark {
         true => &DARK,
         false => &LIGHT,
     }
+}
+
+/// Under which the context keeps the palette of a theme of the desktop's.
+fn followed() -> egui::Id {
+    egui::Id::new("suit-followed-palette")
+}
+
+fn follows(ctx: &egui::Context) -> Option<Palette> {
+    ctx.data(|data| data.get_temp(followed()))
+}
+
+/// Draws the window in the colours of `scheme`, a theme of the desktop's.
+pub fn follow(ctx: &egui::Context, scheme: &Scheme) {
+    let (theme, preference) = match scheme.dark {
+        true => (Theme::Dark, ThemePreference::Dark),
+        false => (Theme::Light, ThemePreference::Light),
+    };
+    ctx.data_mut(|data| data.insert_temp(followed(), scheme.palette));
+    ctx.set_style_of(theme, style(scheme.dark, &scheme.palette));
+    ctx.set_theme(preference);
+}
+
+/// Goes back to Suit's own colours.
+pub fn unfollow(ctx: &egui::Context) {
+    if follows(ctx).is_some() {
+        ctx.data_mut(|data| data.remove::<Palette>(followed()));
+        set_styles(ctx);
+    }
+}
+
+fn set_styles(ctx: &egui::Context) {
+    ctx.set_style_of(Theme::Light, style(false, &LIGHT));
+    ctx.set_style_of(Theme::Dark, style(true, &DARK));
 }
 
 /// Inter at its medium weight, for what stands out: names, headings, the chosen tab.
@@ -169,8 +213,7 @@ fn fonts() -> FontDefinitions {
 }
 
 /// The style of one theme: egui's own, with Suit's palette, type and spacing.
-fn style(dark: bool) -> egui::Style {
-    let p = palette(dark);
+fn style(dark: bool, p: &Palette) -> egui::Style {
     let mut style = egui::Style {
         visuals: match dark {
             true => egui::Visuals::dark(),
@@ -219,10 +262,12 @@ fn style(dark: bool) -> egui::Style {
         spread: 0,
         color: Color32::from_black_alpha(shade),
     };
-    visuals.extreme_bg_color = if dark {
-        Color32::from_rgb(0x15, 0x15, 0x17)
-    } else {
-        Color32::WHITE
+    // What is typed into: Suit's own themes have a shade for it, a followed one the
+    // side panel's.
+    visuals.extreme_bg_color = match (dark, *p == *palette(dark)) {
+        (true, true) => Color32::from_rgb(0x15, 0x15, 0x17),
+        (false, true) => Color32::WHITE,
+        (_, false) => p.side,
     };
     visuals.faint_bg_color = p.side;
     visuals.code_bg_color = p.hover;
@@ -312,8 +357,7 @@ impl Choice {
 /// Puts Suit's faces and both of its themes into `ctx`.
 pub fn install(ctx: &egui::Context) {
     ctx.set_fonts(fonts());
-    ctx.set_style_of(Theme::Light, style(false));
-    ctx.set_style_of(Theme::Dark, style(true));
+    set_styles(ctx);
 }
 
 // ── Pieces of the window ─────────────────────────────────────────────────────

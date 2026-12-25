@@ -147,14 +147,22 @@ impl SuitApp {
                 let shown =
                     theme::icon_button(ui, self.theme.icon(), "Theme").on_hover_text(format!(
                         "Now: {}. Click for: {}.",
-                        self.theme.describe(),
-                        next.describe()
+                        self.describe_theme(self.theme),
+                        self.describe_theme(next)
                     ));
                 if shown.clicked() {
                     self.set_theme(next, ui.ctx());
                 }
             });
         });
+    }
+
+    /// What a choice of theme comes to here.
+    fn describe_theme(&self, choice: theme::Choice) -> &'static str {
+        match choice {
+            theme::Choice::System if self.omarchy.is_some() => "As the Omarchy theme is",
+            choice => choice.describe(),
+        }
     }
 
     /// The row under it: the menu, what the window is for now, the search, and the
