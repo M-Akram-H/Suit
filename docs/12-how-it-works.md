@@ -256,4 +256,6 @@ predicts, what the canvas shows, and what manim-slides renders.
 | Your own pieces and templates | `library` in the same folder: a folder for each family, and in it the deck files with a picture beside each ([chapter 16](16-the-library.md#where-it-is-kept)). Yours: Suit never deletes anything there. |
 | Settings | `settings.json` in the same folder: the theme chosen with ☀ / ☾. Safe to delete. |
 
+What is done to keep the memory these take down is in [Memory and speed](18-memory.md).
+
 Next: [13. The deck file](13-deck-file-format.md)
