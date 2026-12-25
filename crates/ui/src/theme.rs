@@ -249,7 +249,7 @@ fn style(dark: bool) -> egui::Style {
         (&mut widgets.inactive, p.hover, p.border),
         (&mut widgets.hovered, p.pressed, p.border_strong),
         (&mut widgets.active, p.pressed, p.border_strong),
-        (&mut widgets.open, p.primary, p.primary),
+        (&mut widgets.open, p.hover, p.border_strong),
     ] {
         state.weak_bg_fill = fill;
         state.bg_fill = fill;
@@ -258,9 +258,6 @@ fn style(dark: bool) -> egui::Style {
         state.corner_radius = radius;
         state.expansion = 0.0;
     }
-    // What is open is filled, so its words are the other way round. Not what is being
-    // pressed: egui writes its bold words in that colour.
-    widgets.open.fg_stroke = Stroke::new(1.0, p.on_primary);
     // A field to type into is the page itself, with a hairline round it.
     widgets.inactive.bg_fill = visuals.extreme_bg_color;
     style
@@ -364,7 +361,13 @@ pub fn filled_while_open<R>(
     let was_open = ui.data(|data| data.get_temp::<bool>(id).unwrap_or(false));
     let usual = ui.visuals().widgets.clone();
     if was_open {
-        let open = usual.open;
+        // Not the style of what is open in general: egui paints the title bars of windows
+        // in that.
+        let p = of(ui);
+        let mut open = usual.open;
+        (open.weak_bg_fill, open.bg_fill) = (p.primary, p.primary);
+        open.bg_stroke = Stroke::new(1.0, p.primary);
+        open.fg_stroke = Stroke::new(1.0, p.on_primary);
         let widgets = &mut ui.visuals_mut().widgets;
         (widgets.inactive, widgets.hovered, widgets.active) = (open, open, open);
     }
