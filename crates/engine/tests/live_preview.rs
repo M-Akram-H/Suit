@@ -378,9 +378,9 @@ fn an_edit_late_in_a_long_deck_does_not_replay_the_deck() {
     let sidecar = Sidecar::locate(Path::new(env!("CARGO_MANIFEST_DIR")));
     let mut session = Session::blank().with_preview(sidecar, || {});
     session.record_ahead_of_time(false);
-    // Thirty slides with a line of text and a formula each: long enough that what every
+    // Sixty slides with a line of text and a formula each: long enough that what every
     // edit costs anyway, the wait for typing to pause above all, is the smaller part.
-    for slide in 0..30 {
+    for slide in 0..60 {
         if slide > 0 {
             session.add_slide();
         }
