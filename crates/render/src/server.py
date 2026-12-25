@@ -29,8 +29,6 @@ import time
 import traceback
 import types
 
-import numpy as np
-
 
 class _Later:
     """Stands for something in a module that is not imported yet: imports it when called
@@ -69,6 +67,10 @@ class _Rotation:
     (Rodrigues' formula). SciPy and what it loads with it are some 40 MB."""
 
     def __init__(self, vector):
+        # Imported here and below, not at the top: in a Python without Manim the first
+        # import to fail has to be Manim's, which is what Suit tells the person about.
+        import numpy as np
+
         self.vector = np.asarray(vector, dtype=float)
 
     @classmethod
@@ -76,6 +78,8 @@ class _Rotation:
         return cls(vector)
 
     def as_matrix(self):
+        import numpy as np
+
         angle = np.linalg.norm(self.vector)
         if angle == 0:
             return np.eye(3)
