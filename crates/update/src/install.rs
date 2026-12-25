@@ -191,9 +191,7 @@ impl Install {
     /// to be followed by the package.
     fn package_manager(&self) -> Option<(&'static str, &'static [&'static str])> {
         match self {
-            Install::Fedora | Install::RedHat => {
-                Some(("dnf", &["/usr/bin/dnf", "install", "-y"]))
-            }
+            Install::Fedora | Install::RedHat => Some(("dnf", &["/usr/bin/dnf", "install", "-y"])),
             Install::Debian => Some(("apt", &["/usr/bin/apt-get", "install", "-y"])),
             Install::Arch => Some(("pacman", &["/usr/bin/pacman", "-U", "--noconfirm"])),
             _ => None,
@@ -626,7 +624,10 @@ mod tests {
         // Each system's package is told apart by what the system says it is.
         for (says, install) in [
             (&["/etc/redhat-release"][..], Install::RedHat),
-            (&["/etc/fedora-release", "/etc/redhat-release"], Install::Fedora),
+            (
+                &["/etc/fedora-release", "/etc/redhat-release"],
+                Install::Fedora,
+            ),
             (&["/etc/debian_version"], Install::Debian),
             (&["/etc/arch-release"], Install::Arch),
         ] {
