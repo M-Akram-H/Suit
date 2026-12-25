@@ -26,6 +26,10 @@ use suit_sig::Signature;
 use crate::Session;
 
 /// How long the deck has to hold still before Manim is asked about it.
+/// How long nothing has to be asked of Manim before its process is ended. What it showed
+/// and recorded is kept; only what it would start the next look from is made again.
+const REST_AFTER: Duration = Duration::from_secs(180);
+
 const DEBOUNCE: Duration = Duration::from_millis(120);
 
 /// How long the deck has to hold still before the slides nobody asked for are recorded.
@@ -173,9 +177,21 @@ impl Worker {
                 let idle = steps.is_none() && asked.is_empty() && ahead.is_empty();
                 let held_back = steps.is_none() && !shared.quiet.load(Ordering::Relaxed);
                 let first = match (idle, held_back) {
-                    (true, _) => match inbox.recv() {
-                        Ok(request) => Some(request),
-                        Err(_) => return,
+                    // Manim is the larger part of Suit's memory: left alone for long, it
+                    // is let go, and started again by whatever is asked next.
+                    (true, _) => match prober.process() {
+                        Some(_) => match inbox.recv_timeout(REST_AFTER) {
+                            Ok(request) => Some(request),
+                            Err(RecvTimeoutError::Timeout) => {
+                                prober.rest();
+                                None
+                            }
+                            Err(RecvTimeoutError::Disconnected) => return,
+                        },
+                        None => match inbox.recv() {
+                            Ok(request) => Some(request),
+                            Err(_) => return,
+                        },
                     },
                     (false, true) => match inbox.recv_timeout(Duration::from_millis(15)) {
                         Ok(request) => Some(request),

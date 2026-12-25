@@ -176,7 +176,9 @@ impl Clip {
         let Some(shown) = self.frames.get(index) else {
             return index;
         };
-        let other = self.frames[..index].iter().rposition(|frame| frame != shown);
+        let other = self.frames[..index]
+            .iter()
+            .rposition(|frame| frame != shown);
         other.map_or(0, |other| other + 1)
     }
 
@@ -665,6 +667,12 @@ impl Sidecar {
         let errors =
             fs::File::create(&log).map_err(|e| format!("cannot write {}: {e}", log.display()))?;
         let mut python = self.command();
+        // This Python is kept running, and a recording makes and frees millions of small
+        // objects: its own allocator is left holding almost twice what is in use, where
+        // the C library's hands it back (see `server.py`).
+        if cfg!(target_os = "linux") && env::var_os("PYTHONMALLOC").is_none() {
+            python.env("PYTHONMALLOC", "malloc");
+        }
         // Unbuffered, so that answers arrive when they are given; and reading and writing
         // UTF-8 whatever the system's own habit is, or a name with an accent in a path
         // would arrive as something else on Windows.
@@ -815,6 +823,11 @@ impl Prober {
             sidecar,
             server: None,
         }
+    }
+
+    /// Lets the Python process go, with all it holds; the next probe starts another.
+    pub fn rest(&mut self) {
+        self.server = None;
     }
 
     /// The Python process in use, if one has been started and is still there.
