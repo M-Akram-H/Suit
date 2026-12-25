@@ -119,6 +119,11 @@ impl Presenter {
         matches!(self.run, Run::Playing { .. })
     }
 
+    /// Whether a slide has been loaded that has not started yet.
+    pub fn is_waiting(&self) -> bool {
+        self.run == Run::Waiting
+    }
+
     /// How many seconds after the last [`Presenter::advance`] the next frame is due.
     /// `None` if nothing is running.
     pub fn next_frame_in(&self, config: &SlideConfig, fps: u32) -> Option<f64> {

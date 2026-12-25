@@ -2278,3 +2278,42 @@ fn an_update_waits_for_unsaved_changes() {
         "Suit stays open, with the deck as it was"
     );
 }
+
+/// The window drawn only when it asks to be, as on a screen, and with no input at all.
+#[test]
+fn a_slide_that_moves_on_by_itself_needs_no_input() {
+    let mut session = Session::blank();
+    session.add_object("Circle");
+    session.add_slide();
+    session.insert_step(Command::Wait {
+        duration: Time::from_secs(0.5),
+    });
+    session.select(0, None);
+    session.edit_slide(|slide| slide.config.auto_next = true);
+    session.install_recording_for(0, recording(30));
+    session.install_recording_for(1, recording(30));
+    let mut window = Harness::builder()
+        .with_size(egui::vec2(1480.0, 920.0))
+        .with_step_dt(1.0 / 60.0)
+        .with_max_steps(400)
+        .build_ui_state(
+            |ui, app: &mut SuitApp| app.show(ui),
+            SuitApp::new(session, None),
+        );
+    window.run_ok();
+    window
+        .get_by_role_and_label(Role::Button, "Present")
+        .click();
+    window.step();
+    assert!(window.state().is_presenting());
+    let mut seen = Vec::new();
+    for _ in 0..2000 {
+        window.step();
+        seen.push(window.state().presenting());
+        let wait = window.output().viewport_output[&ViewportId::ROOT].repaint_delay;
+        if wait > std::time::Duration::from_secs(5) {
+            break;
+        }
+    }
+    assert_eq!(seen.last(), Some(&Some((1, Some(29)))), "it stopped short");
+}
