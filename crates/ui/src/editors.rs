@@ -166,39 +166,100 @@ pub fn label(name: &str) -> String {
     }
 }
 
-/// How wide the column of names is in the properties, so that what they name lines up
-/// from one row to the next, whichever table a row is in.
-const NAMES: f32 = 56.0;
+// The properties are a form of four columns: the names, what they name, the `fx` button
+// and the `×`. Each is as wide in every row, so that the rows line up.
+const NAMES: f32 = 80.0;
+const FX: f32 = 22.0;
+const CLOSE: f32 = 24.0;
 
 /// The name of a property, in the column of names.
 pub fn name_of(ui: &mut egui::Ui, name: &str) {
     let size = egui::vec2(NAMES, ui.spacing().interact_size.y);
     ui.allocate_ui_with_layout(size, Layout::left_to_right(Align::Center), |ui| {
         ui.set_min_width(NAMES);
-        ui.add(egui::Label::new(name).extend());
+        ui.add(egui::Label::new(name).truncate())
+            .on_hover_text(name);
     });
 }
 
-/// A cell of a table's row. In a `tall` row, one with a field of several lines, it hangs
-/// from the top. A table centres what is in its cells, and what is centred grows upwards as
-/// much as downwards: the table then makes too little room for it, and it covers its
-/// neighbours.
-fn cell<R>(ui: &mut egui::Ui, tall: bool, contents: impl FnOnce(&mut egui::Ui) -> R) -> R {
-    match tall {
-        true => ui.vertical(contents).inner,
-        false => contents(ui),
-    }
-}
-
-/// The label of a field of several lines, in the cell before it: level with its first line.
+/// The label of a field of several lines in a table: level with its first line, and on one
+/// line however narrow the table's column is.
 pub fn label_of_lines(ui: &mut egui::Ui, label: &str) {
-    cell(ui, true, |ui| {
+    ui.vertical(|ui| {
         // The field's margin.
         ui.add_space(2.0);
-        // On one line, however narrow the table's column was until now.
         ui.set_min_width(NAMES);
         ui.add(egui::Label::new(label).extend());
     });
+}
+
+/// Gives the lists and numbers drawn next in `ui` this width.
+fn as_wide_as(ui: &mut egui::Ui, width: f32) {
+    let spacing = ui.spacing_mut();
+    spacing.combo_width = width;
+    spacing.interact_size.x = width;
+}
+
+/// The room left for a list or a field in a row that has nothing after it but the columns
+/// of the `fx` button and the `×`.
+pub fn control_width(ui: &egui::Ui) -> f32 {
+    let after = FX + CLOSE + 2.0 * ui.spacing().item_spacing.x;
+    (ui.available_width() - after).max(60.0)
+}
+
+/// One row of the form: a name, what it names, and a `×` if `removable` says what that
+/// removes. Returns true if the `×` was pressed.
+pub fn field(
+    ui: &mut egui::Ui,
+    name: &str,
+    removable: Option<&str>,
+    contents: impl FnOnce(&mut egui::Ui),
+) -> bool {
+    ui.horizontal_top(|ui| {
+        name_of(ui, name);
+        let gap = ui.spacing().item_spacing.x;
+        let width = (ui.available_width() - CLOSE - gap).max(60.0 + FX + gap);
+        let size = egui::vec2(width, ui.spacing().interact_size.y);
+        ui.allocate_ui_with_layout(size, Layout::top_down(Align::Min), |ui| {
+            ui.set_width(width);
+            as_wide_as(ui, width - FX - gap);
+            contents(ui);
+        });
+        removable.is_some_and(|what| ui.small_button("×").on_hover_text(what).clicked())
+    })
+    .inner
+}
+
+/// A row too long for the column of fields: the name and the `×` on a line of their own,
+/// and what is named under them, as wide as the form.
+fn wide(
+    ui: &mut egui::Ui,
+    name: &str,
+    removable: Option<&str>,
+    contents: impl FnOnce(&mut egui::Ui),
+) -> bool {
+    let pressed = field(ui, name, removable, |_| {});
+    let width = ui.available_width() - CLOSE - ui.spacing().item_spacing.x;
+    let size = egui::vec2(width, ui.spacing().interact_size.y);
+    ui.allocate_ui_with_layout(size, Layout::top_down(Align::Min), |ui| {
+        ui.set_width(width);
+        contents(ui);
+    });
+    pressed
+}
+
+/// Something that goes with the form and has no name, under what the names name.
+pub fn under_the_fields<R>(ui: &mut egui::Ui, contents: impl FnOnce(&mut egui::Ui) -> R) -> R {
+    ui.horizontal(|ui| {
+        ui.add_space(NAMES + ui.spacing().item_spacing.x);
+        contents(ui)
+    })
+    .inner
+}
+
+/// The space the `fx` column takes in a row that has no such button.
+pub fn skip_fx(ui: &mut egui::Ui) {
+    ui.add_space(FX + ui.spacing().item_spacing.x);
 }
 
 /// Edits `args` against the parameters `slots`: a row per argument, and a menu of the
@@ -206,51 +267,46 @@ pub fn label_of_lines(ui: &mut egui::Ui, label: &str) {
 pub fn args(ui: &mut egui::Ui, scope: &Scope, slots: &[Slot], args: &mut Args) -> bool {
     let mut changed = false;
     let mut removed = None;
-    egui::Grid::new("arguments")
-        .num_columns(3)
-        .spacing([8.0, 5.0])
-        .show(ui, |ui| {
-            for slot in slots {
-                let given: Vec<usize> = (0..args.len())
-                    .filter(|&index| args[index].0 == slot.name)
-                    .collect();
-                for (nth, &index) in given.iter().enumerate() {
-                    let tall = writes_lines(slot) || &*slot.name == "code";
-                    match tall {
-                        true => label_of_lines(ui, &label(&slot.name)),
-                        false => name_of(ui, &label(&slot.name)),
+    for slot in slots {
+        let given: Vec<usize> = (0..args.len())
+            .filter(|&index| args[index].0 == slot.name)
+            .collect();
+        for (nth, &index) in given.iter().enumerate() {
+            // What a constructor cannot do without stays, unless it is one of several.
+            let removable = !slot.required || given.len() > 1;
+            let remove = removable.then_some("Remove this setting");
+            ui.push_id((slot.name.as_str(), nth), |ui| {
+                // Code is read in lines, which the column of fields is too narrow for.
+                if &*slot.name == "code"
+                    && let Arg::Expr(Expr::Str(text)) = &mut args[index].1
+                {
+                    if wide(ui, &label(&slot.name), remove, |ui| {
+                        changed |= code(ui, text)
+                    }) {
+                        removed = Some(index);
                     }
-                    ui.push_id((slot.name.as_str(), nth), |ui| {
-                        changed |= cell(ui, tall, |ui| match &mut args[index].1 {
-                            Arg::Expr(expr) if slot.is_range() => range(ui, scope, expr),
-                            Arg::Expr(Expr::Str(text)) if &*slot.name == "code" => code(ui, text),
-                            Arg::Expr(expr) if writes_lines(slot) => {
-                                expression(ui, scope, expr, Align::Min, words)
-                            }
-                            arg => value(ui, scope, &slot.ty, arg),
-                        });
-                    });
-                    // What a constructor cannot do without stays, unless it is one of several.
-                    if !slot.required || given.len() > 1 {
-                        if cell(ui, tall, |ui| ui.small_button("×"))
-                            .on_hover_text("Remove this setting")
-                            .clicked()
-                        {
-                            removed = Some(index);
+                    return;
+                }
+                let pressed = field(ui, &label(&slot.name), remove, |ui| {
+                    changed |= match &mut args[index].1 {
+                        Arg::Expr(expr) if slot.is_range() => range(ui, scope, expr),
+                        Arg::Expr(expr) if writes_lines(slot) => {
+                            expression(ui, scope, expr, Align::Min, words)
                         }
-                    } else {
-                        ui.label("");
-                    }
-                    ui.end_row();
+                        arg => value(ui, scope, &slot.ty, arg),
+                    };
+                });
+                if pressed {
+                    removed = Some(index);
                 }
-                if slot.required && given.is_empty() {
-                    name_of(ui, &label(&slot.name));
-                    ui.colored_label(style::ERROR, "needed");
-                    ui.label("");
-                    ui.end_row();
-                }
-            }
-        });
+            });
+        }
+        if slot.required && given.is_empty() {
+            field(ui, &label(&slot.name), None, |ui| {
+                ui.colored_label(style::ERROR, "needed");
+            });
+        }
+    }
     if let Some(index) = removed {
         args.remove(index);
         changed = true;
@@ -263,14 +319,16 @@ pub fn args(ui: &mut egui::Ui, scope: &Scope, slots: &[Slot], args: &mut Args) -
         .filter_map(|slot| Some((slot, starting_value(scope, slot)?)))
         .collect();
     if !addable.is_empty() {
-        ui.menu_button("Add setting", |ui| {
-            for (slot, start) in addable {
-                if ui.button(label(&slot.name)).clicked() {
-                    args.push((slot.name.clone(), start));
-                    changed = true;
-                    ui.close();
+        under_the_fields(ui, |ui| {
+            ui.menu_button("Add setting", |ui| {
+                for (slot, start) in addable {
+                    if ui.button(label(&slot.name)).clicked() {
+                        args.push((slot.name.clone(), start));
+                        changed = true;
+                        ui.close();
+                    }
                 }
-            }
+            });
         });
     }
     changed
@@ -360,11 +418,7 @@ fn expression(
     let mut changed = false;
     // As `ui.horizontal`, which always centres.
     let line = egui::vec2(ui.available_width(), ui.spacing().interact_size.y);
-    ui.allocate_ui_with_layout(line, Layout::left_to_right(align), |ui| {
-        changed = match as_formula {
-            true => formula(ui, scope, expr),
-            false => plain(ui, scope, expr),
-        };
+    ui.allocate_ui_with_layout(line, Layout::right_to_left(align), |ui| {
         let shown = as_formula || !is_plain(expr);
         let hint = match shown {
             true => {
@@ -373,11 +427,19 @@ fn expression(
             }
             false => "Write this as a formula instead, to compute it from other things.",
         };
-        if ui
-            .selectable_label(shown, RichText::new("fx").small())
-            .on_hover_text(hint)
-            .clicked()
-        {
+        let button = egui::Button::selectable(shown, RichText::new("fx").small())
+            .min_size(egui::vec2(FX, 0.0));
+        let pressed = ui.add(button).on_hover_text(hint).clicked();
+        let rest = egui::vec2(ui.available_width(), line.y);
+        ui.allocate_ui_with_layout(rest, Layout::top_down(Align::Min), |ui| {
+            ui.set_width(rest.x);
+            as_wide_as(ui, rest.x);
+            changed = match as_formula {
+                true => formula(ui, scope, expr),
+                false => plain(ui, scope, expr),
+            };
+        });
+        if pressed {
             as_formula = !as_formula;
         }
     });
@@ -439,13 +501,10 @@ pub fn formula(ui: &mut egui::Ui, scope: &Scope, expr: &mut Expr) -> bool {
         .unwrap_or_else(|| (formula::write(expr, &names), None));
     let mut changed = false;
     ui.vertical(|ui| {
-        // A field takes the room it is given, and a table gives a column the room its
-        // fields took: without a floor the two settle on next to nothing.
-        ui.set_min_width(200.0);
         let mut output = egui::TextEdit::singleline(&mut text)
             .id(field)
             .font(egui::TextStyle::Monospace)
-            .desired_width(200.0)
+            .desired_width(f32::INFINITY)
             .show(ui);
         take_the_keyboard(ui, &mut output, text.chars().count());
         if output.response.response.changed() {
@@ -532,13 +591,10 @@ fn take_the_keyboard(ui: &egui::Ui, output: &mut egui::text_edit::TextEditOutput
 /// Code, which has lines and is laid out in columns: a field of several lines, in a face
 /// whose letters are all as wide.
 fn code(ui: &mut egui::Ui, text: &mut String) -> bool {
-    // A floor for the table's column, as for a formula: code broken every few letters
-    // cannot be read.
-    ui.set_min_width(260.0);
     let mut output = egui::TextEdit::multiline(text)
         .code_editor()
         .desired_rows(6)
-        .desired_width(260.0)
+        .desired_width(f32::INFINITY)
         .show(ui);
     take_the_keyboard(ui, &mut output, text.chars().count());
     output.response.response.changed()
@@ -557,7 +613,7 @@ fn words(ui: &mut egui::Ui, scope: &Scope, expr: &mut Expr) -> bool {
     };
     let mut output = egui::TextEdit::multiline(text)
         .desired_rows(2)
-        .desired_width(220.0)
+        .desired_width(f32::INFINITY)
         .show(ui);
     take_the_keyboard(ui, &mut output, text.chars().count());
     let response = output
@@ -571,7 +627,7 @@ fn text(ui: &mut egui::Ui, scope: &Scope, expr: &mut Expr) -> bool {
     match expr {
         Expr::Str(text) => {
             let mut output = egui::TextEdit::singleline(text)
-                .desired_width(190.0)
+                .desired_width(f32::INFINITY)
                 .show(ui);
             take_the_keyboard(ui, &mut output, text.chars().count());
             output.response.response.changed()
@@ -602,19 +658,18 @@ pub fn graph(ui: &mut egui::Ui, scope: &Scope, args: &mut Args, var: Option<VarI
         })
         .collect();
     let id = ui.id().with("drawn on");
-    let field = id.with("field");
+    let field_id = id.with("field");
     let kept = ui.data(|data| data.get_temp::<(String, Option<String>)>(id));
-    let typing = ui.memory(|memory| memory.has_focus(field));
+    let typing = ui.memory(|memory| memory.has_focus(field_id));
     let (mut text, mut problem) = kept
         .filter(|_| typing)
         .unwrap_or_else(|| (formula::write_stretches(&given, &names), None));
-    ui.horizontal(|ui| {
-        ui.label("drawn on");
+    field(ui, "drawn on", None, |ui| {
         let edit = egui::TextEdit::singleline(&mut text)
-            .id(field)
+            .id(field_id)
             .font(egui::TextStyle::Monospace)
             .hint_text("wherever it has a value")
-            .desired_width(200.0);
+            .desired_width(ui.spacing().combo_width);
         let response = ui.add(edit).on_hover_text(
             "Leave this empty and the graph is drawn wherever its rule has a value. Or say \
              where yourself: [0.1, 7], or several stretches, [-1, -0.1] ∪ [0.1, 1].",
@@ -688,13 +743,28 @@ fn range(ui: &mut egui::Ui, scope: &Scope, expr: &mut Expr) -> bool {
         return formula(ui, scope, expr);
     }
     let mut changed = false;
-    ui.horizontal(|ui| {
-        for (part, what) in parts.iter_mut().zip(["from", "to", "in steps of"]) {
-            ui.weak(what);
-            ui.push_id(what, |ui| changed |= real(ui, scope, part));
+    ui.vertical(|ui| {
+        for (part, what) in parts.iter_mut().zip(["from", "to", "step"]) {
+            ui.push_id(what, |ui| changed |= part_of(ui, scope, what, part));
         }
     });
     changed
+}
+
+/// One number of several that make up a value, after a word that says which.
+fn part_of(ui: &mut egui::Ui, scope: &Scope, what: &str, part: &mut Expr) -> bool {
+    ui.horizontal(|ui| {
+        let size = egui::vec2(32.0, ui.spacing().interact_size.y);
+        ui.allocate_ui_with_layout(size, Layout::left_to_right(Align::Center), |ui| {
+            ui.set_min_width(size.x);
+            ui.weak(what);
+        });
+        // To the end of the other fields, not into the column of the `fx` button.
+        let after = size.x + ui.spacing().item_spacing.x;
+        ui.spacing_mut().interact_size.x = ui.spacing().combo_width - after;
+        real(ui, scope, part)
+    })
+    .inner
 }
 
 /// The named colours people reach for first; the rest follow in alphabetical order.
@@ -721,6 +791,9 @@ fn color(ui: &mut egui::Ui, scope: &Scope, expr: &mut Expr) -> bool {
         // The swatch is also a picker, for colours that have no name.
         let [r, g, b, a] = current.0;
         let mut picked = Color32::from_rgba_unmultiplied(r, g, b, a);
+        let width = ui.spacing().combo_width;
+        ui.spacing_mut().interact_size.x = 32.0;
+        ui.spacing_mut().combo_width = width - 32.0 - ui.spacing().item_spacing.x;
         if ui.color_edit_button_srgba(&mut picked).changed() {
             *expr = Expr::Color(Rgba(picked.to_srgba_unmultiplied()));
             changed = true;
@@ -792,7 +865,6 @@ fn vector(ui: &mut egui::Ui, scope: &Scope, expr: &mut Expr) -> bool {
             .map_or("", |(_, name)| name);
         egui::ComboBox::from_id_salt("form")
             .selected_text(current)
-            .width(78.0)
             .show_ui(ui, |ui| {
                 for (candidate, name) in names {
                     ui.selectable_value(&mut wanted, candidate, name);
@@ -805,13 +877,19 @@ fn vector(ui: &mut egui::Ui, scope: &Scope, expr: &mut Expr) -> bool {
         }
         ui.horizontal(|ui| match expr {
             Expr::Vec3(parts) => {
-                for (part, axis) in parts.iter_mut().zip(["x", "y"]) {
-                    ui.weak(axis);
-                    changed |= real(ui, scope, part);
-                }
+                ui.vertical(|ui| {
+                    for (part, axis) in parts.iter_mut().zip(["x", "y"]) {
+                        ui.push_id(axis, |ui| changed |= part_of(ui, scope, axis, part));
+                    }
+                });
             }
             Expr::Call { args, .. } => {
                 if let [amount, direction] = args.as_mut_slice() {
+                    // Both share the line: a short number, and the direction the rest.
+                    let width = ui.spacing().combo_width;
+                    let gap = ui.spacing().item_spacing.x;
+                    ui.spacing_mut().interact_size.x = 48.0;
+                    ui.spacing_mut().combo_width = width - 48.0 - 2.0 * gap - 8.0;
                     changed |= real(ui, scope, amount);
                     ui.weak("×");
                     changed |= direction_choice(ui, direction);
@@ -830,7 +908,6 @@ fn direction_choice(ui: &mut egui::Ui, expr: &mut Expr) -> bool {
     let mut changed = false;
     egui::ComboBox::from_id_salt("direction")
         .selected_text(current.as_str())
-        .width(72.0)
         .show_ui(ui, |ui| {
             for name in DIRECTIONS {
                 if ui.selectable_label(&**current == name, name).clicked() {
@@ -928,11 +1005,10 @@ fn point_or_object(ui: &mut egui::Ui, scope: &Scope, kind: &Sym, expr: &mut Expr
     let is_object = matches!(expr, Expr::Place(_) | Expr::Var(_));
     let mut wants_object = is_object;
     let mut changed = false;
-    ui.horizontal(|ui| {
+    ui.vertical(|ui| {
         let shown = if is_object { "object" } else { "position" };
         egui::ComboBox::from_id_salt("anchor")
             .selected_text(shown)
-            .width(74.0)
             .show_ui(ui, |ui| {
                 ui.selectable_value(&mut wants_object, true, "object");
                 ui.selectable_value(&mut wants_object, false, "position");
