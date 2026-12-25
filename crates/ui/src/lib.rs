@@ -395,7 +395,13 @@ impl SuitApp {
                 .inner_margin(egui::Margin::symmetric(x, y))
         };
         egui::Panel::top("tabs")
-            .frame(plain(p.chrome, 8, 0))
+            // Room above the tab, and none below: it runs into the row under it.
+            .frame(plain(p.chrome, 8, 0).inner_margin(egui::Margin {
+                left: 8,
+                right: 8,
+                top: 6,
+                bottom: 0,
+            }))
             .show_separator_line(false)
             .show(ui, |ui| self.tabs_row(ui));
         egui::Panel::top("modes")

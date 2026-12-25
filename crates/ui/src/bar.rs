@@ -88,12 +88,15 @@ pub enum AfterDiscard {
     Update,
 }
 
+/// How high the deck's tab is, and with it the strip it is in.
+const TAB: f32 = 28.0;
+
 impl SuitApp {
     /// The strip along the very top: Suit, the open deck as a tab, and the theme.
     pub(crate) fn tabs_row(&mut self, ui: &mut egui::Ui) {
         let p = theme::of(ui);
         ui.horizontal(|ui| {
-            ui.set_height(34.0);
+            ui.set_height(TAB);
             ui.add_space(4.0);
             ui.label(theme::glyph(icon::PRESENTATION).size(18.0).color(p.accent));
             ui.label(theme::medium("Suit").size(14.5).color(p.text));
@@ -109,7 +112,7 @@ impl SuitApp {
                     sw: 0,
                     se: 0,
                 })
-                .inner_margin(egui::Margin::symmetric(12, 7))
+                .inner_margin(egui::Margin::symmetric(10, 3))
                 .show(ui, |ui| {
                     ui.horizontal(|ui| {
                         ui.label(theme::glyph(icon::FILE_TEXT).color(p.accent));
