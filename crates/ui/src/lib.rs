@@ -47,6 +47,12 @@ use crate::{
     stage::Stage,
 };
 
+/// How narrow and how wide the side panels can be dragged: the slides on the left, the
+/// steps and properties on the right. Narrower, their contents no longer fit; wider,
+/// too little is left of the canvas in the smallest window.
+const SLIDES_WIDTHS: std::ops::RangeInclusive<f32> = 170.0..=320.0;
+const STEPS_WIDTHS: std::ops::RangeInclusive<f32> = 320.0..=500.0;
+
 pub struct SuitApp {
     pub session: Session,
     /// Where Python is, if previews are wanted. `None` leaves the canvas empty (tests).
@@ -403,11 +409,13 @@ impl SuitApp {
             .frame(plain(p.side, 10, 10))
             .resizable(true)
             .default_size(214.0)
+            .size_range(SLIDES_WIDTHS)
             .show(ui, |ui| self.slides(ui));
         egui::Panel::right("steps")
             .frame(plain(p.panel, 0, 0))
             .resizable(true)
             .default_size(390.0)
+            .size_range(STEPS_WIDTHS)
             .show(ui, |ui| {
                 egui::Panel::bottom("properties")
                     .frame(plain(p.panel, 14, 10))
