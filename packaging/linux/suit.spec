@@ -78,9 +78,8 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/suit.desktop
 %{buildroot}%{_libdir}/suit/python/bin/python3 -c "import manim, manim_slides"
 
 %files
-%{_bindir}/suit
-%{_bindir}/suit-cli
-%{_bindir}/suit-omarchy
+# suit, suit-cli and, where the source has Omarchy's plugins, suit-omarchy.
+%{_bindir}/suit*
 %{_libdir}/suit/
 %{_datadir}/applications/suit.desktop
 %{_datadir}/mime/packages/suit.xml

@@ -363,6 +363,18 @@ Asking GitHub and downloading are tried against the real releases with
 tests for the AppImage and for the script that finishes on a Mac; on Windows, on a Mac
 and on Fedora it is to be tried by hand, with a release made for that.
 
+### The Linux packages
+
+`packaging/linux/build-programs.sh` builds what every package holds, and
+`packaging/linux/install.sh` says where it goes; the RPM (`build-rpm.sh`, for Fedora and,
+with `EL=9` or `EL=10`, Red Hat), the Debian package (`packaging/debian/`) and the Arch
+package (`packaging/arch/`) all use both. Each has a `test-….sh` beside it that installs
+the package into a clean container and runs `packaging/linux/try.sh` there.
+
+For Suit to update itself from a release, its files are named `suit-V-1.fcNN.x86_64.rpm`,
+`suit-V-1.elN.x86_64.rpm`, `suit_V-1_amd64.deb` and `suit-V-1-x86_64.pkg.tar.zst`, as the
+scripts name them.
+
 ## The Docker image
 
 ```bash

@@ -22,10 +22,13 @@ install -Dm644 -t "$out$licences" LICENSE packaging/THIRD-PARTY.md \
     crates/ui/assets/fonts/Inter-LICENSE.txt packaging/licenses/Phosphor-LICENSE.txt \
     packaging/licenses/RUST-CRATES.txt
 
-# Suit on Omarchy: the shell plugins, and the command that sets them up.
-for plugin in omarchy/plugins/*; do
-    install -Dm644 -t "$out/usr/share/suit/omarchy/plugins/$(basename "$plugin")" \
-        "$plugin"/*.json "$plugin"/*.qml
-done
-install -Dm644 omarchy/suit.lua "$out/usr/share/suit/omarchy/suit.lua"
-install -Dm755 omarchy/suit-omarchy "$out/usr/bin/suit-omarchy"
+# Suit on Omarchy, where the source has it: the shell plugins, and the command that sets
+# them up.
+if [ -d omarchy ]; then
+    for plugin in omarchy/plugins/*; do
+        install -Dm644 -t "$out/usr/share/suit/omarchy/plugins/$(basename "$plugin")" \
+            "$plugin"/*.json "$plugin"/*.qml
+    done
+    install -Dm644 omarchy/suit.lua "$out/usr/share/suit/omarchy/suit.lua"
+    install -Dm755 omarchy/suit-omarchy "$out/usr/bin/suit-omarchy"
+fi

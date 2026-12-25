@@ -328,6 +328,32 @@ the window opened on the sample deck, its slides drawn by Manim. It has not been
 a Fedora desktop with a real screen, where the launcher entry, the icon and opening a deck
 by double click come into play. `packaging/linux/test-rpm.sh` repeats this test.
 
+## With a package, on Ubuntu, Debian, Arch or Red Hat
+
+These packages hold what the Fedora one does: Suit and a Python of its own with Manim in
+it; LaTeX comes from the distribution. Build the one for your system from this folder, or
+take it from a release that has it.
+
+| System | Build | Install |
+|---|---|---|
+| Ubuntu 22.04 and newer, Debian 12 and newer | `packaging/debian/build-deb.sh` | `sudo apt install ./out/dist/suit_*_amd64.deb` |
+| Arch Linux, Omarchy | `cd packaging/arch && makepkg -si` | that installs it |
+| Red Hat Enterprise Linux 9 and 10, AlmaLinux, Rocky Linux | `EL=9 packaging/linux/build-rpm.sh` (or `EL=10`) | `sudo dnf install epel-release`, then `sudo dnf install ./out/dist/suit-*.el9.x86_64.rpm` |
+
+The build scripts work in a container, with Docker or, with `DOCKER=podman`, Podman, and
+install nothing on the computer they run on. `packaging/arch/build-pkg.sh` builds the Arch
+package that way too. They need Python 3.10 or newer, and 64-bit x86.
+
+On Red Hat Enterprise Linux two of the LaTeX packages are in
+[EPEL](https://docs.fedoraproject.org/en-US/epel/), which is why it is added first.
+
+### What goes where
+
+The programs are in `/usr/bin`, Suit's Python in `/usr/lib/suit` (`/usr/lib64/suit` on
+Red Hat), the examples in `/usr/share/suit`. Removing the package
+with `apt remove suit`, `pacman -R suit` or `dnf remove suit` takes it all away; your
+decks and your own [library](16-the-library.md) stay.
+
 ## With Docker, on any machine
 
 ### What you need
