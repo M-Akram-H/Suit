@@ -170,6 +170,16 @@ pub struct Clip {
 }
 
 impl Clip {
+    /// The first of the run of like frames that `index` is in. While nothing moves, as
+    /// in a `Wait`, frame after frame draws the same outlines: one picture does for them.
+    pub fn still_since(&self, index: usize) -> usize {
+        let Some(shown) = self.frames.get(index) else {
+            return index;
+        };
+        let other = self.frames[..index].iter().rposition(|frame| frame != shown);
+        other.map_or(0, |other| other + 1)
+    }
+
     /// What is drawn in frame `index`, back to front.
     pub fn frame(&self, index: usize) -> impl Iterator<Item = &Drawn> {
         let drawn = self.frames.get(index).map_or(&[][..], Vec::as_slice);
@@ -1052,5 +1062,20 @@ mod places {
         assert_eq!(usual(r"C:\Users\ada"), PathBuf::from(r"C:\Users\ada"));
         let elsewhere = r"\\?\UNC\server\share";
         assert_eq!(usual(elsewhere), PathBuf::from(elsewhere));
+    }
+}
+
+#[cfg(test)]
+mod still_tests {
+    use super::Clip;
+
+    #[test]
+    fn frames_that_draw_the_same_share_a_picture() {
+        let clip = Clip {
+            frames: vec![vec![0], vec![1], vec![1], vec![1], vec![0]],
+            ..Clip::default()
+        };
+        let firsts: Vec<usize> = (0..6).map(|index| clip.still_since(index)).collect();
+        assert_eq!(firsts, [0, 1, 1, 1, 4, 5]);
     }
 }

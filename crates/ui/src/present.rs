@@ -222,7 +222,8 @@ impl SuitApp {
                 let Presenting {
                     picture, raster, ..
                 } = presenting;
-                let texture = picture.get(&ctx, "presentation", (slide, index, size), || {
+                let key = (slide, clip.still_since(index), size);
+                let texture = picture.get(&ctx, "presentation", key, || {
                     raster.draw(clip.frame(index), frame, background, size, None)
                 });
                 painter.image(texture, rect, UV, Color32::WHITE);
