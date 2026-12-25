@@ -51,7 +51,7 @@ use crate::{
 /// steps and properties on the right. Narrower, their contents no longer fit; wider,
 /// too little is left of the canvas in the smallest window.
 const SLIDES_WIDTHS: std::ops::RangeInclusive<f32> = 170.0..=320.0;
-const STEPS_WIDTHS: std::ops::RangeInclusive<f32> = 320.0..=500.0;
+const STEPS_WIDTHS: std::ops::RangeInclusive<f32> = 340.0..=500.0;
 
 pub struct SuitApp {
     pub session: Session,
@@ -376,7 +376,6 @@ impl SuitApp {
         self.keys(ui.ctx());
 
         let p = theme::of(ui);
-        let hairline = egui::Stroke::new(1.0, p.border);
         let plain = |fill: egui::Color32, x: i8, y: i8| {
             egui::Frame::new()
                 .fill(fill)
@@ -387,7 +386,7 @@ impl SuitApp {
             .show_separator_line(false)
             .show(ui, |ui| self.tabs_row(ui));
         egui::Panel::top("modes")
-            .frame(plain(p.panel, 8, 2).stroke(hairline))
+            .frame(plain(p.panel, 8, 2))
             .show(ui, |ui| self.modes_row(ui));
         egui::Panel::top("ribbon")
             .frame(plain(p.panel, 8, 4))

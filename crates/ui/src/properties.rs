@@ -284,7 +284,7 @@ fn edit_command(
         Command::LetObject { var, value } => {
             let mut name = scope.deck.names.get(&*var).cloned().unwrap_or_default();
             ui.horizontal(|ui| {
-                ui.label("name");
+                editors::name_of(ui, "name");
                 if ui
                     .add(egui::TextEdit::singleline(&mut name).desired_width(180.0))
                     .changed()
@@ -298,7 +298,7 @@ fn edit_command(
         Command::LetValue { var, value } => {
             let mut name = scope.deck.names.get(&*var).cloned().unwrap_or_default();
             ui.horizontal(|ui| {
-                ui.label("name");
+                editors::name_of(ui, "name");
                 if ui
                     .add(egui::TextEdit::singleline(&mut name).desired_width(180.0))
                     .changed()
@@ -307,14 +307,14 @@ fn edit_command(
                 }
             });
             ui.horizontal(|ui| {
-                ui.label("is");
+                editors::name_of(ui, "is");
                 editors::formula(ui, scope, value);
             });
             ui.weak("Steps after this one can use it by its name, in any formula.");
         }
         Command::Apply { target, call } => {
             ui.horizontal(|ui| {
-                ui.label("object");
+                editors::name_of(ui, "object");
                 edit_place(ui, scope, &any, target);
             });
             let kind = scope.kind_of(target).cloned().unwrap_or(any);
@@ -412,7 +412,7 @@ fn edit_command(
         }
         Command::Attach { target, updater } => {
             ui.horizontal(|ui| {
-                ui.label("object");
+                editors::name_of(ui, "object");
                 edit_place(ui, scope, &any, target);
             });
             let kind = scope.kind_of(target).cloned().unwrap_or(any);
@@ -438,7 +438,7 @@ fn edit_command(
         }
         Command::Detach { target } => {
             ui.horizontal(|ui| {
-                ui.label("object");
+                editors::name_of(ui, "object");
                 edit_place(ui, scope, &any, target);
             });
         }
@@ -878,7 +878,7 @@ fn fill_required(scope: &Scope, slots: &[Slot], args: &mut Args) {
 fn edit_call(ui: &mut egui::Ui, scope: &Scope, kind: &Sym, call: &mut Call) {
     let mut chosen = None;
     ui.horizontal(|ui| {
-        ui.label("do");
+        editors::name_of(ui, "do");
         egui::ComboBox::from_id_salt("method")
             .selected_text(editors::label(&call.method))
             .show_ui(ui, |ui| {
@@ -1068,20 +1068,22 @@ fn edit_opts(
     default_rate: Option<&str>,
     stagger: bool,
 ) {
-    egui::Grid::new("options").num_columns(3).spacing([8.0, 5.0]).show(ui, |ui| {
-        ui.label("takes");
-        let mut time = opts.run_time.unwrap_or_else(|| Time::from_secs(length.unwrap_or(1.0)));
-        if edit_time(ui, &mut time) {
-            opts.run_time = Some(time);
-        }
-        if opts.run_time.is_some() && ui.small_button("×").on_hover_text("Back to the usual length").clicked() {
-            opts.run_time = None;
-        } else if opts.run_time.is_none() {
-            ui.weak("usual");
-        }
+    egui::Grid::new("options").num_columns(2).spacing([8.0, 5.0]).show(ui, |ui| {
+        editors::name_of(ui, "takes");
+        ui.horizontal(|ui| {
+            let mut time = opts.run_time.unwrap_or_else(|| Time::from_secs(length.unwrap_or(1.0)));
+            if edit_time(ui, &mut time) {
+                opts.run_time = Some(time);
+            }
+            if opts.run_time.is_some() && ui.small_button("×").on_hover_text("Back to the usual length").clicked() {
+                opts.run_time = None;
+            } else if opts.run_time.is_none() {
+                ui.weak("usual");
+            }
+        });
         ui.end_row();
 
-        ui.label("easing");
+        editors::name_of(ui, "easing");
         let usual = default_rate.unwrap_or("smooth");
         let shown = opts.rate.as_ref().map_or(format!("{usual} (usual)"), |rate| rate.to_string());
         egui::ComboBox::from_id_salt("easing").selected_text(shown).show_ui(ui, |ui| {
@@ -1094,11 +1096,10 @@ fn edit_opts(
                 }
             }
         });
-        ui.label("");
         ui.end_row();
 
         if stagger {
-            ui.label("stagger");
+            editors::name_of(ui, "stagger");
             let mut lag = opts.lag.unwrap_or(0.0);
             let dragged = ui
                 .add(egui::DragValue::new(&mut lag).speed(0.01).range(0.0..=1.0).max_decimals(2))
@@ -1107,7 +1108,6 @@ fn edit_opts(
             if dragged {
                 opts.lag = Some(lag).filter(|lag| *lag > 0.0);
             }
-            ui.label("");
             ui.end_row();
         }
     });

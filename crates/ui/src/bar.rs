@@ -156,7 +156,6 @@ impl SuitApp {
                 {
                     self.mode = mode;
                 }
-                ui.add_space(10.0);
             }
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 ui.add_space(6.0);

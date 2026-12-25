@@ -166,6 +166,19 @@ pub fn label(name: &str) -> String {
     }
 }
 
+/// How wide the column of names is in the properties, so that what they name lines up
+/// from one row to the next, whichever table a row is in.
+const NAMES: f32 = 56.0;
+
+/// The name of a property, in the column of names.
+pub fn name_of(ui: &mut egui::Ui, name: &str) {
+    let size = egui::vec2(NAMES, ui.spacing().interact_size.y);
+    ui.allocate_ui_with_layout(size, Layout::left_to_right(Align::Center), |ui| {
+        ui.set_min_width(NAMES);
+        ui.add(egui::Label::new(name).extend());
+    });
+}
+
 /// A cell of a table's row. In a `tall` row, one with a field of several lines, it hangs
 /// from the top. A table centres what is in its cells, and what is centred grows upwards as
 /// much as downwards: the table then makes too little room for it, and it covers its
@@ -183,6 +196,7 @@ pub fn label_of_lines(ui: &mut egui::Ui, label: &str) {
         // The field's margin.
         ui.add_space(2.0);
         // On one line, however narrow the table's column was until now.
+        ui.set_min_width(NAMES);
         ui.add(egui::Label::new(label).extend());
     });
 }
@@ -204,7 +218,7 @@ pub fn args(ui: &mut egui::Ui, scope: &Scope, slots: &[Slot], args: &mut Args) -
                     let tall = writes_lines(slot) || &*slot.name == "code";
                     match tall {
                         true => label_of_lines(ui, &label(&slot.name)),
-                        false => _ = ui.label(label(&slot.name)),
+                        false => name_of(ui, &label(&slot.name)),
                     }
                     ui.push_id((slot.name.as_str(), nth), |ui| {
                         changed |= cell(ui, tall, |ui| match &mut args[index].1 {
@@ -230,7 +244,7 @@ pub fn args(ui: &mut egui::Ui, scope: &Scope, slots: &[Slot], args: &mut Args) -
                     ui.end_row();
                 }
                 if slot.required && given.is_empty() {
-                    ui.label(label(&slot.name));
+                    name_of(ui, &label(&slot.name));
                     ui.colored_label(style::ERROR, "needed");
                     ui.label("");
                     ui.end_row();
@@ -765,7 +779,7 @@ fn vector(ui: &mut egui::Ui, scope: &Scope, expr: &mut Expr) -> bool {
     };
 
     let mut changed = false;
-    ui.horizontal(|ui| {
+    ui.vertical(|ui| {
         let mut wanted = form;
         let names = [
             (VectorForm::Direction, "direction"),
@@ -789,7 +803,7 @@ fn vector(ui: &mut egui::Ui, scope: &Scope, expr: &mut Expr) -> bool {
             changed = true;
             return;
         }
-        match expr {
+        ui.horizontal(|ui| match expr {
             Expr::Vec3(parts) => {
                 for (part, axis) in parts.iter_mut().zip(["x", "y"]) {
                     ui.weak(axis);
@@ -804,7 +818,7 @@ fn vector(ui: &mut egui::Ui, scope: &Scope, expr: &mut Expr) -> bool {
                 }
             }
             direction => changed |= direction_choice(ui, direction),
-        }
+        });
     });
     changed
 }
