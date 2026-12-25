@@ -101,12 +101,13 @@ tex_mobject.tex_to_svg_file = typeset_whole
 threading.Thread(target=listen, daemon=True).start()
 
 def next_request():
-    while True:
-        try:
-            return requests.get(timeout=IDLE)
-        except queue.Empty:
-            if gc.get_count()[0] > 1000:
-                gc.collect()
+    try:
+        return requests.get(timeout=IDLE)
+    except queue.Empty:
+        if gc.get_count()[0] > 1000:
+            gc.collect()
+    # Nothing more to tidy up: sleep until there is something to do.
+    return requests.get()
 
 
 while (line := next_request()) is not None:
