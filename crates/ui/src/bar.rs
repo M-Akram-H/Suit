@@ -430,12 +430,35 @@ impl SuitApp {
         ui.horizontal(|ui| {
             ui.set_height(28.0);
             ui.add_space(4.0);
+            let config = &self.session.deck.config;
+            let frames: u32 = self
+                .session
+                .checked
+                .slides
+                .iter()
+                .map(|s| s.frames + s.gap_frames)
+                .sum();
+            let slides = match self.session.deck.slides.len() {
+                1 => "1 slide".to_owned(),
+                count => format!("{count} slides"),
+            };
+            ui.label(
+                RichText::new(format!(
+                    "{slides} · {} · {}×{} at {} fps",
+                    style::seconds(f64::from(frames) / f64::from(config.fps)),
+                    config.width,
+                    config.height,
+                    config.fps
+                ))
+                .color(p.weak),
+            );
+            ui.add_space(8.0);
             self.website_progress(ui);
             self.preview_status(ui);
             if let Some(notice) = &self.notice {
                 // A long one is cut short rather than run into what is on the right; all of
                 // it shows when the pointer rests on it.
-                let room = (ui.available_width() - 420.0).max(120.0);
+                let room = (ui.available_width() - 180.0).max(120.0);
                 ui.scope(|ui| {
                     ui.set_max_width(room);
                     let label = egui::Label::new(RichText::new(notice).color(p.weak)).truncate();
@@ -444,29 +467,6 @@ impl SuitApp {
             }
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 ui.add_space(6.0);
-                let config = &self.session.deck.config;
-                let frames: u32 = self
-                    .session
-                    .checked
-                    .slides
-                    .iter()
-                    .map(|s| s.frames + s.gap_frames)
-                    .sum();
-                let slides = match self.session.deck.slides.len() {
-                    1 => "1 slide".to_owned(),
-                    count => format!("{count} slides"),
-                };
-                ui.label(
-                    RichText::new(format!(
-                        "{slides} · {} · {}×{} at {} fps",
-                        style::seconds(f64::from(frames) / f64::from(config.fps)),
-                        config.width,
-                        config.height,
-                        config.fps
-                    ))
-                    .color(p.weak),
-                );
-                ui.add_space(8.0);
                 self.problems_badge(ui);
             });
         });
