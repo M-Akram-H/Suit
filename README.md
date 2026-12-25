@@ -46,7 +46,8 @@ approximation.
 - **Export** ordinary Python for manim-slides, to render the talk yourself.
 - **Undo for everything**, and nothing lost to a crash or a power cut: unsaved changes are
   offered back the next time Suit starts.
-- **A light and a dark look**, or as the system is.
+- **A light and a dark look**, or as the system is, which on
+  [Omarchy](docs/17-omarchy.md) means in the colours of its theme.
 
 ## Get it running
 
