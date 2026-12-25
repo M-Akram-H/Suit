@@ -208,6 +208,9 @@ impl SuitApp {
                 Some(wait) => repaint_in(&ctx, wait),
                 None => ctx.request_repaint(),
             }
+        } else if shown.is_some() && !presenter.is_paused() && presenter.is_waiting() {
+            // It has just moved on by itself: what comes next starts with the next frame.
+            ctx.request_repaint();
         }
         leave |= presenter.is_over();
 
