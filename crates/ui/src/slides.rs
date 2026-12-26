@@ -103,22 +103,6 @@ impl SuitApp {
                         FontId::proportional(12.0),
                         number,
                     );
-                    let title = painter.text(
-                        pos2(shown.right() + 7.0, baseline),
-                        Align2::LEFT_CENTER,
-                        &slide.title,
-                        FontId::new(13.0, egui::FontFamily::Name(theme::MEDIUM.into())),
-                        text,
-                    );
-                    if slide.config.looping {
-                        painter.text(
-                            pos2(title.right() + 6.0, baseline),
-                            Align2::LEFT_CENTER,
-                            icon::REPEAT,
-                            FontId::new(13.0, egui::FontFamily::Name(theme::ICONS.into())),
-                            p.weak,
-                        );
-                    }
                     let length = session
                         .checked
                         .slides
@@ -133,13 +117,38 @@ impl SuitApp {
                         weak,
                     );
                     let problems = session.problems().filter(|d| d.slide == index);
+                    let mut end = right.left();
                     if let Some(color) = style::worst(problems) {
-                        painter.text(
+                        let warning = painter.text(
                             pos2(right.left() - 6.0, baseline),
                             Align2::RIGHT_CENTER,
                             icon::WARNING_CIRCLE,
                             FontId::new(14.0, egui::FontFamily::Name(theme::ICONS.into())),
                             color,
+                        );
+                        end = warning.left();
+                    }
+                    // The title has what is left between the number and the length.
+                    let start = shown.right() + 7.0;
+                    let looping = if slide.config.looping { 19.0 } else { 0.0 };
+                    let mut title = egui::text::LayoutJob::simple_singleline(
+                        slide.title.clone(),
+                        FontId::new(13.0, egui::FontFamily::Name(theme::MEDIUM.into())),
+                        text,
+                    );
+                    let room = (end - 6.0 - looping - start).max(0.0);
+                    title.wrap = egui::text::TextWrapping::truncate_at_width(room);
+                    let title = painter.layout_job(title);
+                    let width = title.size().x;
+                    let top = baseline - title.size().y / 2.0;
+                    painter.galley(pos2(start, top), title, text);
+                    if slide.config.looping {
+                        painter.text(
+                            pos2(start + width + 6.0, baseline),
+                            Align2::LEFT_CENTER,
+                            icon::REPEAT,
+                            FontId::new(13.0, egui::FontFamily::Name(theme::ICONS.into())),
+                            p.weak,
                         );
                     }
                     if response.clicked() {
