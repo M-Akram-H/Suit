@@ -28,7 +28,7 @@ cannot be read is said to be so under the field, and nothing changes until it ca
 | `BLUE`, `YELLOW`, `GRAY_B`, … | Manim's named colours |
 | `circle`, `dot 2` | An object, by its name. Names with spaces work as they stand. |
 | `` `odd name!` `` | A name that would otherwise be misread, in backticks |
-| `row[0]` | A part of an object: the first member of a group, the first part of a formula |
+| `row[0]`, `f[1][2]` | A part of an object: the first member of a group, the first part of a formula; and a part of a part. The [menu of an object](06-steps-and-animations.md#saying-which-object) shows which number is which. |
 | `speed` | A named value |
 
 ## Arithmetic

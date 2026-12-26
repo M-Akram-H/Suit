@@ -317,9 +317,10 @@ s.play(Indicate(f[1][2], color=YELLOW))   # b, hit twice
 ```
 
 `f[0]` and `f[1]` are the two sets, `f[2]` the arrows, one per pair in order. In a set the
-oval comes first, so `f[1][2]` is the second element of the second set. What came on part
-by part leaves part by part too: `FadeOut(f[0]), FadeOut(f[1]), FadeOut(f[2][0])`, … for
-every arrow (the checker cannot count the arrows, so `FadeOut(f)` is refused). Needs Suit 1.0.
+oval comes first, so `f[1][2]` is the second element of the second set. Once every part is
+on the slide, `FadeOut(f)` takes them all off; before Suit 1.2.1 that was refused, and what
+came on part by part had to leave part by part too: `FadeOut(f[0]), FadeOut(f[1]),
+FadeOut(f[2][0])`, … for every arrow. Needs Suit 1.0.
 
 ## 22. A Riemann sum getting finer
 

@@ -3,9 +3,10 @@
 
 use eframe::egui::{self, Align2, Color32, FontId, Rect, Sense, Stroke, StrokeKind, vec2};
 use std::time::Duration;
+use suit_codegen::pretty::Pretty;
 use suit_core::{Anim, Arg, Args, Command, Expr, Node, Place, Updater, VarId};
 use suit_engine::{Preview, Session};
-use suit_render::Snapshot;
+use suit_render::{Bounds, Drawn, Snapshot};
 
 use crate::{
     SuitApp,
@@ -13,6 +14,7 @@ use crate::{
     canvas::{Cached, Frame, rasterize},
     editors,
     files::{Browser, Purpose},
+    objects::pointed_at,
     style::UV,
     theme::{self, icon},
 };
@@ -372,14 +374,18 @@ impl SuitApp {
         }
 
         // Outline what the selected step works on, and whatever was picked.
+        let pretty = Pretty {
+            deck: &session.deck,
+            sig: &session.sig,
+        };
         let touched = session.selected().map(touched).unwrap_or_default();
-        let outline = |var: VarId, color: Color32| {
-            let Some(bounds) = snapshot.boxes.get(&var) else {
+        let outline = |place: &Place, color: Color32| {
+            let Some(bounds) = bounds_of(snapshot, place) else {
                 return;
             };
             let [left, bottom, right, top] = bounds.rect;
             let shift = moved
-                .filter(|(dragged, _)| *dragged == var)
+                .filter(|(dragged, _)| *dragged == place.root)
                 .map_or([0.0; 2], |(_, offset)| offset);
             let corner = |x: f32, y: f32| frame.to_screen(rect, [x + shift[0], y + shift[1]]);
             let area = Rect::from_two_pos(corner(left, bottom), corner(right, top)).expand(4.0);
@@ -398,25 +404,31 @@ impl SuitApp {
             painter.text(
                 area.left_top() - vec2(0.0, 3.0),
                 Align2::LEFT_BOTTOM,
-                session.name(var),
+                pretty.place(place),
                 FontId::proportional(12.0),
                 color,
             );
         };
-        for var in &touched {
-            outline(*var, theme::ON_SLIDE_CHOSEN);
+        for place in &touched {
+            outline(place, theme::ON_SLIDE_CHOSEN);
         }
-        if let Some(var) = self.picked.filter(|var| !touched.contains(var)) {
-            outline(var, theme::ON_SLIDE_PICKED);
+        let picked = self.picked.map(Place::var);
+        if let Some(place) = picked.filter(|place| !touched.contains(place)) {
+            outline(&place, theme::ON_SLIDE_PICKED);
         }
         for var in &self.picked_too {
-            outline(*var, theme::ON_SLIDE_PICKED);
+            outline(&Place::var(*var), theme::ON_SLIDE_PICKED);
+        }
+        // What the pointer is on in a menu of objects, so that a number says what it means.
+        if let Some(place) = pointed_at(ui.ctx()) {
+            outline(&place, theme::ON_SLIDE_PICKED);
         }
 
         // Picking and dragging. What is outlined can be grabbed by its outline, which is
         // the only way to get hold of an object that is not shown yet.
         let scale = frame.height / rect.height();
-        let outlined: Vec<VarId> = touched.iter().copied().chain(self.picked).collect();
+        let roots = touched.iter().map(|place| place.root);
+        let outlined: Vec<VarId> = roots.chain(self.picked).collect();
         // A little room around each object, as its outline has: a line lying flat or
         // standing straight has no height or no width, and could never be got hold of.
         let reach = REACH * scale;
@@ -799,12 +811,44 @@ fn pick(snapshot: &Snapshot, [x, y]: [f32; 2], reach: f32, outlined: &[VarId]) -
     drawn.or_else(|| outlined.iter().copied().find(inside))
 }
 
+/// Where an object or a part of one is. Of a part, only what is drawn has a known place:
+/// failing that it is where the whole object is.
+fn bounds_of(snapshot: &Snapshot, place: &Place) -> Option<Bounds> {
+    let whole = snapshot.boxes.get(&place.root)?;
+    let belongs = |drawn: &&Drawn| {
+        let mut owners = drawn.owners.iter();
+        owners.any(|(var, path)| *var == place.root && path.starts_with(&place.path))
+    };
+    let drawn = snapshot
+        .drawn
+        .iter()
+        .filter(|_| !place.path.is_empty())
+        .filter(belongs);
+    let points = drawn.flat_map(|drawn| {
+        let corners = drawn.picture.iter().flat_map(|picture| &picture.corners);
+        // Where the curves begin and end; what bends them may lie further out.
+        let ends = drawn
+            .paths
+            .iter()
+            .flat_map(|path| path.points.iter().step_by(3));
+        corners.chain(ends)
+    });
+    let rect = points.fold(None, |rect: Option<[f32; 4]>, &[x, y]| {
+        let [left, bottom, right, top] = rect.unwrap_or([x, y, x, y]);
+        Some([left.min(x), bottom.min(y), right.max(x), top.max(y)])
+    });
+    Some(match rect {
+        Some(rect) => Bounds { rect, on: true },
+        None => whole.clone(),
+    })
+}
+
 /// The objects a step mentions, for outlining them on the canvas.
-fn touched(node: &Node<Command>) -> Vec<VarId> {
-    let mut vars = Vec::new();
+fn touched(node: &Node<Command>) -> Vec<Place> {
+    let mut places = Vec::new();
     let mut add = |place: &Place| {
-        if !vars.contains(&place.root) {
-            vars.push(place.root);
+        if !places.contains(place) {
+            places.push(place.clone());
         }
     };
     fn in_args(args: &Args, add: &mut impl FnMut(&Place)) {
@@ -837,5 +881,5 @@ fn touched(node: &Node<Command>) -> Vec<VarId> {
         }
         Command::LetValue { .. } | Command::Wait { .. } | Command::Raw(_) => {}
     }
-    vars
+    places
 }

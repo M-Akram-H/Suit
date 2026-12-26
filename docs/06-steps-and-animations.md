@@ -37,12 +37,32 @@ object as it is now, sorted by purpose:
 Select the step. Properties shows, for each animation in it:
 
 - **which animation** it is: the menu at the top changes it into another one;
-- **object**: what it animates, and for animations that need a second object, which;
+- **object**: what it animates, and for animations that need a second object, which
+  ([how to say which](#saying-which-object));
 - the animation's own settings, under **Add setting** (a *FadeIn* can come from a
   direction, a *Rotate* has an angle);
 - **takes**: how long it lasts. **×** returns it to the animation's usual length;
 - **easing**: how it speeds up and slows down. *smooth* is the usual one; *linear* moves
   at a constant speed; *there and back* goes and returns.
+
+### Saying which object
+
+Wherever a step is about an object, Properties has a field with its name, and the field
+takes the name either way:
+
+- **From the menu.** The **▾** beside the field lists the objects there are at that step.
+  One that is made of parts has a **›**: rest the pointer on it for the menu of its parts,
+  each with its number and what it is, `f[1][2] “b”`. Parts can have parts of their own, so
+  the menus go as deep as the object does. Click a name for the whole of it. The canvas
+  outlines whatever the pointer is on.
+- **Typed.** Write the name over the old one: `circle`, or for a part its number after
+  the name, counted from 0: `f[1]`, `f[1][2]`. The step changes as soon as the field holds
+  a name that fits. Until then the field says in red what is wrong: that there is no such
+  object, that it is only made in a later step, or that it has not that many parts (*f[1]
+  has only 4 parts, f[1][0] to f[1][3]*). The step stays as it was meanwhile.
+
+If an object loses a part that a step uses, because you took an element out of a mapping
+say, the field of that step says so too.
 
 ### Several at once, or one after another
 

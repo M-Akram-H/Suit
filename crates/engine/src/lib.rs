@@ -21,7 +21,7 @@ use std::{
 use suit_check::{Checked, Diagnostic, ObjectState, check};
 use suit_core::{Command, Deck, DeckConfig, Node, NodeId, SlideContent, SlideId, VarId};
 use suit_export::site;
-use suit_render::{Clip, Sidecar, Snapshot, Snapshots};
+use suit_render::{Clip, Part, Sidecar, Snapshot, Snapshots};
 
 pub use suit_export::{
     pdf::Pages,
@@ -229,6 +229,29 @@ impl Session {
         let after_previous = previous.and_then(|node| self.checked.after.get(&node.id));
         let at_start = self.checked.slides.get(slide).map(|report| &report.entry);
         after_previous.or(at_start).map_or(&[], Vec::as_slice)
+    }
+
+    /// What the objects that exist just before step `step` of slide `slide` are made of, as
+    /// far as Manim has made them. What it has not come to yet, after a change, is taken
+    /// from where it last made the object.
+    pub fn parts_before_step(
+        &self,
+        slide: usize,
+        step: Option<usize>,
+    ) -> BTreeMap<VarId, Arc<Part>> {
+        let previous = step
+            .and_then(|step| step.checked_sub(1))
+            .and_then(|step| self.steps_of(slide).get(step))
+            .map(|node| node.id);
+        let there = self.snapshots.find(slide, previous);
+        let objects = self.objects_before_step(slide, step).iter();
+        objects
+            .filter_map(|object| {
+                let has = |snapshot: &Snapshot| snapshot.parts.get(&object.var).cloned();
+                let elsewhere = || self.snapshots.steps.iter().rev().find_map(has);
+                Some((object.var, there.and_then(has).or_else(elsewhere)?))
+            })
+            .collect()
     }
 
     pub fn name(&self, var: VarId) -> &str {

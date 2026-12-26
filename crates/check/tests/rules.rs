@@ -923,3 +923,48 @@ fn a_warning_that_waited_keeps_its_place_among_the_others() {
     assert_eq!(first, Some(codes.len() / 2), "{codes:?}");
     assert_eq!(codes.len(), 3, "{codes:?}");
 }
+
+#[test]
+fn an_object_that_lists_its_parts_is_whole_once_they_are_all_there() {
+    let mut deck = deck();
+    let mut slide = deck.add_slide("One");
+    let mapping = Object::new("Mapping")
+        .arg("domain", "1, 2")
+        .arg("codomain", "a, b")
+        .arg("pairs", "1-a, 2-b, 3-c");
+    let f = slide.object("f", mapping);
+    slide.play(vec![fade_in(&f.child(0)), fade_in(&f.child(1))]);
+    let arrows = f.child(2);
+    slide.play(vec![fade_in(&arrows.child(0)), fade_in(&arrows.child(1))]);
+    // Two sets and two arrows: `3-c` is between nothing.
+    slide.play(vec![fade_out(&f)]);
+    assert_eq!(run(&deck).diagnostics, []);
+
+    let mut deck = self::deck();
+    let mut slide = deck.add_slide("One");
+    let row = slide.object("row", Object::new("Cells").arg("values", "7, 8, 9"));
+    slide.play(vec![fade_in(&row.child(0)), fade_in(&row.child(2))]);
+    slide.play(vec![fade_out(&row)]);
+    slide.play(vec![fade_in(&row.child(3))]);
+    slide.play(vec![fade_in(&row.child(1).child(2))]);
+    let said: Vec<String> = run(&deck)
+        .diagnostics
+        .iter()
+        .map(|d| d.message.clone())
+        .collect();
+    assert_eq!(said.len(), 3, "{said:?}");
+    assert!(said[0].contains("Only part of “row”"), "the second is not");
+    assert!(said[1].ends_with("“row” has only 3 parts."), "{}", said[1]);
+    assert!(
+        said[2].ends_with("“row[1]” has only 2 parts."),
+        "{}",
+        said[2]
+    );
+
+    // Of a text that is worked out, and of letters, nothing is said beforehand.
+    let mut deck = self::deck();
+    let mut slide = deck.add_slide("One");
+    let word = slide.object("word", Object::new("Text").arg("text", "ab"));
+    slide.play(vec![fade_in(&word.child(7))]);
+    assert_eq!(run(&deck).diagnostics, []);
+}

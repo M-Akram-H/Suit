@@ -13,7 +13,7 @@ use suit_sig::{AnimParam, AnimParamType, Role};
 use crate::{
     SuitApp,
     editors::{self, Scope, Slot},
-    style,
+    objects, style,
     theme::{self, icon},
 };
 
@@ -499,12 +499,7 @@ impl SuitApp {
                     .show(ui, |ui| {
                         for object in &free {
                             let mut ticked = chosen.contains(&object.var);
-                            let state = match object.state {
-                                State::Is(Presence::On) => "",
-                                State::Is(Presence::Off) => "  (not on the slide)",
-                                State::Is(Presence::Spent) => "  (used up)",
-                                State::Mixed => "  (partly on the slide)",
-                            };
+                            let state = objects::presence(object.state);
                             let label = format!("{}{state}", session.name(object.var));
                             if ui.checkbox(&mut ticked, label).changed() {
                                 match ticked {

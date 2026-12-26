@@ -4,6 +4,7 @@ import hashlib
 import io
 import os
 import pickle
+import re
 import sys
 import types
 import zlib
@@ -411,6 +412,10 @@ class _Probe:
         self.remarked = set()
         # The objects named since the last look at the scene.
         self.named = []
+        # What the named objects are made of (`made_of`), each distinct make-up once, and
+        # which of them each name had when it was last looked at.
+        self.trees = {}
+        self.tree_of = {}
         # For a recording: the distinct outlines seen, and per frame the ones drawn.
         self.pool = None
         self.seen = {}
@@ -433,6 +438,7 @@ class _Probe:
     def enter(self, slide):
         self.slide = slide
         self.shapes = {}
+        self.tree_of = {}
         self.scene.next_section(skip_animations=self.mode != "record")
         if self.mode == "steps":
             self.step(None)
@@ -480,17 +486,79 @@ class _Probe:
             self.remarks.append({"slide": self.slide, "node": node, "var": var, "what": what})
 
     def owners(self):
-        """For every part of a named object: which names reach it, and by which path."""
-        owners = {}
+        """For every part of a named object: which names reach it, and by which path. The
+        path is the one a deck writes and Python follows, `f[1][2]`: an object with points
+        of its own is its own first part, so that an arrow's tip is `arrow[1]`. And for
+        every name, the parts it reaches, in order."""
+        owners, reached = {}, {}
 
-        def walk(var, mobject, path):
+        def walk(var, mobject, path, family):
             owners.setdefault(id(mobject), []).append([var, path])
-            for index, child in enumerate(mobject.submobjects):
-                walk(var, child, path + [index])
+            family.append(id(mobject))
+            for index, child in enumerate(mobject.split()):
+                if child is not mobject:
+                    walk(var, child, path + [index], family)
 
         for var, mobject in self.world.names.items():
-            walk(var, mobject, [])
-        return owners
+            walk(var, mobject, [], reached.setdefault(var, []))
+        return owners, reached
+
+    @staticmethod
+    def words(mobject):
+        """The words or the formula an object was made from, or the number it shows."""
+        for source in ("said", "original_text", "tex_string"):
+            words = getattr(mobject, source, None)
+            if isinstance(words, str):
+                break
+        else:
+            number = getattr(mobject, "number", None)
+            return f"{number:g}" if isinstance(number, (int, float)) else ""
+        if isinstance(mobject, MarkupText):
+            words = re.sub(r"<[^>]*>", "", words)
+        return " ".join(words.split())
+
+    def made_of(self, mobject, letter=""):
+        """What the object is and what its parts are, as Python counts them, for the editor
+        to offer: `label` for an object without parts, else `(label, (part, ...))`, with
+        `None` where the part is the object itself. `letter` is what a letter of a text is
+        called, which the letter itself does not know."""
+        words = self.words(mobject)
+        children = mobject.split()
+        # Letters are drawn one by one, spaces left out; two that are drawn as one make
+        # the count another, and then nobody can say which is which.
+        letters = "".join(words.split()) if isinstance(mobject, Text) or hasattr(mobject, "said") else ""
+        glyphs = [child for child in children if isinstance(child, VMobjectFromSVGPath)]
+        if not len(letters) == len(children) == len(glyphs):
+            letters = [""] * len(children)
+        parts = tuple(
+            None if child is mobject else self.made_of(child, letters[index])
+            for index, child in enumerate(children)
+        )
+        real = [part for part in parts if part is not None]
+        kind = type(mobject).__name__
+        if words or letter:
+            label = f"“{words or letter}”"
+        elif isinstance(mobject, VMobjectFromSVGPath):
+            label = "a character"
+        elif isinstance(mobject, ArrowTip):
+            label = "the tip"
+        elif kind in ("VGroup", "Group", "Paragraph") and real:
+            # A group of its own is known by what it says, or by what is in it.
+            labels = [part if isinstance(part, str) else part[0] for part in real]
+            said = [label[1:-1] for label in labels if label.startswith("“")]
+            if said:
+                label = f"“{', '.join(said)}”"
+            elif len(real) > 1 and len(set(labels)) == 1:
+                label = f"{len(real)} × {labels[0]}"
+            else:
+                label = labels[0] if len(real) == 1 else f"{len(real)} parts"
+        elif kind in ("VGroup", "Group", "Paragraph"):
+            label = "empty"
+        else:
+            label = "a shape" if kind in ("VMobject", "Mobject") else kind
+        if len(label) > 40:
+            label = label[:38].rstrip(" ,") + ("…”" if label.startswith("“") else "…")
+        return (label, parts) if real else label
 
     @staticmethod
     def outline(mobject):
@@ -610,7 +678,7 @@ class _Probe:
         from manim.mobject.types.image_mobject import AbstractImageMobject
 
         self.check()
-        owners = self.owners()
+        owners, reached = self.owners()
         members = self.members()
         drawn = []
         for member in members:
@@ -668,8 +736,19 @@ class _Probe:
             # A tangent put where its graph's rule has no value has nothing to touch.
             if getattr(made, "lost", False):
                 self.remark(var, node, "lost")
+        parts = {}
+        for var, mobject in self.world.names.items():
+            # Most objects keep the parts they were made with: only one whose parts are
+            # others now is gone through again.
+            known = self.tree_of.get(var)
+            if known is None or known[0] != reached[var] or var in self.named:
+                tree = self.trees.setdefault(self.made_of(mobject), len(self.trees))
+                known = self.tree_of[var] = reached[var], tree
+            parts[str(var)] = known[1]
         self.named = []
-        self.steps.append({"slide": self.slide, "node": node, "drawn": drawn, "boxes": boxes})
+        self.steps.append({
+            "slide": self.slide, "node": node, "drawn": drawn, "boxes": boxes, "parts": parts,
+        })
 
     def capture(self):
         """What is drawn right now, as indices into the pool of distinct outlines."""
@@ -717,6 +796,7 @@ class _Probe:
     def finish(self, first):
         result = {"first": first, "steps": self.steps, "error": self.error}
         result["remarks"] = self.remarks
+        result["trees"] = list(self.trees)
         if self.pool is not None:
             result.update(pool=self.pool, frames=self.frames, marks=self.marks)
         try:

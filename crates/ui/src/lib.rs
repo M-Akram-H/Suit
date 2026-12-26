@@ -10,6 +10,7 @@ mod editors;
 mod exports;
 mod files;
 mod library;
+mod objects;
 pub mod omarchy;
 mod palette;
 mod present;

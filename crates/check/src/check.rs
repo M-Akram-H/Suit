@@ -17,7 +17,8 @@ use suit_sig::{
 
 use crate::{
     diag::{Diagnostic, Severity},
-    env::{Attached, Entry, Env, Member, Object as Obj, Shape, State, Tree},
+    env::{Attached, Entry, Env, Member, NoPart, Object as Obj, Shape, State, Tree},
+    parts::made_of,
     timing,
 };
 
@@ -62,6 +63,23 @@ pub struct ObjectState {
     pub var: VarId,
     pub kind: Sym,
     pub state: State,
+    /// All that is known of it, for asking after its parts.
+    known: Obj,
+}
+
+impl ObjectState {
+    /// The kind and presence of its part at `path`. Where it is not known how many parts
+    /// there are, every number is taken for one.
+    pub fn part(&self, sig: &Signature, path: &[u32]) -> Result<(Sym, State), NoPart> {
+        let (kind, shape) = self.known.part(sig, path)?;
+        Ok((kind, self.known.tree.at(path).state(shape)))
+    }
+
+    /// How many parts its part at `path` has, if that is known without Manim: of a group,
+    /// and of an object made from a list of what is in it.
+    pub fn parts(&self, sig: &Signature, path: &[u32]) -> Option<usize> {
+        self.known.part(sig, path).ok()?.1.len()
+    }
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -355,11 +373,14 @@ impl Checker<'_> {
             .filter(|(_, entry)| !matches!(entry, Entry::Value(_)));
         named
             .filter_map(|(var, _)| {
-                let found = self.lookup(env, &Place::var(*var)).ok()?;
+                let place = env.resolve(&Place::var(*var))?;
+                let object = env.object(place.root)?;
+                let known = object.taken_out(self.sig, &place.path).ok()?;
                 Some(ObjectState {
                     var: *var,
-                    kind: found.kind,
-                    state: found.state,
+                    kind: known.kind.clone(),
+                    state: known.tree.state(&known.shape),
+                    known,
                 })
             })
             .collect()
@@ -1031,7 +1052,7 @@ impl Checker<'_> {
                 };
                 let params = self.sig.ctor_params(sig);
                 self.args(env, ctor, &params, args);
-                Some((sig.kind.clone(), Shape::Opaque))
+                Some((sig.kind.clone(), made_of(ctor, args)))
             }
             Object::Copy(source) => {
                 let found = self.place(env, source)?;
@@ -1551,34 +1572,33 @@ impl Checker<'_> {
         let resolved = env.resolve(place).ok_or_else(missing)?;
         let object = env.object(resolved.root).ok_or_else(missing)?;
 
-        let reshaped = |path: &[u32]| object.reshaped.get(path);
-        let mut kind = reshaped(&[]).unwrap_or(&object.kind).clone();
-        let mut shape = &object.shape;
-        for (depth, &index) in resolved.path.iter().enumerate() {
-            if reshaped(&resolved.path[..depth]).is_some() {
-                let message = format!(
-                    "{name} cannot be picked out: an object that was morphed into another shape no longer has separate parts."
-                );
-                return Err(("sealed", message));
-            }
-            match shape {
-                Shape::Opaque => kind = self.sig.elem(&kind),
-                Shape::Group(members) => {
-                    let member = members.get(index as usize).ok_or_else(|| {
-                        let message = format!(
-                            "{name} does not exist: the group has only {} members.",
-                            members.len()
-                        );
-                        ("unknown", message)
-                    })?;
-                    kind = member.kind.clone();
+        let (kind, shape) = object
+            .part(self.sig, &resolved.path)
+            .map_err(|why| match why {
+                NoPart::Morphed => (
+                    "sealed",
+                    format!(
+                        "{name} cannot be picked out: an object that was morphed into another shape no longer has separate parts."
+                    ),
+                ),
+                NoPart::Few { depth, parts } => {
+                    let whole = Place {
+                        root: place.root,
+                        // The end of the path is the same with aliases followed.
+                        path: place.path[..place.path.len() + depth - resolved.path.len()].to_vec(),
+                    };
+                    let whole = self.name(&whole);
+                    let some = match parts {
+                        0 => "no parts".to_owned(),
+                        1 => "only one part".to_owned(),
+                        parts => format!("only {parts} parts"),
+                    };
+                    (
+                        "unknown",
+                        format!("{name} does not exist: {whole} has {some}."),
+                    )
                 }
-            }
-            shape = shape.child(index).unwrap_or(&Shape::Opaque);
-            if let Some(weakened) = reshaped(&resolved.path[..=depth]) {
-                kind = weakened.clone();
-            }
-        }
+            })?;
         let state = object.tree.at(&resolved.path).state(shape);
         Ok(Found {
             place: resolved,

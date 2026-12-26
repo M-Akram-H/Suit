@@ -16,6 +16,7 @@ use suit_sig::{Inside, Outline};
 use crate::{
     SuitApp,
     editors::{self, Scope, Slot},
+    objects,
     steps::starting_animation,
     style,
 };
@@ -78,7 +79,10 @@ impl SuitApp {
             session.objects_before(),
             session.values_before(),
         )
-        .knowing(&session.snapshots.remarks);
+        .knowing(
+            &session.snapshots.remarks,
+            session.parts_before_step(session.slide, session.step),
+        );
         let subject = self.subject().cloned();
         let mut command = node.item.clone();
         let mut renamed = None;
@@ -255,7 +259,10 @@ impl SuitApp {
             session.objects_before_step(slide, Some(step)),
             session.values_before_step(slide, Some(step)),
         )
-        .knowing(&session.snapshots.remarks);
+        .knowing(
+            &session.snapshots.remarks,
+            session.parts_before_step(slide, Some(step)),
+        );
         let mut command = node.item.clone();
         let mut renamed = None;
         ui.push_id(("picked", node.id), |ui| {
@@ -316,7 +323,7 @@ fn edit_command(
             editors::field(ui, "object", None, |ui| {
                 edit_place(ui, scope, &any, target);
             });
-            let kind = scope.kind_of(target).cloned().unwrap_or(any);
+            let kind = scope.kind_of(target).unwrap_or(any);
             edit_call(ui, scope, &kind, call);
         }
         Command::Add { targets } | Command::Remove { targets } => {
@@ -414,7 +421,7 @@ fn edit_command(
                 editors::name_of(ui, "object");
                 edit_place(ui, scope, &any, target);
             });
-            let kind = scope.kind_of(target).cloned().unwrap_or(any);
+            let kind = scope.kind_of(target).unwrap_or(any);
             ui.weak("On every frame, it does this again:");
             let mut timed = matches!(updater, Updater::Every { .. });
             match updater {
@@ -487,14 +494,7 @@ fn edit_time(ui: &mut egui::Ui, time: &mut Time) -> bool {
 }
 
 fn edit_place(ui: &mut egui::Ui, scope: &Scope, kind: &Sym, place: &mut Place) -> bool {
-    let mut expr = Expr::Place(place.clone());
-    let changed = editors::object(ui, scope, kind, &mut expr);
-    if let Expr::Place(chosen) = expr
-        && changed
-    {
-        *place = chosen;
-    }
-    changed
+    objects::place(ui, scope, kind, false, place)
 }
 
 /// The kind an object expression has, for offering the methods it understands.
@@ -508,7 +508,6 @@ fn kind_of_object(scope: &Scope, object: &Object) -> Sym {
         Object::Group { vector: false, .. } => suit_sig::GROUP_KIND.into(),
         Object::Copy(source) => scope
             .kind_of(source)
-            .cloned()
             .unwrap_or_else(|| suit_sig::ROOT_KIND.into()),
         Object::Chain { base, .. } => kind_of_object(scope, &base.item),
     }
@@ -516,7 +515,7 @@ fn kind_of_object(scope: &Scope, object: &Object) -> Sym {
 
 /// How an object is made: its constructor's settings, then what is done to it straight
 /// away. `outermost` is true for the whole expression, where further calls can be added.
-fn edit_object(
+pub(crate) fn edit_object(
     ui: &mut egui::Ui,
     scope: &Scope,
     object: &mut Object,
@@ -600,12 +599,30 @@ fn edit_object(
             }
         }
         Object::Group { items, .. } => {
-            let pretty = Pretty {
-                deck: scope.deck,
-                sig: scope.sig,
-            };
-            let names: Vec<String> = items.iter().map(|item| pretty.place(item)).collect();
-            ui.weak(format!("A group of {}", names.join(", ")));
+            ui.separator();
+            ui.label(crate::theme::medium("A group of"));
+            let any = suit_sig::ROOT_KIND.into();
+            let mut removed = None;
+            let several = items.len() > 1;
+            for (index, item) in items.iter_mut().enumerate() {
+                ui.push_id(index, |ui| {
+                    ui.horizontal_top(|ui| {
+                        objects::place(ui, scope, &any, true, item);
+                        let taken_out = "Take this out of the group";
+                        if several && ui.small_button("×").on_hover_text(taken_out).clicked() {
+                            removed = Some(index);
+                        }
+                    });
+                });
+            }
+            if let Some(index) = removed {
+                items.remove(index);
+            }
+            if let Some(var) = scope.free_to_group()
+                && ui.button("Add another object").clicked()
+            {
+                items.push(Place::var(var));
+            }
         }
         Object::Copy(source) => {
             ui.horizontal(|ui| {
@@ -977,7 +994,6 @@ fn edit_anim(
                 });
                 let kind = scope
                     .kind_of(target)
-                    .cloned()
                     .unwrap_or_else(|| suit_sig::ROOT_KIND.into());
                 let mut dropped = None;
                 for (index, call) in calls.iter_mut().enumerate() {

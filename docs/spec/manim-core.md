@@ -592,6 +592,12 @@ T ::= π | ⟨T₁, …, Tₙ⟩                                  presence of an
 - The kind of `p[i]` is `elem(κ)`. Whether `i` is in range depends on the object (how many
   glyphs a formula has is only known after typesetting); since MC is closed and total the
   checker simply asks the interpretation.
+- Where the arguments alone say how many children there are, the checker does know, and `T`
+  has that many: a `group`, and the constructors that are given a list of what is to be in
+  them (`Mapping`, `Cells`, `AxisLabels`; `crates/check/src/parts.rs`). Such an object is
+  `on` as a whole once each of its parts has been brought in, and a part beyond the last is
+  an error. Of any other object, every `i` is accepted, and one that came part by part stays
+  `mixed`.
 - `Vec` is a point *and* a displacement. Manim does not separate them (`Dot(point = 2*LEFT + UP)`
   is idiomatic), so neither does MC.
 

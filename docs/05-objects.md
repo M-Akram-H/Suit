@@ -90,8 +90,9 @@ they are plain text. Colours given to either go to every entry.
 
 For lessons on programming. All three are made of parts that steps can move and colour one
 by one: in a step a part is written with its number after the object's name, counted from
-0, as `array[1]` for the second box. The pieces in the [library](16-the-library.md) show
-how they are used.
+0, as `array[1]` for the second box, or chosen from the menu of the object's parts
+([chapter 6](06-steps-and-animations.md#saying-which-object)). The pieces in the
+[library](16-the-library.md) show how they are used.
 
 - **Code** is given its **code** in a field of several lines, and the **language** it is
   written in (python, c, cpp, java, javascript, rust, haskell, and every other language
@@ -214,7 +215,8 @@ A group is several objects that move and are animated as one.
 - choose **More → Group…** above the steps and tick the objects.
 
 Grouping is a step: from that step on the group has a name of its own, and its members
-are used through the group.
+are used through the group. With the step selected, Properties lists the members: **×**
+takes one out, **Add another object** puts one in, and a name can be changed for another.
 
 ## Copies
 

@@ -5,6 +5,7 @@ use std::{
     collections::BTreeMap,
     fs,
     path::{Path, PathBuf},
+    sync::Arc,
 };
 
 use eframe::egui::{
@@ -16,8 +17,8 @@ use egui_kittest::{
 };
 use suit_codegen::pretty::Pretty;
 use suit_core::{Anim, Call, Command, Deck, DeckConfig, Expr, Object, Time, VarId};
-use suit_engine::Session;
-use suit_render::{Bounds, Clip, Drawn, Outline, Snapshot, Snapshots};
+use suit_engine::{Session, library::Library};
+use suit_render::{Bounds, Clip, Drawn, Outline, Part, Snapshot, Snapshots};
 use suit_ui::SuitApp;
 
 type Window = Harness<'static, SuitApp>;
@@ -190,6 +191,224 @@ fn slides_are_added_configured_and_moved() {
 }
 
 #[test]
+fn a_point_shows_every_number_it_has() {
+    let mut deck = Deck::new(DeckConfig::default());
+    let mut slide = deck.add_slide("One");
+    let flat = Call::new("move_to").arg("point_or_mobject", Expr::vec3(1.0, 2.0, 0.0));
+    let deep = Call::new("move_to").arg("point_or_mobject", Expr::vec3(1.0, 2.0, 3.0));
+    slide.object("near", Object::new("Circle").then(flat));
+    slide.object("far", Object::new("Circle").then(deep));
+    let mut session = Session::from_template(&deck);
+    for (step, whole) in [(0, false), (1, true)] {
+        session.select(0, Some(step));
+        let window = open(std::mem::replace(&mut session, Session::blank()));
+        let written = By::new().role(Role::TextInput).value("(1.0, 2.0, 3.0)");
+        assert_eq!(window.query(written).is_some(), whole);
+        session = Session::from_template(&deck);
+    }
+}
+
+/// The library's mapping of two sets, with what Manim says `f` is made of: the ovals with
+/// their elements, and the arrows. The step that draws attention to `b` is selected.
+fn the_mapping() -> Window {
+    let library = Library::builtin();
+    let mut items = library.items.iter();
+    let item = items.find(|item| item.name == "A function as a mapping");
+    let mut session = Session::from_template(&item.unwrap().deck);
+    let part = |label: &str, parts: Vec<Option<Part>>| Part {
+        label: label.to_owned(),
+        parts,
+    };
+    let set = |elements: &[&str]| {
+        let mut parts = vec![Some(part("Ellipse", vec![]))];
+        parts.extend(elements.iter().map(|name| Some(part(name, vec![]))));
+        Some(part("a set", parts))
+    };
+    let arrow = || Some(part("Arrow", vec![None, Some(part("the tip", vec![]))]));
+    let arrows = Some(part("4 × Arrow", (0..4).map(|_| arrow()).collect()));
+    let sets = [
+        set(&["“1”", "“2”", "“3”", "“4”"]),
+        set(&["“a”", "“b”", "“c”"]),
+        arrows,
+    ];
+    let f = session.checked.slides[0].exit[0].var;
+    let made = Arc::new(part("Mapping", sets.into_iter().collect()));
+    let shown = |node| Snapshot {
+        slide: 0,
+        node,
+        drawn: Vec::new(),
+        boxes: BTreeMap::new(),
+        parts: BTreeMap::from([(f, made.clone())]),
+    };
+    let nodes = session.steps().iter().map(|node| Some(node.id));
+    let steps = std::iter::once(None).chain(nodes).map(shown).collect();
+    session.snapshots = Snapshots {
+        steps,
+        ..Snapshots::default()
+    };
+    let last = session.steps().len() - 1;
+    session.select(0, Some(last));
+    open(session)
+}
+
+#[test]
+fn a_part_of_an_object_can_be_chosen_from_the_menu() {
+    let mut window = the_mapping();
+    let last = window.state().session.steps().len() - 1;
+    let says = |window: &Window| text_of_step(window, last);
+    assert!(says(&window).contains("f[1][2]"), "{}", says(&window));
+
+    let over = |window: &mut Window, label: &str| {
+        let at = window.get_by_label(label).rect().center();
+        window.hover_at(at);
+        window.run_ok();
+    };
+    press(&mut window, "Choose an object");
+    // The menu of the parts opens beside the object, and that of their parts beside them.
+    over(&mut window, "f");
+    over(&mut window, "f[1] a set");
+    window.get_by_label_contains("“b”").click();
+    window.run_ok();
+    assert!(says(&window).contains("f[1][2]"), "“b” is what it was");
+
+    press(&mut window, "Choose an object");
+    over(&mut window, "f");
+    over(&mut window, "f[1] a set");
+    window.get_by_label_contains("“a”").click();
+    window.run_ok();
+    assert!(says(&window).contains("f[1][1]"), "{}", says(&window));
+    assert!(window.query_by_label_contains("“a”").is_none(), "it closes");
+
+    // A click on the name itself means the whole object.
+    press(&mut window, "Choose an object");
+    window.get_by_label("f").click();
+    window.run_ok();
+    assert!(says(&window).contains("Indicate(f,"), "{}", says(&window));
+}
+
+#[test]
+fn an_object_can_be_typed_and_a_wrong_name_is_said_to_be_wrong() {
+    let mut window = the_mapping();
+    let last = window.state().session.steps().len() - 1;
+    let says = |window: &Window| text_of_step(window, last);
+    type_out(&mut window, "f[1][2]", "f[1][1]");
+    assert!(says(&window).contains("f[1][1]"), "{}", says(&window));
+    window.key_press(Key::Enter);
+    window.run_ok();
+
+    for (wrong, why) in [
+        ("f[1][7]", "f[1] has only 4 parts, f[1][0] to f[1][3]."),
+        ("g", "There is no object called “g” here."),
+    ] {
+        // On the way to a wrong name is a right one, `f[1]`, which nobody meant.
+        type_out(&mut window, "f[1][1]", wrong);
+        assert!(window.query_by_label(why).is_some(), "{why}");
+        assert!(says(&window).contains("f[1][1]"), "nothing has changed");
+        // Leaving the field does not hide that it was wrong, or what the step still does.
+        window.key_press(Key::Enter);
+        window.run_ok();
+        assert!(window.query_by_label(why).is_some(), "{why}");
+        assert!(
+            window
+                .query_by_label("Until then this stays f[1][1].")
+                .is_some()
+        );
+        type_out(&mut window, wrong, "f[1][1]");
+        assert!(window.query_by_label(why).is_none(), "it is right again");
+        window.key_press(Key::Enter);
+        window.run_ok();
+    }
+
+    // An element taken out of the mapping: the step that used it says so.
+    let session = &mut window.state_mut().session;
+    for snapshot in &mut session.snapshots.steps {
+        for made in snapshot.parts.values_mut() {
+            Arc::make_mut(made).parts[1].as_mut().unwrap().parts.pop();
+            Arc::make_mut(made).parts[1].as_mut().unwrap().parts.pop();
+            Arc::make_mut(made).parts[1].as_mut().unwrap().parts.pop();
+        }
+    }
+    window.run_ok();
+    let gone = "f[1] has only one part, f[1][0].";
+    assert!(window.query_by_label(gone).is_some());
+}
+
+#[test]
+fn a_group_s_members_can_be_changed_afterwards() {
+    let mut session = Session::blank();
+    let vars: Vec<VarId> = ["Circle", "Square", "Triangle"]
+        .into_iter()
+        .map(|ctor| session.add_object(ctor).unwrap())
+        .collect();
+    session.add_group(&vars[..2]).unwrap();
+    let made = session.steps().len() - 1;
+    let mut window = open(session);
+    let says = |window: &Window| text_of_step(window, made);
+    assert!(
+        says(&window).contains("circle, square"),
+        "{}",
+        says(&window)
+    );
+    press(&mut window, "Add another object");
+    assert!(says(&window).contains("circle, square, triangle"));
+    assert!(window.state().session.checked.diagnostics.is_empty());
+    window
+        .get_all_by_role_and_label(Role::Button, "×")
+        .next()
+        .unwrap()
+        .click();
+    window.run_ok();
+    let members = says(&window);
+    assert!(members.contains("(square, triangle)"), "{members}");
+    // Only whole objects go into a group.
+    rewrite(&mut window, "square", "square[0]");
+    assert!(
+        window
+            .query_by_label_contains("not a part of one")
+            .is_some()
+    );
+}
+
+#[test]
+fn an_object_made_on_the_spot_can_be_edited_and_replaced() {
+    let mut deck = Deck::new(DeckConfig::default());
+    let mut slide = deck.add_slide("One");
+    let first = slide.object("first", Object::new("MathTex").arg("tex_strings", "a"));
+    slide.object("other", Object::new("MathTex").arg("tex_strings", "c"));
+    slide.play(vec![Anim::prim("Write").arg("vmobject", &first)]);
+    let becomes = Object::new("MathTex").arg("tex_strings", "b");
+    let turn = Anim::prim("Transform").arg("mobject", &first);
+    slide.play(vec![turn.arg("target_mobject", becomes)]);
+    let mut session = Session::from_template(&deck);
+    assert_eq!(session.checked.diagnostics, []);
+    session.select(0, Some(3));
+    let mut window = open(session);
+    let says = |window: &Window| text_of_step(window, 3);
+
+    // Its own settings are there, as they are where an object with a name is made.
+    let field = By::new().role(Role::MultilineTextInput).value("b");
+    window.get(field).focus();
+    window.run_ok();
+    window.event(egui::Event::Text("x".to_owned()));
+    window.run_ok();
+    let changed = says(&window);
+    assert!(
+        changed.contains("bx") || changed.contains("xb"),
+        "{changed}"
+    );
+
+    // And one of the named objects can stand there instead.
+    press(&mut window, "Use an object there is");
+    window.get_by_label_contains("other (not").click();
+    window.run_ok();
+    assert!(
+        says(&window).contains("Transform(first, other"),
+        "{}",
+        says(&window)
+    );
+}
+
+#[test]
 fn an_animation_can_be_changed_into_another() {
     let mut window = open(Session::blank());
     press(&mut window, "Text");
@@ -255,6 +474,7 @@ fn with_a_circle(now: [f32; 2]) -> (Window, VarId) {
         node,
         drawn,
         boxes,
+        parts: BTreeMap::new(),
     };
     session.snapshots = Snapshots {
         steps: vec![
@@ -884,6 +1104,17 @@ fn how_a_presentation_runs_is_chosen_in_the_slideshow_tools() {
 
 // ── Building blocks ──────────────────────────────────────────────────────────
 
+/// Replaces what is in the text field that now says `shown`, letter by letter as a person
+/// types: what stands there halfway is seen too.
+fn type_out(window: &mut Window, shown: &str, text: &str) {
+    let (first, rest) = text.split_at(1);
+    rewrite(window, shown, first);
+    for letter in rest.chars() {
+        window.event(egui::Event::Text(letter.to_string()));
+        window.run_ok();
+    }
+}
+
 /// Replaces what is in the text field that now says `shown`.
 fn rewrite(window: &mut Window, shown: &str, text: &str) {
     let field = |window: &Window| {
@@ -1164,6 +1395,7 @@ fn shift_picks_several_objects_to_group() {
             node: last,
             drawn: vec![round, straight],
             boxes: BTreeMap::from([round_box, straight_box]),
+            parts: BTreeMap::new(),
         }],
         ..Snapshots::default()
     };
@@ -1424,6 +1656,7 @@ fn a_line_lying_flat_can_be_picked_and_dragged() {
         node,
         drawn,
         boxes,
+        parts: BTreeMap::new(),
     };
     session.snapshots = Snapshots {
         steps: vec![

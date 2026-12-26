@@ -4,8 +4,9 @@
 mod check;
 mod diag;
 mod env;
+mod parts;
 pub mod timing;
 
 pub use check::{Checked, Note, ObjectState, SlideReport, check};
 pub use diag::{Diagnostic, Severity};
-pub use env::State;
+pub use env::{NoPart, State};

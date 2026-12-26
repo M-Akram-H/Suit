@@ -176,6 +176,8 @@ class Listing(_OnlyParts, VMobject):
         numbers = list(made.line_numbers) if bool(line_numbers) else []
         for index, line in enumerate(made.code_lines):
             parts = [numbers[index]] if index < len(numbers) else []
+            # For the editor, which offers the lines by what is written in them.
+            line.said = lines[index]
             self.add(VGroup(*parts, line))
         _show_look(self, look)
 

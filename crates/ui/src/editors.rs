@@ -1,18 +1,24 @@
 //! Editors for the arguments of constructors, methods and animations: one widget per type
 //! of the catalogue (spec §5.1). Each returns whether it changed what it was given.
 
+use std::{collections::BTreeMap, sync::Arc};
+
 use eframe::egui::{self, Align, Color32, Layout, RichText};
-use suit_check::{ObjectState, State};
+use suit_check::ObjectState;
 use suit_codegen::{
     formula::{self, Names},
     pretty::Pretty,
 };
-use suit_core::{Arg, Args, Deck, Expr, Place, Presence, Rgba, Sym, UNBOUND, VarId};
+use suit_core::{Arg, Args, Deck, Expr, Place, Rgba, Sym, UNBOUND, VarId};
 use suit_engine::stretches;
-use suit_render::Remark;
+use suit_render::{Part, Remark};
 use suit_sig::{AnimParam, AnimParamType, Base, Constant, Param, Pass, Signature, Type};
 
-use crate::style;
+use crate::{
+    objects::{instead, object},
+    properties::edit_object,
+    style,
+};
 
 /// The type of words.
 const STR: Type = Type::Base(Base::Str);
@@ -28,7 +34,9 @@ pub struct Scope<'a> {
     named: Vec<VarId>,
     /// The values a formula may read here: the named ones, then the parameters of whatever
     /// is being edited.
-    values: Vec<VarId>,
+    pub(crate) values: Vec<VarId>,
+    /// What the objects are made of, as far as Manim has made them.
+    pub(crate) made: BTreeMap<VarId, Arc<Part>>,
     /// What Manim remarked on when it last ran the deck: what graphs found, for one.
     remarks: &'a [Remark],
 }
@@ -46,13 +54,14 @@ impl<'a> Scope<'a> {
             objects,
             named: objects.iter().map(|object| object.var).collect(),
             values,
+            made: BTreeMap::new(),
             remarks: &[],
         }
     }
 
-    /// The same, knowing what Manim remarked on.
-    pub fn knowing(mut self, remarks: &'a [Remark]) -> Scope<'a> {
-        self.remarks = remarks;
+    /// The same, knowing what Manim remarked on and what it made the objects of.
+    pub fn knowing(mut self, remarks: &'a [Remark], made: BTreeMap<VarId, Arc<Part>>) -> Scope<'a> {
+        (self.remarks, self.made) = (remarks, made);
         self
     }
 
@@ -81,20 +90,11 @@ impl<'a> Scope<'a> {
         }
     }
 
-    fn pretty(&self) -> Pretty<'_> {
+    pub fn pretty(&self) -> Pretty<'_> {
         Pretty {
             deck: self.deck,
             sig: self.sig,
         }
-    }
-
-    /// The kind of the object a place names, as far as it is known here.
-    pub fn kind_of(&self, place: &Place) -> Option<&Sym> {
-        let object = self
-            .objects
-            .iter()
-            .find(|object| object.var == place.root)?;
-        place.path.is_empty().then_some(&object.kind)
     }
 }
 
@@ -287,6 +287,15 @@ pub fn args(ui: &mut egui::Ui, scope: &Scope, slots: &[Slot], args: &mut Args) -
                     }
                     return;
                 }
+                // So is an object made on the spot, with all its settings.
+                if matches!(args[index].1, Arg::Object(_)) {
+                    if wide(ui, &label(&slot.name), remove, |ui| {
+                        changed |= made_here(ui, scope, &slot.ty, &mut args[index].1)
+                    }) {
+                        removed = Some(index);
+                    }
+                    return;
+                }
                 let pressed = field(ui, &label(&slot.name), remove, |ui| {
                     changed |= match &mut args[index].1 {
                         Arg::Expr(expr) if slot.is_range() => range(ui, scope, expr),
@@ -380,10 +389,7 @@ pub(crate) fn starting_value(scope: &Scope, slot: &Slot) -> Option<Arg> {
 pub fn value(ui: &mut egui::Ui, scope: &Scope, ty: &Type, arg: &mut Arg) -> bool {
     match arg {
         Arg::Rate(rate) => rate_choice(ui, scope, rate),
-        Arg::Object(inline) => {
-            ui.label(RichText::new(scope.pretty().object(&inline.item)).monospace());
-            false
-        }
+        Arg::Object(_) => made_here(ui, scope, ty, arg),
         Arg::Fun { param, body } => {
             let mut changed = false;
             ui.horizontal(|ui| {
@@ -401,6 +407,29 @@ pub fn value(ui: &mut egui::Ui, scope: &Scope, ty: &Type, arg: &mut Arg) -> bool
             }),
         },
     }
+}
+
+/// An object that has no name because it is made right where it is used: what a formula
+/// becomes, say. Its settings, and a menu for having one of the named objects instead.
+fn made_here(ui: &mut egui::Ui, scope: &Scope, ty: &Type, arg: &mut Arg) -> bool {
+    let Arg::Object(inline) = arg else {
+        return false;
+    };
+    let any = Sym::from(suit_sig::ROOT_KIND);
+    let kind = match ty {
+        Type::Mob(kind) => kind,
+        _ => &any,
+    };
+    let before = inline.item.clone();
+    let chosen = instead(ui, scope, kind);
+    ui.push_id("made here", |ui| {
+        edit_object(ui, scope, &mut inline.item, true, None)
+    });
+    let changed = inline.item != before || chosen.is_some();
+    if let Some(place) = chosen {
+        *arg = Arg::from(&place);
+    }
+    changed
 }
 
 /// A value: with the widget `plain` where it is a plain one, and as a formula where it is
@@ -509,15 +538,21 @@ pub fn formula(ui: &mut egui::Ui, scope: &Scope, expr: &mut Expr) -> bool {
         take_the_keyboard(ui, &mut output, text.chars().count());
         if output.response.response.changed() {
             match formula::parse(&text, &names) {
-                Ok(read) => {
-                    changed = read != *expr;
-                    *expr = read;
-                    problem = None;
-                }
+                // A part that is not there would stop Manim at this step.
+                Ok(read) => match scope.no_such_part_in(&read) {
+                    Some(missing) => problem = Some(missing),
+                    None => {
+                        changed = read != *expr;
+                        *expr = read;
+                        problem = None;
+                    }
+                },
                 Err(mistake) => problem = Some(mistake.message),
             }
         }
-        if let Some(problem) = &problem {
+        // It may also have been there when the formula was written, and not be any more.
+        let gone = problem.is_none().then(|| scope.no_such_part_in(expr));
+        if let Some(problem) = problem.as_ref().or(gone.flatten().as_ref()) {
             ui.colored_label(style::ERROR, problem);
         }
     });
@@ -836,10 +871,13 @@ fn vector(ui: &mut egui::Ui, scope: &Scope, expr: &mut Expr) -> bool {
         _ => None,
     };
     let form = match &*expr {
+        // Two fields for a point of the slide. One in front of it or behind has a third
+        // number, which they would hide.
         Expr::Vec3(parts)
             if parts
                 .iter()
-                .all(|part| matches!(part, Expr::Real(_) | Expr::Int(_))) =>
+                .all(|part| matches!(part, Expr::Real(_) | Expr::Int(_)))
+                && matches!(parts[2], Expr::Real(0.0) | Expr::Int(0)) =>
         {
             VectorForm::Point
         }
@@ -954,50 +992,6 @@ fn convert(scope: &Scope, expr: &Expr, to: VectorForm) -> Expr {
         VectorForm::Scaled => Expr::call("*", vec![Expr::Real(amount), Expr::konst(&direction)]),
         VectorForm::Point => Expr::vec3(point[0], point[1], point[2]),
     }
-}
-
-/// Chooses one of the objects that exist here and are of `kind`.
-pub fn object(ui: &mut egui::Ui, scope: &Scope, kind: &Sym, expr: &mut Expr) -> bool {
-    let current = match expr {
-        Expr::Place(place) => Some(place.clone()),
-        Expr::Var(var) => Some(Place::var(*var)),
-        _ => None,
-    };
-    let shown = current
-        .as_ref()
-        .map_or("choose…".to_owned(), |place| scope.pretty().place(place));
-    let mut changed = false;
-    egui::ComboBox::from_id_salt("object")
-        .selected_text(shown)
-        .show_ui(ui, |ui| {
-            let fitting = scope
-                .objects
-                .iter()
-                .filter(|object| scope.sig.is_subkind(&object.kind, kind));
-            let mut any = false;
-            for candidate in fitting {
-                any = true;
-                let place = Place::var(candidate.var);
-                let mut name = scope.pretty().place(&place);
-                match candidate.state {
-                    State::Is(Presence::On) => {}
-                    State::Is(Presence::Off) => name.push_str("  (not on the slide)"),
-                    State::Is(Presence::Spent) => name.push_str("  (used up)"),
-                    State::Mixed => name.push_str("  (partly on the slide)"),
-                }
-                if ui
-                    .selectable_label(current.as_ref() == Some(&place), name)
-                    .clicked()
-                {
-                    *expr = Expr::Place(place);
-                    changed = true;
-                }
-            }
-            if !any {
-                ui.weak(format!("There is no {kind} here yet."));
-            }
-        });
-    changed
 }
 
 /// A position given either as a point or as "where that object is".

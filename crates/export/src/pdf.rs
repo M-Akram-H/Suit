@@ -469,6 +469,7 @@ mod tests {
                 .map(|n| square(n as f32 * 2.0, [0.2, 0.4, 0.8, 0.5]))
                 .collect(),
             boxes: BTreeMap::new(),
+            parts: BTreeMap::new(),
         };
         let start = |slide: usize, squares: usize| Snapshot {
             node: None,

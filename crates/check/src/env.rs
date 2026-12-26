@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use suit_core::{Place, Presence, Sym, VarId};
-use suit_sig::Base;
+use suit_sig::{Base, Signature};
 
 /// Presence of a place: uniform, or `Mixed` when its parts disagree.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -19,6 +19,8 @@ pub(crate) enum Shape {
     Opaque,
     /// A group: the members, with the kinds they were grouped as.
     Group(Vec<Member>),
+    /// Any other object whose parts are known beforehand (`parts::made_of`).
+    Made(Vec<Shape>),
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -35,7 +37,29 @@ impl Shape {
         match self {
             Shape::Opaque => Some(&OPAQUE),
             Shape::Group(members) => members.get(index as usize).map(|m| &m.shape),
+            Shape::Made(parts) => parts.get(index as usize),
         }
+    }
+
+    /// How many children there are, if that is known.
+    pub fn len(&self) -> Option<usize> {
+        match self {
+            Shape::Opaque => None,
+            Shape::Group(members) => Some(members.len()),
+            Shape::Made(parts) => Some(parts.len()),
+        }
+    }
+
+    /// Whether `children` are all that there is to see of it. A child without anything in
+    /// it, such as the arrows of a mapping that has none, is not missed.
+    fn all_among(&self, children: &BTreeMap<u32, Tree>) -> bool {
+        let Some(count) = self.len() else {
+            return false;
+        };
+        (0..count as u32).all(|index| {
+            let nothing = || self.child(index).and_then(Shape::len) == Some(0);
+            children.contains_key(&index) || nothing()
+        })
     }
 }
 
@@ -62,11 +86,11 @@ impl Tree {
                 _ => return State::Mixed,
             }
         }
-        match (common, shape) {
-            (None, _) => State::Is(*rest),
-            (Some(p), _) if p == *rest => State::Is(p),
-            // Every member is listed, so `rest` describes nothing.
-            (Some(p), Shape::Group(members)) if children.len() == members.len() => State::Is(p),
+        match common {
+            None => State::Is(*rest),
+            Some(p) if p == *rest => State::Is(p),
+            // Every child is listed, so `rest` describes nothing.
+            Some(p) if shape.all_among(children) => State::Is(p),
             _ => State::Mixed,
         }
     }
@@ -125,7 +149,7 @@ impl Tree {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Object {
     pub kind: Sym,
     pub shape: Shape,
@@ -133,6 +157,57 @@ pub(crate) struct Object {
     /// Places that took on another object's geometry, with their weakened kind. Nothing
     /// below such a place can be indexed any more (spec §5.4).
     pub reshaped: BTreeMap<Vec<u32>, Sym>,
+}
+
+/// Why an object has no part at some path.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum NoPart {
+    /// It, or a part on the way there, was morphed into another shape.
+    Morphed,
+    /// A part on the way there has only this many of its own. `depth` is how much of the
+    /// path leads to that one.
+    Few { depth: usize, parts: usize },
+}
+
+impl Object {
+    /// The kind and shape of the part at `path`.
+    pub fn part(&self, sig: &Signature, path: &[u32]) -> Result<(Sym, &Shape), NoPart> {
+        let reshaped = |path: &[u32]| self.reshaped.get(path);
+        let mut kind = reshaped(&[]).unwrap_or(&self.kind).clone();
+        let mut shape = &self.shape;
+        for (depth, &index) in path.iter().enumerate() {
+            if reshaped(&path[..depth]).is_some() {
+                return Err(NoPart::Morphed);
+            }
+            let child = shape.child(index).ok_or(NoPart::Few {
+                depth,
+                parts: shape.len().unwrap_or(0),
+            })?;
+            kind = match shape {
+                Shape::Group(members) => members[index as usize].kind.clone(),
+                Shape::Opaque | Shape::Made(_) => sig.elem(&kind),
+            };
+            shape = child;
+            if let Some(weakened) = reshaped(&path[..=depth]) {
+                kind = weakened.clone();
+            }
+        }
+        Ok((kind, shape))
+    }
+
+    /// The part at `path` as an object of its own, for a name that stands for that part.
+    pub fn taken_out(&self, sig: &Signature, path: &[u32]) -> Result<Object, NoPart> {
+        let (kind, shape) = self.part(sig, path)?;
+        let below = |(place, kind): (&Vec<u32>, &Sym)| {
+            Some((place.strip_prefix(path)?.to_vec(), kind.clone()))
+        };
+        Ok(Object {
+            kind,
+            shape: shape.clone(),
+            tree: self.tree.at(path),
+            reshaped: self.reshaped.iter().filter_map(below).collect(),
+        })
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -234,6 +309,22 @@ mod tests {
         assert_eq!(tree.state(&shape), State::Mixed);
         assert!(tree.any_on());
         tree.set(&shape, &[1], On);
+        assert_eq!(tree, Tree::Uniform(On));
+    }
+
+    #[test]
+    fn an_object_with_every_known_part_brought_in_is_wholly_there() {
+        let shape = Shape::Made(vec![
+            Shape::Made(vec![Shape::Opaque; 2]),
+            Shape::Opaque,
+            Shape::Made(vec![]),
+        ]);
+        let mut tree = Tree::Uniform(Off);
+        tree.set(&shape, &[1], On);
+        tree.set(&shape, &[0, 0], On);
+        assert_eq!(tree.state(&shape), State::Mixed);
+        tree.set(&shape, &[0, 1], On);
+        // The last part has nothing in it that could be missing.
         assert_eq!(tree, Tree::Uniform(On));
     }
 
