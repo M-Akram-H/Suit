@@ -58,7 +58,7 @@ goes into your own account.
 
 ### Installing
 
-1. Download `Suit-1.2.0-Setup.exe` (146 MB) and run it.
+1. Download `Suit-1.2.0-Setup.exe` (155 MB) and run it.
 2. Windows may say ***Windows protected your PC***. That is what it says about any
    program whose maker has not bought a signing certificate. Choose **More info**, then
    **Run anyway**.

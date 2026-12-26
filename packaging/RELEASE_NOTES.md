@@ -41,5 +41,5 @@ Each file was installed and used on GitHub's computers before this release was p
 - The Windows setup on Windows Server 2025, installed over 1.0.1 and removed again.
 - The disk image on macOS 15, where all of Suit's tests ran as well, and on macOS 26.
 - The AppImage on Ubuntu 20.04 and 24.04, Debian 12, Fedora 44, Arch and openSUSE Leap 15.6; the window on Ubuntu 24.04.
-- The Fedora package on a clean Fedora 44.
-- Not tried: a computer with a real screen and graphics card, Suit updating itself to this version, and the bar widget and the deck picker being clicked on an Omarchy desktop.
+- The Fedora package on a clean Fedora 44, and installed over 1.1.1.
+- Not tried: a computer with a real screen and graphics card, an update started from Suit's own menu, and the bar widget and the deck picker being clicked on an Omarchy desktop.
