@@ -103,6 +103,10 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/suit.desktop
 %doc %{_docdir}/suit/README.md
 
 %changelog
+* Sat Dec 26 2026 Mohamed Akram Hlali - 1.2.0-1
+- A clearer look, side panels that keep to sensible widths, less memory and less
+  work while idle; on Omarchy, Suit follows the desktop's theme.
+
 * Mon Dec 21 2026 Mohamed Akram Hlali - 1.1.1-1
 - In Properties, a text of many lines no longer covers the settings below it,
   and the code of a listing is shown at a width it can be read at.
