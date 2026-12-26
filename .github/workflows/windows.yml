@@ -67,9 +67,10 @@ jobs:
           path: out/dist
           run-id: ${{ inputs.run || github.run_id }}
           github-token: ${{ github.token }}
+      # The newest that is published, which is what most people update from.
       - name: Get the Suit that is updated
         shell: pwsh
-        run: gh release download v1.0.1 --pattern "*-Setup.exe" --dir out/older
+        run: gh release download --pattern "*-Setup.exe" --dir out/older
       - name: Install, update, use and remove it
         shell: pwsh
         run: packaging\windows\test-windows.ps1 -Older (Get-Item out\older\*-Setup.exe).FullName

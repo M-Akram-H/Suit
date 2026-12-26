@@ -358,9 +358,9 @@ and tries it on Windows with `packaging/windows/test-windows.ps1`.
    (`.github/workflows/release.yml`). GitHub's computers build the Windows setup, the
    AppImage, the Fedora package and the disk image for Macs, and try each: on six Linux
    distributions, on a clean Fedora, on macOS 15 and 26, and on Windows
-   (`packaging/windows/test-windows.ps1`, which installs over Suit 1.0.1, uses and removes
-   it). The pictures of the windows are under *Artifacts*. If all of it works, a **draft**
-   of the release is prepared with the files, their checksums and the notes.
+   (`packaging/windows/test-windows.ps1`, which installs over the newest release, uses
+   and removes it). The pictures of the windows are under *Artifacts*. If all of it works,
+   a **draft** of the release is prepared with the files, their checksums and the notes.
 4. Look at the draft under **Releases**, and press **Publish release** (behind the pencil).
    That also makes the tag.
 

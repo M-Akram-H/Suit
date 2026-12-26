@@ -103,6 +103,11 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/suit.desktop
 %doc %{_docdir}/suit/README.md
 
 %changelog
+* Sat Dec 26 2026 Mohamed Akram Hlali - 1.2.1-1
+- In Properties, any part of an object can be chosen from a menu or typed, the
+  members of a group can be changed, and what came on part by part can leave
+  as a whole.
+
 * Sat Dec 26 2026 Mohamed Akram Hlali - 1.2.0-1
 - A clearer look, side panels that keep to sensible widths, less memory and less
   work while idle; on Omarchy, Suit follows the desktop's theme.
