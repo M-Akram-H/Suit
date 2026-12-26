@@ -74,7 +74,16 @@ jobs:
           export SUIT_PYTHON="$resources/python/bin/python3"
           export PATH="$resources/TinyTeX/bin/universal-darwin:$PATH"
           cargo test --release --locked --workspace --target aarch64-apple-darwin \
-            --target-dir target/macos --no-fail-fast -- --include-ignored
+            --target-dir target/macos --no-fail-fast -- --include-ignored \
+            --skip the_newest_release_is_found_and_its_files_download_whole
+      # Suit asks GitHub without signing in. GitHub answers only so many such questions an
+      # hour from one address, and its Macs share theirs: being refused here says nothing
+      # about Suit, so it is seen, and the rest goes on.
+      - name: Ask GitHub for the newest release, as Suit does
+        continue-on-error: true
+        run: |
+          cargo test --release --locked -p suit-update --target aarch64-apple-darwin \
+            --target-dir target/macos --test live -- --ignored
       - name: Test the disk image
         run: packaging/macos/test-macos.sh out/dist/Suit-*-arm64.dmg out/macos-test
       - uses: actions/upload-artifact@v7
