@@ -89,7 +89,13 @@ TINYTEX = "v2026.11"
 TINYTEX_WINDOWS_SHA256 = "375e8adec0177cd9ec6a1f8c76efe0c22b1a0c260e76a00386bcea52d88e5354"
 TINYTEX_LINUX_SHA256 = "5b75befa848deae702ae6fa12ff0eef3f110d7e4e2a979ae99f101eba3c9c70d"
 TINYTEX_MACOS_SHA256 = "9416a257c4caea2f82351fa2f89252b8bd75dceeb0ce6e442d25530b1922a02d"
-CTAN = "https://mirror.ctan.org/systems/texlive/tlnet"
+# Mirrors of TeX Live, tried in turn. The last one passes each file on to a mirror nearby,
+# and now and then that is one whose certificate is not in order, or one a day behind.
+CTAN = [
+    "https://mirrors.mit.edu/CTAN/systems/texlive/tlnet",
+    "https://ctan.math.illinois.edu/systems/texlive/tlnet",
+    "https://mirror.ctan.org/systems/texlive/tlnet",
+]
 # What Manim's formulas use that TinyTeX's first edition does not have: the document
 # class, the package it is cut out with, English for babel, and what turns the result
 # into shapes. Each with whether it is macros (found under texmf-dist) or programs.
@@ -330,7 +336,19 @@ def ls_r(tree):
 def latex_packages(system):
     """The LaTeX packages to add for `system`, downloaded, each checked against TeX
     Live's list."""
-    database = fetch(f"{CTAN}/tlpkg/texlive.tlpdb.xz", "ctan/texlive.tlpdb.xz", lambda _: True)
+    for mirror in CTAN:
+        try:
+            return latex_packages_from(mirror, system)
+        except (OSError, SystemExit) as problem:
+            say(f"{mirror} did not do: {problem}")
+            # Another mirror may have another day's packages, and so another list.
+            (DOWNLOADS / "ctan" / "texlive.tlpdb.xz").unlink(missing_ok=True)
+    sys.exit("bundle: none of the mirrors of TeX Live had the LaTeX packages")
+
+
+def latex_packages_from(mirror, system):
+    """The same, from one mirror."""
+    database = fetch(f"{mirror}/tlpkg/texlive.tlpdb.xz", "ctan/texlive.tlpdb.xz", lambda _: True)
     listed = lzma.decompress(database.read_bytes()).decode("utf-8", "replace")
     checksums = {}
     name = None
@@ -348,7 +366,7 @@ def latex_packages(system):
         def matches(path, digest=digest):
             return hashlib.sha512(path.read_bytes()).hexdigest() == digest
 
-        path = fetch(f"{CTAN}/archive/{package}.tar.xz", f"ctan/{package}.tar.xz", matches)
+        path = fetch(f"{mirror}/archive/{package}.tar.xz", f"ctan/{package}.tar.xz", matches)
         found.append((path, kind))
     return found
 
