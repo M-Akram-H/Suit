@@ -61,6 +61,28 @@ fn a_kept_process_answers_repeated_probes() {
 
 #[test]
 #[ignore = "needs Manim"]
+fn a_process_let_go_is_started_again_and_shows_the_same() {
+    let sig = Signature::builtin();
+    let mut prober = prober();
+    let deck = deck("again");
+    let checked = check(&deck, &sig);
+    let look = |prober: &mut Prober| {
+        let shown = prober
+            .probe(&deck, &sig, &checked, Watch::patient())
+            .expect("Manim runs");
+        let drawn = |step: &Snapshot| step.drawn.len();
+        shown.steps.iter().map(drawn).collect::<Vec<_>>()
+    };
+    let before = look(&mut prober);
+    let first = prober.process();
+    prober.rest();
+    assert_eq!(prober.process(), None);
+    assert_eq!(look(&mut prober), before);
+    assert_ne!(prober.process(), first);
+}
+
+#[test]
+#[ignore = "needs Manim"]
 fn a_failing_step_is_reported_with_what_came_before() {
     let sig = Signature::builtin();
     let mut deck = deck("fine");

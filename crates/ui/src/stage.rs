@@ -275,7 +275,7 @@ impl SuitApp {
                 session.step,
                 size,
                 None,
-                Some(index),
+                Some(clip.still_since(index)),
             );
             let background = session.deck.config.background;
             let texture = self.stage.picture.get(ui.ctx(), "stage", key, || {

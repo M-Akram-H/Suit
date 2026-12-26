@@ -18,15 +18,102 @@ text file every time it uses it (`PangoUtils.remove_last_M`), so two Manims maki
 text at the same moment read each other's half-written files, and one that is stopped in the
 middle leaves a broken file behind for everyone after it.
 """
+import ctypes
 import gc
+import importlib
 import os
 import queue
 import sys
 import threading
 import time
 import traceback
+import types
 
-import manim  # noqa: F401 - importing it is the point: it takes seconds, once
+
+class _Later:
+    """Stands for something in a module that is not imported yet: imports it when called
+    or looked into."""
+
+    def __init__(self, module, path=(), owner=None):
+        self._where, self._path, self._owner = module, path, owner
+
+    def _real(self):
+        value = importlib.import_module(self._where)
+        for name in self._path:
+            value = getattr(value, name)
+        return value
+
+    def __getattr__(self, name):
+        if name.startswith("__"):
+            raise AttributeError(name)
+        if self._owner is not None and not self._path:
+            # Used for real: from here on the module that wanted it has the module itself.
+            owner, as_name = self._owner
+            setattr(sys.modules[owner], as_name, importlib.import_module(self._where))
+        real = sys.modules.get(self._where)
+        if real is not None and not isinstance(real, _Later):
+            return getattr(self._real(), name)
+        return _Later(self._where, (*self._path, name))
+
+    def __call__(self, *args, **kwargs):
+        return self._real()(*args, **kwargs)
+
+    def __or__(self, other):
+        return self
+
+
+class _Rotation:
+    """The one thing Manim asks SciPy for as it goes: the matrix of a turn about an axis
+    (Rodrigues' formula). SciPy and what it loads with it are some 40 MB."""
+
+    def __init__(self, vector):
+        # Imported here and below, not at the top: in a Python without Manim the first
+        # import to fail has to be Manim's, which is what Suit tells the person about.
+        import numpy as np
+
+        self.vector = np.asarray(vector, dtype=float)
+
+    @classmethod
+    def from_rotvec(cls, vector):
+        return cls(vector)
+
+    def as_matrix(self):
+        import numpy as np
+
+        angle = np.linalg.norm(self.vector)
+        if angle == 0:
+            return np.eye(3)
+        x, y, z = self.vector / angle
+        cross = np.array([[0, -z, y], [z, 0, -x], [-y, x, 0]])
+        return np.eye(3) + np.sin(angle) * cross + (1 - np.cos(angle)) * (cross @ cross)
+
+
+def import_manim():
+    later = ["networkx", "av"]
+    transform = types.ModuleType("scipy.spatial.transform")
+    transform.Rotation = _Rotation
+    stood_in = {name: _Later(name) for name in later}
+    stood_in["scipy.spatial.transform"] = transform
+    stood_in = {name: module for name, module in stood_in.items() if name not in sys.modules}
+    sys.modules.update(stood_in)
+    try:
+        import manim  # noqa: F401
+    finally:
+        for name in stood_in:
+            del sys.modules[name]
+    for owner, as_name, module in (
+        ("manim.mobject.graph", "nx", "networkx"),
+        ("manim.utils.commands", "av", "av"),
+        ("manim.scene.scene_file_writer", "av", "av"),
+    ):
+        if module in stood_in and owner in sys.modules:
+            setattr(sys.modules[owner], as_name, _Later(module, owner=(owner, as_name)))
+
+
+# Importing Manim is the point of this process: it takes seconds, once.
+import_manim()
+
+import manim  # noqa: E402, F401
 from manim.mobject.text import tex_mobject
 from manim.utils import tex_file_writing
 
@@ -100,12 +187,22 @@ tex_mobject.tex_to_svg_file = typeset_whole
 
 threading.Thread(target=listen, daemon=True).start()
 
+# glibc keeps what has been freed for the next time, and a recording frees some hundred
+# megabytes: handed back once nothing is asked, and again only after more work.
+try:
+    give_back = ctypes.CDLL(None).malloc_trim
+except (OSError, AttributeError, TypeError):  # not glibc: nothing to hand back with
+    give_back = None
+
+
 def next_request():
     try:
         return requests.get(timeout=IDLE)
     except queue.Empty:
         if gc.get_count()[0] > 1000:
             gc.collect()
+        if give_back:
+            give_back(0)
     # Nothing more to tidy up: sleep until there is something to do.
     return requests.get()
 
