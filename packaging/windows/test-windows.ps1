@@ -29,18 +29,22 @@ function Check($what, $holds) {
     Write-Output "ok   $what"
 }
 
-# Runs suit-cli, and when it fails says how it ended: a program Windows stops, or does not
-# start for want of a library, says nothing itself, but Windows keeps a record of it.
+# Where suit-cli is when Windows stops it, as the debugger of the Windows SDK sees it.
+function Where-It-Ended($arguments) {
+    $debugger = "${env:ProgramFiles(x86)}\Windows Kits\10\Debuggers\x64\cdb.exe"
+    if (-not (Test-Path $debugger)) { Write-Host "     (no debugger here)"; return }
+    $ask = "g; .echo ENDED HERE; .lastevent; r; u @rip-40 @rip+20; k 40; dps @rsp L60; lm; q"
+    & $debugger -G -c $ask $cli @arguments 2>&1 | Select-Object -Last 260 | ForEach-Object { Write-Host $_ }
+}
+
+# Runs suit-cli, and when it fails says how it ended: a program that Windows stops says
+# nothing itself.
 function Suit-Cli {
-    $began = Get-Date
     & $cli @args
     if ($LASTEXITCODE -eq 0) { return }
     $code = $LASTEXITCODE
     Write-Host ("     suit-cli {0} ended with {1} (0x{1:X8})" -f "$args", $code)
-    Start-Sleep 5 # the record is written a little later
-    Get-WinEvent -FilterHashtable @{ LogName = "Application"; StartTime = $began } -ErrorAction SilentlyContinue |
-        Where-Object { $_.ProviderName -in "Application Error", "Windows Error Reporting", "SideBySide" } |
-        Select-Object -First 3 | ForEach-Object { Write-Host $_.Message }
+    if ($code -lt 0) { Where-It-Ended $args }
     $global:LASTEXITCODE = $code
 }
 

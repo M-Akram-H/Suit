@@ -8,10 +8,18 @@ name: Windows
 
 on:
   workflow_dispatch:
+    inputs:
+      run:
+        description: "Try the setup that this earlier run built (its number), instead of building one"
+        type: string
   workflow_call:
+    inputs:
+      run:
+        type: string
 
 permissions:
   contents: read
+  actions: read # for the setup of an earlier run
 
 concurrency:
   group: windows-${{ github.ref }}
@@ -20,6 +28,7 @@ concurrency:
 jobs:
   build:
     name: Build the setup program
+    if: ${{ !inputs.run }}
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
@@ -43,6 +52,7 @@ jobs:
   test:
     name: Try it on Windows
     needs: build
+    if: ${{ !cancelled() && (needs.build.result == 'success' || inputs.run) }}
     runs-on: windows-2025
     timeout-minutes: 60
     env:
@@ -53,6 +63,8 @@ jobs:
         with:
           name: suit-windows
           path: out/dist
+          run-id: ${{ inputs.run || github.run_id }}
+          github-token: ${{ github.token }}
       - name: Get the Suit that is updated
         shell: pwsh
         run: gh release download v1.0.1 --pattern "*-Setup.exe" --dir out/older

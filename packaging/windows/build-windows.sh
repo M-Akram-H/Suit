@@ -26,10 +26,6 @@ for needed in cargo x86_64-w64-mingw32-gcc makensis python3; do
 done
 
 python3 "$root/packaging/rust-notices.py" --check
-# Not optimised across crates, as Cargo.toml asks for elsewhere: a suit-cli.exe that was
-# ended as it started on Windows (0xC0000005), though not under Wine, which is no proof
-# that it runs. packaging/windows/test-windows.ps1 on Windows is.
-export CARGO_PROFILE_RELEASE_LTO=false CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16
 cargo build --release --locked --target "$target" --target-dir "$root/target/windows" \
     --manifest-path "$root/Cargo.toml" -p suit -p suit-cli
 

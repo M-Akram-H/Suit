@@ -12,6 +12,7 @@ on:
 
 permissions:
   contents: read
+  actions: read # which windows.yml asks for
 
 concurrency:
   group: release
