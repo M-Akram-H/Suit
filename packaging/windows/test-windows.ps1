@@ -18,6 +18,7 @@ if (-not $Setup) {
 }
 $version = [regex]::Match((Split-Path $Setup -Leaf), "\d+\.\d+\.\d+").Value
 $folder = "$env:LOCALAPPDATA\Programs\Suit"
+$cli = "$folder\suit-cli.exe"
 $entry = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Suit"
 $test = "$root\out\windows-test"
 $work = Join-Path ([IO.Path]::GetTempPath()) "suit-test-$PID"
@@ -26,6 +27,21 @@ New-Item -ItemType Directory -Force $test, $work | Out-Null
 function Check($what, $holds) {
     if (-not $holds) { throw "Failed: $what" }
     Write-Output "ok   $what"
+}
+
+# Runs suit-cli, and when it fails says how it ended: a program Windows stops, or does not
+# start for want of a library, says nothing itself, but Windows keeps a record of it.
+function Suit-Cli {
+    $began = Get-Date
+    & $cli @args
+    if ($LASTEXITCODE -eq 0) { return }
+    $code = $LASTEXITCODE
+    Write-Host ("     suit-cli {0} ended with {1} (0x{1:X8})" -f "$args", $code)
+    Start-Sleep 5 # the record is written a little later
+    Get-WinEvent -FilterHashtable @{ LogName = "Application"; StartTime = $began } -ErrorAction SilentlyContinue |
+        Where-Object { $_.ProviderName -in "Application Error", "Windows Error Reporting", "SideBySide" } |
+        Select-Object -First 3 | ForEach-Object { Write-Host $_.Message }
+    $global:LASTEXITCODE = $code
 }
 
 # Runs a program with a window, or without one, and waits for it, but not for ever.
@@ -42,23 +58,25 @@ function Run($program, $arguments, $minutes) {
 if ($Older) {
     Run $Older "/S" 15
     Write-Output "     Suit $((Get-ItemProperty $entry).DisplayVersion) is installed, and is updated now"
+    Suit-Cli doctor # to compare with, whatever it says
 }
 Run $Setup "/S" 15
 Check "Suit $version is installed" ((Get-ItemProperty $entry).DisplayVersion -eq $version)
 
 Set-Location $work
-$cli = "$folder\suit-cli.exe"
-& $cli doctor | Tee-Object "$test\doctor.log"
+Suit-Cli --version
+Check "suit-cli starts" ($LASTEXITCODE -eq 0)
+Suit-Cli doctor | Tee-Object "$test\doctor.log"
 Check "suit-cli doctor" ($LASTEXITCODE -eq 0)
 $doctor = Get-Content -Raw "$test\doctor.log"
 Check "Suit uses the Python it brings" ($doctor.Contains("(the one that came with Suit)"))
 Check "Suit uses the LaTeX it brings" ($doctor.Contains("TinyTeX\bin\windows"))
 
 Copy-Item "$root\examples\sample.suit.json" $work
-& $cli pdf sample.suit.json
+Suit-Cli pdf sample.suit.json
 Check "a PDF" ($LASTEXITCODE -eq 0 -and (Get-Item sample.pdf).Length -gt 10000)
 Copy-Item sample.pdf $test
-& $cli website sample.suit.json --height 270 --no-pdf | Select-Object -Last 1
+Suit-Cli website sample.suit.json --height 270 --no-pdf | Select-Object -Last 1
 Check "a website" ($LASTEXITCODE -eq 0 -and (Test-Path sample-website\index.html))
 
 Run "$folder\suit.exe" "sample.suit.json --select 2:6 --screenshot `"$test\window.png`"" 10

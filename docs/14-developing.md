@@ -66,7 +66,8 @@ examples/            example decks; sample.suit.json is compiled into the editor
 tools/               checks against the installed Manim, the smoke test, the library
 docker/              what the Docker image needs besides the programs
 packaging/           the installers: appimage/, linux/, macos/, windows/, bundle.py
-.github/workflows/   the build and tests on GitHub's Macs; everything a release has
+.github/workflows/   Suit for Macs and for Windows, built and tried on GitHub; everything
+                     a release has
 ```
 
 ## Tests
@@ -337,6 +338,8 @@ hardened runtime (`entitlements.plist` says what Suit's Python needs there) and
 tried yet, for want of a Developer ID.
 
 The Windows setup is not signed either. Windows therefore warns before running it.
+**Actions → Windows → Run workflow** (`.github/workflows/windows.yml`) builds it on Linux
+and tries it on Windows with `packaging/windows/test-windows.ps1`.
 
 ### Publishing a release
 

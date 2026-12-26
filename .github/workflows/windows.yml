@@ -1,0 +1,67 @@
+# Suit for Windows: the setup program is built on Linux (packaging/windows/build-windows.sh)
+# and then tried on Windows, as a person would use it: installed over an older Suit, used
+# and removed (packaging/windows/test-windows.ps1).
+#
+# It is started by hand: Actions, then Windows, then Run workflow on `main`; and by
+# release.yml, which takes the setup program from it.
+name: Windows
+
+on:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build the setup program
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - name: Tools
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q mingw-w64 nsis python3-venv
+          rustup toolchain install stable --profile minimal --target x86_64-pc-windows-gnu
+          rustup default stable
+      - name: Build the setup program
+        run: packaging/windows/build-windows.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: suit-windows
+          path: out/dist/Suit-*-Setup.exe
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
+
+  test:
+    name: Try it on Windows
+    needs: build
+    runs-on: windows-2025
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: suit-windows
+          path: out/dist
+      - name: Get the Suit that is updated
+        shell: pwsh
+        run: gh release download v1.0.1 --pattern "*-Setup.exe" --dir out/older
+      - name: Install, update, use and remove it
+        shell: pwsh
+        run: packaging\windows\test-windows.ps1 -Older (Get-Item out\older\*-Setup.exe).FullName
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: test-windows
+          path: out/windows-test/
+          retention-days: 7
