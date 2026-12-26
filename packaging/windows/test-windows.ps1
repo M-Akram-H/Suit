@@ -85,6 +85,23 @@ Check "a website" ($LASTEXITCODE -eq 0 -and (Test-Path sample-website\index.html
 
 Run "$folder\suit.exe" "sample.suit.json --select 2:6 --screenshot `"$test\window.png`"" 10
 Check "the window" (Test-Path "$test\window.png")
+# A window that stays empty has a colour or two. Suit's has its bars, its panels and the
+# slide: count the colours of every fourth pixel of it, and of the canvas in its middle.
+Add-Type -AssemblyName System.Drawing
+$picture = [System.Drawing.Bitmap]::new("$test\window.png")
+$all = @{}; $canvas = @{}
+for ($x = 0; $x -lt $picture.Width; $x += 4) {
+    for ($y = 0; $y -lt $picture.Height; $y += 4) {
+        $colour = $picture.GetPixel($x, $y).ToArgb()
+        $all[$colour] = 1
+        if ([Math]::Abs($x / $picture.Width - 0.5) -lt 0.2 -and [Math]::Abs($y / $picture.Height - 0.4) -lt 0.2) {
+            $canvas[$colour] = 1
+        }
+    }
+}
+Write-Output "     $($picture.Width) x $($picture.Height), $($all.Count) colours, $($canvas.Count) of them on the canvas"
+$picture.Dispose()
+Check "the window shows something" ($all.Count -gt 50 -and $canvas.Count -gt 5)
 
 # It copies itself first, so waiting for this process alone is not enough.
 Set-Location $root

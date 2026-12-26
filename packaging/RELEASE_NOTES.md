@@ -6,6 +6,7 @@ Suit 1.2.0, for Windows, Macs with Apple silicon and Linux: a clearer look, and 
 - **The side panels keep to sensible widths.** They could be dragged until the canvas was all but gone.
 - **Less memory.** The Python that draws with Manim starts much lighter, and is let go after three minutes in which nothing is edited. The next edit starts it again, which takes about half a second longer than usual. On Linux, Suit with the sample deck takes about 150 MB instead of 210, and about 60 MB when left alone. [Memory and speed](https://github.com/M-Akram-H/Suit/blob/main/docs/18-memory.md)
 - **Less work for the computer.** Suit draws again only when the next frame is due, and sleeps when there is nothing to do.
+- **On Fedora, Suit is ready to draw about a second sooner.** Its Python compiled most of its files anew at every start.
 - **On Omarchy**, Suit follows the desktop's theme, and brings a bar widget and a deck picker. They come with the [Arch package](https://github.com/M-Akram-H/Suit/blob/main/docs/17-omarchy.md), which is built from the source.
 - **On Fedora, updates are downloaded where nobody else can reach them**: into `~/.cache/suit/update` instead of the shared `/tmp`. An update whose SHA-256 GitHub does not give is refused.
 

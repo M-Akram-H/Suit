@@ -594,8 +594,11 @@ def finish(folder):
             command.unlink()
     import compileall
 
+    # Forced, or what pip compiled is left as it is: valid only as long as its source keeps
+    # its date, which rpmbuild changes. Python then compiled all of it at every start.
     compileall.compile_dir(
         str(library),
+        force=True,
         quiet=1,
         workers=0,
         invalidation_mode=__import__("py_compile").PycInvalidationMode.UNCHECKED_HASH,
