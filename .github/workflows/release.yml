@@ -1,0 +1,177 @@
+# Builds everything people install (the Windows setup, the AppImage, the Fedora package,
+# the disk image for Macs and the Claude skill), tries each one, and prepares the release
+# with them as a draft. Nobody is offered a draft: it is published by hand, under Releases.
+#
+# It is started by hand: Actions, then Release, then Run workflow on `main`. It must not
+# start with a tag, because publishing the draft makes one. What has to be done before is
+# in docs/14-developing.md, "Publishing a release".
+name: Release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  version:
+    name: Is it a new version?
+    runs-on: ubuntu-24.04
+    # Only who may write sees drafts, and a second draft of a version is not wanted either.
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          version="$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -1)"
+          if gh release view "v$version" >/dev/null 2>&1; then
+            echo "::error::There is a release or a draft v$version already."
+            exit 1
+          fi
+          grep -qF "Suit-$version-Setup.exe" packaging/RELEASE_NOTES.md || {
+            echo "::error::packaging/RELEASE_NOTES.md is not about $version."
+            exit 1
+          }
+
+  fedora:
+    name: Fedora
+    needs: version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the package
+        run: packaging/linux/build-rpm.sh
+      - name: Try it on a clean Fedora
+        run: packaging/linux/test-rpm.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: suit-fedora
+          path: out/dist/suit-*.rpm
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: test-fedora
+          path: out/fedora/window.png
+          retention-days: 7
+
+  appimage:
+    name: AppImage
+    needs: version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the AppImage
+        run: packaging/appimage/build-appimage.sh
+      - name: Try it on six distributions
+        run: packaging/appimage/test-appimage.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: suit-appimage
+          path: out/dist/Suit-*.AppImage
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: test-appimage
+          path: out/appimage-test/window.png
+          retention-days: 7
+
+  windows:
+    name: Windows
+    needs: version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - name: Tools
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q mingw-w64 nsis python3-venv
+          rustup toolchain install stable --profile minimal --target x86_64-pc-windows-gnu
+          rustup default stable
+      - name: Build the setup program
+        run: packaging/windows/build-windows.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: suit-windows
+          path: out/dist/Suit-*-Setup.exe
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
+
+  windows-test:
+    name: Try it on Windows
+    needs: windows
+    runs-on: windows-2025
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: suit-windows
+          path: out/dist
+      - name: Get the Suit that is updated
+        shell: pwsh
+        run: gh release download v1.0.1 --pattern "*-Setup.exe" --dir out/older
+      - name: Install, update, use and remove it
+        shell: pwsh
+        run: packaging\windows\test-windows.ps1 -Older (Get-Item out\older\*-Setup.exe).FullName
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: test-windows
+          path: out/windows-test/
+          retention-days: 7
+
+  macos:
+    name: Mac
+    needs: version
+    uses: ./.github/workflows/macos.yml
+
+  draft:
+    name: Prepare the draft
+    needs: [fedora, appimage, windows-test, macos]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: suit-*
+          path: out/built
+      - name: Prepare the release
+        run: |
+          version="$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -1)"
+          mkdir -p out/files
+          cp out/built/*/* out/files/
+          (cd .claude/skills && zip -qrX "$GITHUB_WORKSPACE/out/files/suit-slides.zip" suit-slides)
+          cd out/files
+          # Suit finds the file to update itself with by these names.
+          ls "Suit-$version-Setup.exe" "Suit-$version-arm64.dmg" \
+            "Suit-$version-x86_64.AppImage" "suit-$version-1.fc44.x86_64.rpm" suit-slides.zip
+          {
+            cat ../../packaging/RELEASE_NOTES.md
+            printf '\nAll files were made from %s on GitHub'\''s computers (Actions run %s).\n' \
+              "$GITHUB_SHA" "$GITHUB_RUN_ID"
+            printf '\nSHA-256:\n\n```\n%s\n```\n' "$(sha256sum -- *)"
+          } >../notes.md
+          gh release create "v$version" ./* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --draft --title "Suit $version" --notes-file ../notes.md

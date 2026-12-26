@@ -66,7 +66,7 @@ examples/            example decks; sample.suit.json is compiled into the editor
 tools/               checks against the installed Manim, the smoke test, the library
 docker/              what the Docker image needs besides the programs
 packaging/           the installers: appimage/, linux/, macos/, windows/, bundle.py
-.github/workflows/   the build and tests on GitHub's Macs
+.github/workflows/   the build and tests on GitHub's Macs; everything a release has
 ```
 
 ## Tests
@@ -339,6 +339,22 @@ tried yet, for want of a Developer ID.
 The Windows setup is not signed either. Windows therefore warns before running it.
 
 ### Publishing a release
+
+1. **Raise the version**: in `Cargo.toml` (`[workspace.package]`), with `cargo update
+   --workspace` for `Cargo.lock` and `packaging/rust-notices.py` for the crates' notices;
+   the file names in the README and in [Installing](02-installing.md); and an entry in
+   `%changelog` of `packaging/linux/suit.spec`.
+2. **Say what is new** in `packaging/RELEASE_NOTES.md`, in place of what it says about the
+   version before.
+3. Push to `main`, and on GitHub choose **Actions → Release → Run workflow**
+   (`.github/workflows/release.yml`). GitHub's computers build the Windows setup, the
+   AppImage, the Fedora package and the disk image for Macs, and try each: on six Linux
+   distributions, on a clean Fedora, on macOS 15 and 26, and on Windows
+   (`packaging/windows/test-windows.ps1`, which installs over Suit 1.0.1, uses and removes
+   it). The pictures of the windows are under *Artifacts*. If all of it works, a **draft**
+   of the release is prepared with the files, their checksums and the notes.
+4. Look at the draft under **Releases**, and press **Publish release** (behind the pencil).
+   That also makes the tag.
 
 Suit [updates itself](02-installing.md#updates) from the releases on GitHub
 (`crates/update`), so a release has to be what it looks for:
