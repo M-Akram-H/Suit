@@ -12,11 +12,13 @@ use eframe::egui::{
 };
 use serde::{Deserialize, Serialize};
 
+use crate::omarchy::Scheme;
+
 /// Phosphor's icons, by name: `icon::PLAY`.
 pub use egui_phosphor::regular as icon;
 
 /// Every colour the window uses, for one theme.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Palette {
     /// The strip with the deck's tab, above everything.
     pub chrome: Color32,
@@ -102,15 +104,57 @@ pub const ON_SLIDE_CHOSEN: Color32 = Color32::from_rgb(0x58, 0xC4, 0xDD);
 pub const ON_SLIDE_PICKED: Color32 = Color32::from_rgb(0xE8, 0xB8, 0x4A);
 
 /// The palette of the theme `ui` is drawn in.
-pub fn of(ui: &egui::Ui) -> &'static Palette {
-    palette(ui.visuals().dark_mode)
+pub fn of(ui: &egui::Ui) -> Palette {
+    match follows(ui.ctx()) {
+        Some(palette) => palette,
+        None => *palette(ui.visuals().dark_mode),
+    }
 }
 
+/// The palette of the theme `ctx` is drawn in.
+pub fn current(ctx: &egui::Context) -> Palette {
+    follows(ctx).unwrap_or_else(|| *palette(ctx.global_style().visuals.dark_mode))
+}
+
+/// Suit's own light or dark palette.
 pub fn palette(dark: bool) -> &'static Palette {
     match dark {
         true => &DARK,
         false => &LIGHT,
     }
+}
+
+/// Under which the context keeps the palette of a theme of the desktop's.
+fn followed() -> egui::Id {
+    egui::Id::new("suit-followed-palette")
+}
+
+fn follows(ctx: &egui::Context) -> Option<Palette> {
+    ctx.data(|data| data.get_temp(followed()))
+}
+
+/// Draws the window in the colours of `scheme`, a theme of the desktop's.
+pub fn follow(ctx: &egui::Context, scheme: &Scheme) {
+    let (theme, preference) = match scheme.dark {
+        true => (Theme::Dark, ThemePreference::Dark),
+        false => (Theme::Light, ThemePreference::Light),
+    };
+    ctx.data_mut(|data| data.insert_temp(followed(), scheme.palette));
+    ctx.set_style_of(theme, style(scheme.dark, &scheme.palette));
+    ctx.set_theme(preference);
+}
+
+/// Goes back to Suit's own colours.
+pub fn unfollow(ctx: &egui::Context) {
+    if follows(ctx).is_some() {
+        ctx.data_mut(|data| data.remove::<Palette>(followed()));
+        set_styles(ctx);
+    }
+}
+
+fn set_styles(ctx: &egui::Context) {
+    ctx.set_style_of(Theme::Light, style(false, &LIGHT));
+    ctx.set_style_of(Theme::Dark, style(true, &DARK));
 }
 
 /// Inter at its medium weight, for what stands out: names, headings, the chosen tab.
@@ -169,8 +213,7 @@ fn fonts() -> FontDefinitions {
 }
 
 /// The style of one theme: egui's own, with Suit's palette, type and spacing.
-fn style(dark: bool) -> egui::Style {
-    let p = palette(dark);
+fn style(dark: bool, p: &Palette) -> egui::Style {
     let mut style = egui::Style {
         visuals: match dark {
             true => egui::Visuals::dark(),
@@ -219,10 +262,12 @@ fn style(dark: bool) -> egui::Style {
         spread: 0,
         color: Color32::from_black_alpha(shade),
     };
-    visuals.extreme_bg_color = if dark {
-        Color32::from_rgb(0x15, 0x15, 0x17)
-    } else {
-        Color32::WHITE
+    // What is typed into: Suit's own themes have a shade for it, a followed one the
+    // side panel's.
+    visuals.extreme_bg_color = match (dark, *p == *palette(dark)) {
+        (true, true) => Color32::from_rgb(0x15, 0x15, 0x17),
+        (false, true) => Color32::WHITE,
+        (_, false) => p.side,
     };
     visuals.faint_bg_color = p.side;
     visuals.code_bg_color = p.hover;
@@ -237,7 +282,8 @@ fn style(dark: bool) -> egui::Style {
     visuals.indent_has_left_vline = false;
     visuals.slider_trailing_fill = true;
 
-    let radius = CornerRadius::same(7);
+    // Round at the ends at the height of a button, and still a box round a tall field.
+    let radius = CornerRadius::same(11);
     let widgets = &mut visuals.widgets;
     widgets.noninteractive.bg_fill = p.panel;
     widgets.noninteractive.weak_bg_fill = p.panel;
@@ -311,8 +357,7 @@ impl Choice {
 /// Puts Suit's faces and both of its themes into `ctx`.
 pub fn install(ctx: &egui::Context) {
     ctx.set_fonts(fonts());
-    ctx.set_style_of(Theme::Light, style(false));
-    ctx.set_style_of(Theme::Dark, style(true));
+    set_styles(ctx);
 }
 
 // ── Pieces of the window ─────────────────────────────────────────────────────
@@ -345,8 +390,38 @@ pub fn menu<R>(
     label: &str,
     contents: impl FnOnce(&mut egui::Ui) -> R,
 ) -> egui::InnerResponse<Option<R>> {
-    let shown = ui.menu_button(with(icon, label), contents);
+    let shown = filled_while_open(ui, |ui| ui.menu_button(with(icon, label), contents));
     name(&shown.response, true, label);
+    shown
+}
+
+/// Shows the button of a menu, filled for as long as its menu is open.
+pub fn filled_while_open<R>(
+    ui: &mut egui::Ui,
+    button: impl FnOnce(&mut egui::Ui) -> egui::InnerResponse<Option<R>>,
+) -> egui::InnerResponse<Option<R>> {
+    // Whether it is open is known once it has been shown, so this goes by the last frame.
+    let id = ui.next_auto_id().with("open");
+    let was_open = ui.data(|data| data.get_temp::<bool>(id).unwrap_or(false));
+    let usual = ui.visuals().widgets.clone();
+    if was_open {
+        // Not the style of what is open in general: egui paints the title bars of windows
+        // in that.
+        let p = of(ui);
+        let mut open = usual.open;
+        (open.weak_bg_fill, open.bg_fill) = (p.primary, p.primary);
+        open.bg_stroke = Stroke::new(1.0, p.primary);
+        open.fg_stroke = Stroke::new(1.0, p.on_primary);
+        let widgets = &mut ui.visuals_mut().widgets;
+        (widgets.inactive, widgets.hovered, widgets.active) = (open, open, open);
+    }
+    let shown = button(ui);
+    ui.visuals_mut().widgets = usual;
+    let is_open = shown.inner.is_some();
+    if is_open != was_open {
+        ui.data_mut(|data| data.insert_temp(id, is_open));
+        ui.ctx().request_repaint();
+    }
     shown
 }
 
@@ -371,7 +446,7 @@ pub fn name(response: &Response, enabled: bool, label: &str) {
     response.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, enabled, label));
 }
 
-/// A tool: an icon and a word, with no frame until the pointer is over it.
+/// A tool: an icon and a word, in a quiet pill.
 pub fn tool(ui: &mut egui::Ui, glyph: &str, label: &str, hover: &str) -> Response {
     tool_enabled(ui, true, glyph, label, hover)
 }
@@ -384,7 +459,7 @@ pub fn tool_enabled(
     hover: &str,
 ) -> Response {
     let response = ui
-        .add_enabled(enabled, egui::Button::new(with(glyph, label)).frame(false))
+        .add_enabled(enabled, egui::Button::new(with(glyph, label)))
         .on_hover_text(hover);
     name(&response, enabled, label);
     response
@@ -392,7 +467,7 @@ pub fn tool_enabled(
 
 /// A tool with no tooltip of its own yet: the caller adds one.
 pub fn tool_plain(ui: &mut egui::Ui, glyph: &str, label: &str) -> Response {
-    let response = ui.add(egui::Button::new(with(glyph, label)).frame(false));
+    let response = ui.add(egui::Button::new(with(glyph, label)));
     name(&response, ui.is_enabled(), label);
     response
 }
@@ -428,34 +503,20 @@ pub fn primary(ui: &mut egui::Ui, glyph: &str, label: &str, hover: &str) -> Resp
     response
 }
 
-/// A tab of the row that says what the window is for: its words, underlined when chosen.
+/// A tab of the row that says what the window is for: a pill, filled when chosen.
 pub fn tab(ui: &mut egui::Ui, label: &str, chosen: bool) -> Response {
     let p = of(ui);
-    let text = match chosen {
-        true => medium(label).color(p.text),
-        false => RichText::new(label).color(p.weak),
+    let button = match chosen {
+        true => egui::Button::new(medium(label).color(p.on_primary))
+            .fill(p.primary)
+            .stroke(Stroke::NONE),
+        false => egui::Button::new(RichText::new(label).color(p.weak)),
     };
-    let galley = egui::WidgetText::from(text).into_galley(
-        ui,
-        Some(egui::TextWrapMode::Extend),
-        f32::INFINITY,
-        TextStyle::Button,
+    let response = ui.add(
+        button
+            .corner_radius(CornerRadius::same(13))
+            .min_size(vec2(0.0, 26.0)),
     );
-    let size = galley.size() + vec2(4.0, 14.0);
-    let (rect, response) = ui.allocate_exact_size(size, Sense::click());
-    if response.hovered() && !chosen {
-        ui.painter()
-            .rect_filled(rect.expand2(vec2(6.0, -2.0)), 6.0, p.hover);
-    }
-    let at = rect.center() - galley.size() / 2.0 - vec2(0.0, 1.0);
-    ui.painter().galley(at, galley, p.text);
-    if chosen {
-        let line = egui::Rect::from_min_max(
-            egui::pos2(rect.left(), rect.bottom() - 2.0),
-            rect.right_bottom(),
-        );
-        ui.painter().rect_filled(line, 1.0, p.text);
-    }
     response
         .widget_info(|| egui::WidgetInfo::selected(egui::WidgetType::Button, true, chosen, label));
     response.on_hover_cursor(egui::CursorIcon::PointingHand)

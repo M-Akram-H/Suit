@@ -328,6 +328,23 @@ the window opened on the sample deck, its slides drawn by Manim. It has not been
 a Fedora desktop with a real screen, where the launcher entry, the icon and opening a deck
 by double click come into play. `packaging/linux/test-rpm.sh` repeats this test.
 
+## With a package, on Arch and Omarchy
+
+This package holds what the Fedora one does: Suit and a Python of its own with Manim in
+it; LaTeX comes from Arch. On [Omarchy](17-omarchy.md) it also brings `suit-omarchy`.
+Build and install it from this folder:
+
+```bash
+cd packaging/arch && makepkg -si
+```
+
+`packaging/arch/build-pkg.sh` builds it in a container instead, with Docker or, with
+`DOCKER=podman`, Podman, and installs nothing; the package is left in `out/dist/`. Both
+need 64-bit x86.
+
+`pacman -R suit` takes it all away; your decks and your own [library](16-the-library.md)
+stay. Suit does not update this package by itself: build the new version the same way.
+
 ## With Docker, on any machine
 
 ### What you need

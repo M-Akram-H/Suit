@@ -2042,6 +2042,48 @@ fn a_matrix_is_applied_to_the_whole_slide_and_changed_once() {
     assert_ne!(matrices[0], Some([1.0, 1.0, 0.0, 1.0]), "it was changed");
 }
 
+#[test]
+fn the_step_buttons_take_two_rows_at_the_usual_size() {
+    let mut window = open(Session::blank());
+    // With an object to act on there is one button more, for the other animations.
+    press(&mut window, "Circle");
+    let mut rows: Vec<i32> = [
+        "Animate",
+        "Change",
+        "Show",
+        "Hide",
+        "Pause",
+        "More steps",
+        "Delete",
+    ]
+    .iter()
+    .map(|label| {
+        window
+            .get_by_role_and_label(Role::Button, label)
+            .rect()
+            .top() as i32
+    })
+    .collect();
+    rows.dedup();
+    assert_eq!(rows.len(), 2, "{rows:?}");
+}
+
+#[test]
+fn the_slides_panel_narrows_to_its_least_width_and_no_further() {
+    let mut window = open(Session::sample());
+    let id = egui::Id::new("slides");
+    let mut state = egui::PanelState::load(&window.ctx, id).expect("the slides panel");
+    // As it would be if it had been dragged to next to nothing.
+    state.outer_rect.set_width(40.0);
+    window.ctx.data_mut(|data| data.insert_persisted(id, state));
+    for _ in 0..4 {
+        window.step();
+    }
+    let width = egui::PanelState::load(&window.ctx, id).unwrap().size().x;
+    // The least width in `lib.rs`: below it, the buttons above the slides do not fit.
+    assert_eq!(width, 196.0);
+}
+
 /// Replaces what is in the field called `label`, where words beside it say the same.
 fn retype_field(window: &mut Window, label: &str, text: &str) {
     window.get_by_role_and_label(Role::TextInput, label).click();
@@ -2277,4 +2319,43 @@ fn an_update_waits_for_unsaved_changes() {
         window.state().session.is_dirty(),
         "Suit stays open, with the deck as it was"
     );
+}
+
+/// The window drawn only when it asks to be, as on a screen, and with no input at all.
+#[test]
+fn a_slide_that_moves_on_by_itself_needs_no_input() {
+    let mut session = Session::blank();
+    session.add_object("Circle");
+    session.add_slide();
+    session.insert_step(Command::Wait {
+        duration: Time::from_secs(0.5),
+    });
+    session.select(0, None);
+    session.edit_slide(|slide| slide.config.auto_next = true);
+    session.install_recording_for(0, recording(30));
+    session.install_recording_for(1, recording(30));
+    let mut window = Harness::builder()
+        .with_size(egui::vec2(1480.0, 920.0))
+        .with_step_dt(1.0 / 60.0)
+        .with_max_steps(400)
+        .build_ui_state(
+            |ui, app: &mut SuitApp| app.show(ui),
+            SuitApp::new(session, None),
+        );
+    window.run_ok();
+    window
+        .get_by_role_and_label(Role::Button, "Present")
+        .click();
+    window.step();
+    assert!(window.state().is_presenting());
+    let mut seen = Vec::new();
+    for _ in 0..2000 {
+        window.step();
+        seen.push(window.state().presenting());
+        let wait = window.output().viewport_output[&ViewportId::ROOT].repaint_delay;
+        if wait > std::time::Duration::from_secs(5) {
+            break;
+        }
+    }
+    assert_eq!(seen.last(), Some(&Some((1, Some(29)))), "it stopped short");
 }

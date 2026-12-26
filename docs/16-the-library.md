@@ -35,7 +35,7 @@ the second listing, not the first. One click of **Undo** takes the whole piece a
 ## Starting from a template
 
 **Start a deck** opens a new deck that starts as the template is, asking first about
-unsaved changes, just as **+ New** does. **Add its slides** puts the template's slides after
+unsaved changes, just as **+** beside the deck's tab does. **Add its slides** puts the template's slides after
 the selected one, in the deck you have open.
 
 ## What there is

@@ -196,16 +196,15 @@ except (OSError, AttributeError, TypeError):  # not glibc: nothing to hand back 
 
 
 def next_request():
-    worked = True
-    while True:
-        try:
-            return requests.get(timeout=IDLE)
-        except queue.Empty:
-            if gc.get_count()[0] > 1000:
-                gc.collect()
-            if worked and give_back:
-                give_back(0)
-            worked = False
+    try:
+        return requests.get(timeout=IDLE)
+    except queue.Empty:
+        if gc.get_count()[0] > 1000:
+            gc.collect()
+        if give_back:
+            give_back(0)
+    # Nothing more to tidy up: sleep until there is something to do.
+    return requests.get()
 
 
 while (line := next_request()) is not None:

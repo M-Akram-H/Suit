@@ -10,6 +10,7 @@ mod editors;
 mod exports;
 mod files;
 mod library;
+pub mod omarchy;
 mod palette;
 mod present;
 mod problems;
@@ -47,7 +48,15 @@ use crate::{
     stage::Stage,
 };
 
+/// How narrow and how wide the side panels can be dragged: the slides on the left, the
+/// steps and properties on the right. Narrower, their contents no longer fit; wider,
+/// too little is left of the canvas in the smallest window.
+const SLIDES_WIDTHS: std::ops::RangeInclusive<f32> = 196.0..=320.0;
+const STEPS_WIDTHS: std::ops::RangeInclusive<f32> = 340.0..=500.0;
+
 pub struct SuitApp {
+    /// What the window was last named.
+    window_title: String,
     pub session: Session,
     /// Where Python is, if previews are wanted. `None` leaves the canvas empty (tests).
     sidecar: Option<Sidecar>,
@@ -102,6 +111,10 @@ pub struct SuitApp {
     mode: Mode,
     /// Light, dark, or as the system is.
     theme: theme::Choice,
+    /// The desktop's theme, watched, where it is Omarchy.
+    omarchy: Option<omarchy::Watch>,
+    /// The theme of the desktop's the window is drawn in, if it is.
+    followed: Option<omarchy::Scheme>,
     /// Whether the look has been put into the window's context yet.
     looks_installed: bool,
     /// Where the person's choices are kept, if they are (they are not in the tests).
@@ -148,6 +161,7 @@ impl SuitApp {
             grouping: None,
             leaving: false,
             screenshot: None,
+            window_title: String::new(),
             settled: 0,
             website: None,
             made_website: None,
@@ -158,6 +172,8 @@ impl SuitApp {
             left_behind: Vec::new(),
             mode: Mode::default(),
             theme: theme::Choice::default(),
+            omarchy: None,
+            followed: None,
             looks_installed: false,
             preferences: None,
             problems_open: None,
@@ -240,10 +256,37 @@ impl SuitApp {
         self
     }
 
+    /// Takes "as the system is" to mean in the colours of the Omarchy theme whose
+    /// `colors.toml` is `file`, and follows it as it changes.
+    pub fn following_omarchy(mut self, file: PathBuf) -> SuitApp {
+        self.omarchy = Some(omarchy::Watch::new(file));
+        self
+    }
+
+    /// Puts the colours chosen into `ctx`.
+    fn apply_look(&mut self, ctx: &egui::Context) {
+        self.followed = self.desktop_scheme();
+        match self.followed {
+            Some(scheme) => theme::follow(ctx, &scheme),
+            None => {
+                theme::unfollow(ctx);
+                self.theme.apply(ctx);
+            }
+        }
+    }
+
+    /// The desktop's theme, if the window is to be drawn in it.
+    fn desktop_scheme(&self) -> Option<omarchy::Scheme> {
+        self.omarchy
+            .as_ref()
+            .filter(|_| self.theme == theme::Choice::System)
+            .and_then(omarchy::Watch::scheme)
+    }
+
     /// Draws the window in `choice` from now on, and remembers it.
     pub(crate) fn set_theme(&mut self, choice: theme::Choice, ctx: &egui::Context) {
         self.theme = choice;
-        choice.apply(ctx);
+        self.apply_look(ctx);
         if let Some(preferences) = &mut self.preferences {
             preferences.set_theme(choice);
         }
@@ -322,6 +365,15 @@ impl SuitApp {
         self.note_recent();
     }
 
+    /// Names the window after its deck, for the Dock, the taskbar and the list of windows.
+    fn name_window(&mut self, ctx: &egui::Context) {
+        let title = format!("{} — Suit", self.session.title());
+        if self.window_title != title {
+            ctx.send_viewport_cmd(egui::ViewportCommand::Title(title.clone()));
+            self.window_title = title;
+        }
+    }
+
     fn attach_preview(&mut self, ctx: &egui::Context) {
         if self.previewing {
             return;
@@ -341,11 +393,18 @@ impl SuitApp {
             // Faces put into egui count from the next frame: this one draws nothing.
             self.looks_installed = true;
             theme::install(ui.ctx());
-            self.theme.apply(ui.ctx());
+            self.apply_look(ui.ctx());
             ui.ctx().request_repaint();
             return;
         }
+        if let Some(watch) = &mut self.omarchy {
+            watch.start(ui.ctx());
+        }
+        if self.followed != self.desktop_scheme() {
+            self.apply_look(ui.ctx());
+        }
         self.attach_preview(ui.ctx());
+        self.name_window(ui.ctx());
         if let Some(wait) = self.session.tick() {
             ui.ctx().request_repaint_after(wait);
         }
@@ -370,18 +429,23 @@ impl SuitApp {
         self.keys(ui.ctx());
 
         let p = theme::of(ui);
-        let hairline = egui::Stroke::new(1.0, p.border);
         let plain = |fill: egui::Color32, x: i8, y: i8| {
             egui::Frame::new()
                 .fill(fill)
                 .inner_margin(egui::Margin::symmetric(x, y))
         };
         egui::Panel::top("tabs")
-            .frame(plain(p.chrome, 8, 0))
+            // Room above the tab, and none below: it runs into the row under it.
+            .frame(plain(p.chrome, 8, 0).inner_margin(egui::Margin {
+                left: 8,
+                right: 8,
+                top: 6,
+                bottom: 0,
+            }))
             .show_separator_line(false)
             .show(ui, |ui| self.tabs_row(ui));
         egui::Panel::top("modes")
-            .frame(plain(p.panel, 8, 2).stroke(hairline))
+            .frame(plain(p.panel, 8, 2))
             .show(ui, |ui| self.modes_row(ui));
         egui::Panel::top("ribbon")
             .frame(plain(p.panel, 8, 4))
@@ -403,11 +467,13 @@ impl SuitApp {
             .frame(plain(p.side, 10, 10))
             .resizable(true)
             .default_size(214.0)
+            .size_range(SLIDES_WIDTHS)
             .show(ui, |ui| self.slides(ui));
         egui::Panel::right("steps")
             .frame(plain(p.panel, 0, 0))
             .resizable(true)
             .default_size(390.0)
+            .size_range(STEPS_WIDTHS)
             .show(ui, |ui| {
                 egui::Panel::bottom("properties")
                     .frame(plain(p.panel, 14, 10))

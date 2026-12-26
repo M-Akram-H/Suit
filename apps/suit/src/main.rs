@@ -154,6 +154,10 @@ fn app(mut launch: Launch) -> Result<SuitApp, String> {
             .checking_for_updates(Some(own), suit_update::Install::here()),
         _ => app,
     };
+    let app = match suit_ui::omarchy::colors_file() {
+        Some(colors) => app.following_omarchy(colors),
+        None => app,
+    };
     let app = match launch.theme {
         Some(theme) => app.with_theme(theme),
         None => app,
@@ -230,11 +234,15 @@ fn main() {
         .with_title("Suit")
         .with_app_id("suit")
         .with_inner_size([1480.0, 920.0])
-        .with_min_inner_size([1000.0, 640.0]);
-    // Suit.app has its own icon, drawn for the Dock; the window's would replace it.
+        .with_min_inner_size([1000.0, 640.0])
+        // The size above is what it goes back to when it is no longer filling the screen.
+        .with_maximized(true);
+    // Suit.app has its own icon, drawn for the Dock; the window's would replace it. So the
+    // window is given an empty one: given none, eframe puts egui's in the Dock.
     let own_icon = cfg!(target_os = "macos") && in_its_app();
     let viewport = match SuitApp::icon() {
-        Some(icon) if !own_icon => viewport.with_icon(icon),
+        _ if own_icon => viewport.with_icon(eframe::egui::IconData::default()),
+        Some(icon) => viewport.with_icon(icon),
         _ => viewport,
     };
     let options = eframe::NativeOptions {

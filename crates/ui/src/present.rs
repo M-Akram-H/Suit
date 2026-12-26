@@ -5,6 +5,7 @@
 //! N for the notes: a second window with what to say, what comes next and how long it has
 //! been, to keep on the screen the audience does not see.
 
+use crate::stage::repaint_in;
 use eframe::egui::{self, Align2, Color32, FontId, Key, RichText, Sense, vec2};
 use suit_engine::{PresentOptions, Presenter, Session};
 
@@ -203,6 +204,12 @@ impl SuitApp {
             presenting.began.get_or_insert(now);
         }
         if presenter.is_running() {
+            match presenter.next_frame_in(config, session.deck.config.fps) {
+                Some(wait) => repaint_in(&ctx, wait),
+                None => ctx.request_repaint(),
+            }
+        } else if shown.is_some() && !presenter.is_paused() && presenter.is_waiting() {
+            // It has just moved on by itself: what comes next starts with the next frame.
             ctx.request_repaint();
         }
         leave |= presenter.is_over();

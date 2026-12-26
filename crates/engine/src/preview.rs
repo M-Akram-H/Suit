@@ -25,11 +25,11 @@ use suit_sig::Signature;
 
 use crate::Session;
 
-/// How long the deck has to hold still before Manim is asked about it.
 /// How long nothing has to be asked of Manim before its process is ended. What it showed
 /// and recorded is kept; only what it would start the next look from is made again.
 const REST_AFTER: Duration = Duration::from_secs(180);
 
+/// How long the deck has to hold still before Manim is asked about it.
 const DEBOUNCE: Duration = Duration::from_millis(120);
 
 /// How long the deck has to hold still before the slides nobody asked for are recorded.

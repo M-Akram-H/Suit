@@ -15,8 +15,8 @@ It comes in a light theme and a dark one: the button at the top right goes round
 
 | Item | What it does |
 |---|---|
-| **Suit** and the deck's tab | The open deck's file name. A dot after it means there are unsaved changes. |
-| **+ New** | Starts a new, empty deck (asking first about unsaved changes). |
+| **Suit** and the deck's tab | The open deck's file name. A dot after it means there are unsaved changes. The window is named after the deck too. |
+| **+** | Starts a new, empty deck (asking first about unsaved changes). |
 | ☀ / ☾ at the right | The theme: light, dark, or as the system is. |
 | **Menu** | New deck, New from a template…, Open…, Open recent, Open the sample deck, Save, Save as…, Library… ([chapter 16](16-the-library.md)), Deck settings…, Gather pictures, Export PDF…, Export website…, Export Python ([chapter 10](10-saving-and-exporting.md)). |
 | **Build**, **Slideshow**, **Export** | What the row of tools under them is for: putting things on slides; how a presentation runs; exporting. |
@@ -51,8 +51,8 @@ website….
 | *Updating the slides after this one…* | The slide you are on is up to date; Manim is redoing the slides after it, which the change may have moved. **Stop** appears here too. |
 | *Preview stopped: …* | Manim could not run the deck. The reason is given (all of it when the pointer rests on it); **Try again** asks once more. |
 | *Website: …* | A website of the deck is being made, and how far it has got. **Stop** stops it. When it is done, the bar says where it went and **Watch it** opens it in your browser (a website locked with a password from a web server only your computer can reach). |
-| ✓ **Ready to export** / ⚠ **2 problems** | Whether the deck has problems. A click shows or hides the list of them, which also opens by itself when there are some ([chapter 11](11-problems.md)). |
-| on the right | Number of slides, the length of the deck, and its size and frame rate. |
+| on the left | Number of slides, the length of the deck, and its size and frame rate. |
+| on the right: ✓ **Ready to export** / ⚠ **2 problems** | Whether the deck has problems. A click shows or hides the list of them, which also opens by itself when there are some ([chapter 11](11-problems.md)). |
 
 ## Slides
 
