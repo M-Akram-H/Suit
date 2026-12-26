@@ -22,7 +22,11 @@ def _mark(kind, which):
 
 
 _mark.__module__, _mark.__qualname__ = "_suit_marks", "mark"
-_marks.mark = _mark
+# Made once per process: the scene kept between scripts saves its states with the `_mark`
+# of the script that made it, and pickle only takes the one the module holds under that
+# name. Replaced by every script, it was none of them, and every state was copied instead.
+_marks.__dict__.setdefault("mark", _mark)
+_mark = _marks.mark
 
 # The SVG path a glyph was drawn from. Manim reads it once, while it makes the glyph, and
 # never changes it, but every copy of the glyph copies it too: in a text, nine objects in

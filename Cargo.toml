@@ -31,6 +31,12 @@ tiny-skia = "0.12"
 [workspace.lints.rust]
 unsafe_code = "forbid"
 
+# What is shipped is compiled as one piece per crate and optimised across crates: it
+# takes longer to build, and runs faster.
+[profile.release]
+lto = "thin"
+codegen-units = 1
+
 [profile.dev]
 opt-level = 1
 
