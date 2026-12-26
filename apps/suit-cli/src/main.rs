@@ -296,14 +296,15 @@ fn manim_session(path: &Path) -> Result<Session, Box<dyn Error>> {
 /// What the Python Suit uses is asked: its version, Manim's and manim-slides', which
 /// `latex` and `dvisvgm` it finds, and whether a formula comes out of them.
 const DOCTOR: &str = r#"
-import shutil, sys, tempfile, time
+import os, shutil, sys, tempfile, time
 print("Python", sys.version.split()[0])
 print("latex  ", shutil.which("latex") or "not found")
 print("dvisvgm", shutil.which("dvisvgm") or "not found", flush=True)
 started = time.time()
 import manim, manim_slides
 print(f"Manim {manim.__version__} and manim-slides {manim_slides.__version__}, imported in {time.time() - started:.1f} s", flush=True)
-manim.config.media_dir = tempfile.mkdtemp(prefix="suit-doctor-")
+# By its real name: Windows may call it C:\Users\SOMEBO~1\..., and LaTeX reads ~ as a space.
+manim.config.media_dir = os.path.realpath(tempfile.mkdtemp(prefix="suit-doctor-"))
 manim.logger.setLevel("ERROR")
 text = manim.Text("Suit")
 print(f"A text: {len(text.family_members_with_points())} shapes", flush=True)

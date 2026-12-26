@@ -32,7 +32,7 @@ tiny-skia = "0.12"
 unsafe_code = "forbid"
 
 # What is shipped is compiled as one piece per crate and optimised across crates: it
-# takes longer to build, and runs faster.
+# takes longer to build, and runs faster. Not for Windows (packaging/windows/build-windows.sh).
 [profile.release]
 lto = "thin"
 codegen-units = 1

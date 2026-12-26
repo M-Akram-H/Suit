@@ -21,7 +21,7 @@ $folder = "$env:LOCALAPPDATA\Programs\Suit"
 $cli = "$folder\suit-cli.exe"
 $entry = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Suit"
 $test = "$root\out\windows-test"
-$work = Join-Path ([IO.Path]::GetTempPath()) "suit-test-$PID"
+$work = Join-Path ([Environment]::GetFolderPath("MyDocuments")) "Suit test $PID"
 New-Item -ItemType Directory -Force $test, $work | Out-Null
 
 function Check($what, $holds) {
