@@ -265,10 +265,15 @@ to install the package in a clean `fedora` container and draw a formula there.
 [NSIS](https://nsis.sourceforge.io):
 
 ```bash
-rustup target add x86_64-pc-windows-gnu
+rustup toolchain install 1.100.1 --target x86_64-pc-windows-gnu
 sudo apt install mingw-w64 nsis python3-venv   # Fedora: mingw64-gcc mingw32-nsis
-packaging/windows/build-windows.sh
+RUSTUP_TOOLCHAIN=1.100.1 packaging/windows/build-windows.sh
 ```
+
+Not with Rust 1.101: with GNU ld 2.41 its programs end as they start on Windows
+(0xC0000005), though they run under Wine. The script looks for what causes it, wrong
+relocations, and stops when it finds any, so it also tells when a newer Rust or linker
+is fine again.
 
 The Python for Windows is not run to make it: the packages' wheels for Windows are
 unpacked into it by `pip install --target --platform win_amd64`. TinyTeX for Windows

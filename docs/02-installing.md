@@ -58,7 +58,7 @@ goes into your own account.
 
 ### Installing
 
-1. Download `Suit-1.2.0-Setup.exe` (157 MB) and run it.
+1. Download `Suit-1.2.0-Setup.exe` (146 MB) and run it.
 2. Windows may say ***Windows protected your PC***. That is what it says about any
    program whose maker has not bought a signing certificate. Choose **More info**, then
    **Run anyway**.
@@ -115,18 +115,14 @@ the theme) should go as well. The pieces and templates you kept in the
 
 ### What it was tested on
 
-The Windows build is made on Linux, and there has been no Windows PC to try it on. Under
-[Wine](https://www.winehq.org/) 9, which runs Windows programs on Linux, the setup
-program installs fresh, silently (`/S`, in half a minute) and over Suit 0.2 (replacing its
-Start-menu folder with one entry and keeping the choices), writes what Windows needs to list it in Settings → Apps, to
-offer it for `.json` files and to start it from **Run**, and uninstalls cleanly, leaving
-the library. The installed `suit-cli` checks decks and finds the Python and the LaTeX
-that came with it; that LaTeX typesets Manim's formulas into the same shapes as on Linux;
-and every package Manim uses loads in that Python but NumPy, which calls a function of
-Windows' C library (`crealf`) that Wine 9 does not have, and Wine stops it. Drawing with
-Manim could therefore not be tried there. If something fails on your PC, `suit-cli
-doctor` ([chapter 15](15-troubleshooting.md)) says what Suit found; please
-[report it](15-troubleshooting.md#reporting-a-problem).
+The Windows build is made on Linux and tried on GitHub's computers, on Windows Server
+2025, which is close to Windows 11: the setup program installs silently (`/S`) over Suit
+1.0.1; `suit-cli` finds the Python and the LaTeX that came with it and draws a text and a
+formula with them; it makes a PDF and a website of the sample deck; the window opens on
+the deck; and uninstalling removes Suit and leaves the decks. Those computers have no
+screen and no graphics card, so how smoothly Suit runs on a PC is not known from this. If
+something fails on yours, `suit-cli doctor` ([chapter 15](15-troubleshooting.md)) says
+what Suit found; please [report it](15-troubleshooting.md#reporting-a-problem).
 
 ## With the disk image, on a Mac
 
@@ -139,7 +135,7 @@ image.
 
 ### Installing
 
-1. Download `Suit-1.2.0-arm64.dmg` (210 MB) and open it.
+1. Download `Suit-1.2.0-arm64.dmg` (211 MB) and open it.
 2. macOS shows Suit's licence first, the MIT licence; **Agree** opens the disk image.
 3. In the window that opens, drag **Suit** onto **Applications**. Then eject the disk
    image (the ⏏ beside it in the Finder's sidebar); the `.dmg` file can go.

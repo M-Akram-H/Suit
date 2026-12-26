@@ -228,8 +228,9 @@ Suit is at version 1.0. These are its edges:
 
 - It has been built and tested on **Linux (x86-64)**: directly, in Docker, from the
   Fedora package, and from the AppImage on six distributions. The **Windows** installer is
-  built on Linux and has been tried under Wine, where it installs, updates and uninstalls;
-  it has not been run on a real Windows PC yet. The **Mac** disk image (Apple silicon,
+  built on Linux and tried on GitHub's Windows Server 2025, where it installs over an
+  older Suit, draws, exports, opens its window and uninstalls; it has not been tried by
+  hand on a Windows PC yet. The **Mac** disk image (Apple silicon,
   macOS 14 on) is built and tested on GitHub's Macs, on macOS 15 and 26, where Suit draws,
   exports and opens decks from the Finder; nobody has used it on a Mac by hand yet, and it
   is not notarized, so macOS asks once before it first starts. Docker on macOS, Windows
