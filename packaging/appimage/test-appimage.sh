@@ -13,6 +13,10 @@
 # A container cannot mount the AppImage as a desktop does (that needs FUSE), so it is
 # unpacked and run from there instead (APPIMAGE_EXTRACT_AND_RUN), which is otherwise the
 # same.
+#
+# Packages come from each distribution's own servers, which now and then do not answer:
+# installing them is tried three times, and what a failed try said is shown in full. What
+# Suit does is tried once.
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -45,13 +49,26 @@ for entry in "${distributions[@]}"; do
     window=""
     if [ "$image" = "$windowed" ]; then
         window="apt-get install -y -qq xvfb mesa-vulkan-drivers libvulkan1 libxkbcommon-x11-0 \
-            libx11-xcb1 libxcursor1 libxrandr2 libxi6 >/dev/null 2>&1"
+            libx11-xcb1 libxcursor1 libxrandr2 libxi6"
     fi
     if ! "$docker" run --rm -e APPIMAGE_EXTRACT_AND_RUN=1 -e NO_CLEANUP=1 \
         -e WEBSITE="$website" -e WINDOW="${window:+1}" \
         -v "$test":/test -v "$root/examples":/examples:ro "$image" bash -euc "
-            ( $fonts ) >/tmp/fonts.log 2>&1 || { tail -5 /tmp/fonts.log; exit 1; }
-            ${window:-true}
+            packages() {
+                for try in 1 2 3; do
+                    if ( eval \"\$1\" ) >/tmp/packages.log 2>&1; then
+                        return 0
+                    else
+                        code=\$?
+                    fi
+                    echo \"Installing packages failed with \$code, try \$try of 3:\"
+                    cat /tmp/packages.log
+                    [ \$try = 3 ] || sleep 20
+                done
+                return 1
+            }
+            packages '$fonts'
+            ${window:+packages '$window'}
             export HOME=/tmp/home
             mkdir -p \$HOME && cd \$HOME
             grep -m1 PRETTY_NAME /etc/os-release; ldd --version | head -1
