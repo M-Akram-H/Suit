@@ -8,7 +8,7 @@
 mathematical presentations by clicking instead of writing Python, and see every step
 exactly as Manim draws it.
 
-![A tangent gliding along the graph of 1/x, with its slope shown as a number](docs/images/tangent.png)
+![Suit in half a minute: a formula is typed and dragged into place, its graph is drawn and coloured, a tangent glides along it, and the slide is presented full screen](docs/images/demo.gif)
 
 Manim makes beautiful mathematical animations, from code.
 [manim-slides](https://manim-slides.eertmans.be/) turns them into slides, also from code.
