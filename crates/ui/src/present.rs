@@ -7,12 +7,14 @@
 
 use crate::stage::repaint_in;
 use eframe::egui::{self, Align2, Color32, FontId, Key, RichText, Sense, vec2};
+use suit_core::Rgba;
 use suit_engine::{PresentOptions, Presenter, Session};
 
 use crate::{
     SuitApp,
     canvas::{Cached, Frame, Raster, rasterize},
     style::{UV, WARNING},
+    theme,
 };
 
 /// Frames are painted no taller than this and stretched to the screen from there: on a very
@@ -218,14 +220,15 @@ impl SuitApp {
         painter.rect_filled(whole, 0.0, Color32::BLACK);
         let frame = Frame::of(&session.deck.config);
         let rect = frame.fit(whole);
-        let faint = Color32::from_white_alpha(90);
+        let background = session.deck.config.background;
+        let faint = theme::faint_on(Rgba::BLACK);
         let picture =
             shown.and_then(|(slide, index)| Some((slide, index, session.clip_of(slide)?)));
+        let covered = picture.is_some();
         match picture {
             Some((slide, index, clip)) => {
                 let rows = (rect.height() * ctx.pixels_per_point()).min(MOST_ROWS);
                 let size = [rows * frame.aspect(), rows].map(|side| side.round() as u32);
-                let background = session.deck.config.background;
                 let Presenting {
                     picture, raster, ..
                 } = presenting;
@@ -259,7 +262,12 @@ impl SuitApp {
         let presenter = &presenting.presenter;
         let (place, count) = presenter.place();
         let corner = |at: egui::Pos2, anchor: Align2, text: String| {
-            painter.text(at, anchor, text, FontId::proportional(13.0), faint);
+            // The slide reaches the corner, or leaves it black.
+            let color = match covered && rect.contains(at) {
+                true => theme::faint_on(background),
+                false => faint,
+            };
+            painter.text(at, anchor, text, FontId::proportional(13.0), color);
         };
         corner(
             whole.right_bottom() - vec2(14.0, 10.0),

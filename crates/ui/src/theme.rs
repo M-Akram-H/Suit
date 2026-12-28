@@ -11,6 +11,7 @@ use eframe::egui::{
     RichText, Sense, Shadow, Stroke, StrokeKind, TextStyle, Theme, ThemePreference, Vec2, vec2,
 };
 use serde::{Deserialize, Serialize};
+use suit_core::Rgba;
 
 use crate::omarchy::Scheme;
 
@@ -102,6 +103,75 @@ pub const DARK: Palette = Palette {
 pub const ON_SLIDE_CHOSEN: Color32 = Color32::from_rgb(0x58, 0xC4, 0xDD);
 /// And the object picked on the canvas.
 pub const ON_SLIDE_PICKED: Color32 = Color32::from_rgb(0xE8, 0xB8, 0x4A);
+
+/// Words on the slide itself, such as the hint on an empty one.
+pub const ON_SLIDE_WORDS: Color32 = Color32::from_gray(0x8C);
+
+/// `color` for words on a slide with this background, whatever the theme: as it is where
+/// it can be read there, else lighter or darker.
+pub fn on_slide(color: Color32, background: Rgba) -> Color32 {
+    readable(color, opaque(background), 4.5)
+}
+
+/// A quiet reminder over the slide or over the black beside it while presenting.
+pub fn faint_on(background: Rgba) -> Color32 {
+    match furthest(opaque(background)) {
+        Color32::WHITE => Color32::from_white_alpha(90),
+        _ => Color32::from_black_alpha(120),
+    }
+}
+
+fn opaque(Rgba([r, g, b, _]): Rgba) -> Color32 {
+    Color32::from_rgb(r, g, b)
+}
+
+/// `from`, moved `amount` of the way to `to`.
+pub(crate) fn mix(from: Color32, to: Color32, amount: f32) -> Color32 {
+    let part = |from: u8, to: u8| {
+        (f32::from(from) + (f32::from(to) - f32::from(from)) * amount).round() as u8
+    };
+    Color32::from_rgb(
+        part(from.r(), to.r()),
+        part(from.g(), to.g()),
+        part(from.b(), to.b()),
+    )
+}
+
+/// The relative luminance of a colour, as WCAG defines it.
+pub(crate) fn luminance(color: Color32) -> f32 {
+    let linear = |part: u8| {
+        let part = f32::from(part) / 255.0;
+        match part <= 0.040_45 {
+            true => part / 12.92,
+            false => ((part + 0.055) / 1.055).powf(2.4),
+        }
+    };
+    0.2126 * linear(color.r()) + 0.7152 * linear(color.g()) + 0.0722 * linear(color.b())
+}
+
+/// The WCAG contrast of two colours, from 1 to 21.
+pub(crate) fn contrast(a: Color32, b: Color32) -> f32 {
+    let (a, b) = (luminance(a), luminance(b));
+    (a.max(b) + 0.05) / (a.min(b) + 0.05)
+}
+
+/// Black or white, whichever stands out more from `behind`.
+pub(crate) fn furthest(behind: Color32) -> Color32 {
+    match contrast(Color32::WHITE, behind) > contrast(Color32::BLACK, behind) {
+        true => Color32::WHITE,
+        false => Color32::BLACK,
+    }
+}
+
+/// `color`, moved towards black or white until it has `least` contrast on `behind`, or
+/// as much as there is to be had.
+pub(crate) fn readable(color: Color32, behind: Color32, least: f32) -> Color32 {
+    let end = furthest(behind);
+    (0..=20)
+        .map(|step| mix(color, end, step as f32 / 20.0))
+        .find(|moved| contrast(*moved, behind) >= least)
+        .unwrap_or(end)
+}
 
 /// The palette of the theme `ui` is drawn in.
 pub fn of(ui: &egui::Ui) -> Palette {
@@ -596,3 +666,28 @@ pub fn panel_margin() -> Margin {
 
 /// The size of an icon in a row of tools.
 pub const TOOL_ICON: Vec2 = vec2(17.0, 17.0);
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn words_on_a_slide_can_be_read_on_any_background() {
+        for shade in 0..=255 {
+            for background in [[shade; 3], [shade, 0, 64], [32, shade, 255]] {
+                let [r, g, b] = background;
+                let behind = Rgba([r, g, b, 255]);
+                for words in [ON_SLIDE_WORDS, ON_SLIDE_PICKED] {
+                    let shown = on_slide(words, behind);
+                    let contrast = contrast(shown, opaque(behind));
+                    assert!(contrast >= 4.5, "{contrast} on {background:?}");
+                }
+            }
+        }
+        // Where they can be read as they are, they stay so.
+        assert_eq!(on_slide(ON_SLIDE_WORDS, Rgba::BLACK), ON_SLIDE_WORDS);
+        // The reminders in the corners go the other way from the slide.
+        assert!(faint_on(Rgba::BLACK).r() > 0);
+        assert_eq!(faint_on(Rgba::WHITE).r(), 0);
+    }
+}

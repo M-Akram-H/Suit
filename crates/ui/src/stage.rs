@@ -342,7 +342,7 @@ impl SuitApp {
                 Align2::CENTER_CENTER,
                 message,
                 FontId::proportional(15.0),
-                ui.visuals().weak_text_color(),
+                theme::on_slide(theme::ON_SLIDE_WORDS, background),
             );
             return;
         };
@@ -358,7 +358,7 @@ impl SuitApp {
                 "Manim stopped before this, so the picture is an earlier one. \
                  The bar at the bottom says why.",
                 FontId::proportional(13.0),
-                theme::ON_SLIDE_PICKED,
+                theme::on_slide(theme::ON_SLIDE_PICKED, background),
             );
         }
 
@@ -369,7 +369,7 @@ impl SuitApp {
                 Align2::CENTER_CENTER,
                 hint,
                 FontId::proportional(15.0),
-                ui.visuals().weak_text_color(),
+                theme::on_slide(theme::ON_SLIDE_WORDS, background),
             );
         }
 

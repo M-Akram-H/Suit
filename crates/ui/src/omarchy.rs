@@ -16,7 +16,7 @@ use std::{
 
 use eframe::egui::{self, Color32};
 
-use crate::theme::Palette;
+use crate::theme::{Palette, contrast, furthest, luminance, mix, readable};
 
 /// How often the theme's file is looked at.
 const EVERY: Duration = Duration::from_secs(1);
@@ -119,54 +119,6 @@ fn hex(text: &str) -> Option<Color32> {
     let number = u32::from_str_radix(digits, 16).ok()?;
     let [_, r, g, b] = number.to_be_bytes();
     Some(Color32::from_rgb(r, g, b))
-}
-
-/// `from`, moved `amount` of the way to `to`.
-fn mix(from: Color32, to: Color32, amount: f32) -> Color32 {
-    let part = |from: u8, to: u8| {
-        (f32::from(from) + (f32::from(to) - f32::from(from)) * amount).round() as u8
-    };
-    Color32::from_rgb(
-        part(from.r(), to.r()),
-        part(from.g(), to.g()),
-        part(from.b(), to.b()),
-    )
-}
-
-/// The relative luminance of a colour, as WCAG defines it.
-fn luminance(color: Color32) -> f32 {
-    let linear = |part: u8| {
-        let part = f32::from(part) / 255.0;
-        match part <= 0.040_45 {
-            true => part / 12.92,
-            false => ((part + 0.055) / 1.055).powf(2.4),
-        }
-    };
-    0.2126 * linear(color.r()) + 0.7152 * linear(color.g()) + 0.0722 * linear(color.b())
-}
-
-/// The WCAG contrast of two colours, from 1 to 21.
-fn contrast(a: Color32, b: Color32) -> f32 {
-    let (a, b) = (luminance(a), luminance(b));
-    (a.max(b) + 0.05) / (a.min(b) + 0.05)
-}
-
-/// Black or white, whichever stands out more from `behind`.
-fn furthest(behind: Color32) -> Color32 {
-    match contrast(Color32::WHITE, behind) > contrast(Color32::BLACK, behind) {
-        true => Color32::WHITE,
-        false => Color32::BLACK,
-    }
-}
-
-/// `color`, moved towards black or white until it has `least` contrast on `behind`, or
-/// as much as there is to be had.
-fn readable(color: Color32, behind: Color32, least: f32) -> Color32 {
-    let end = furthest(behind);
-    (0..=20)
-        .map(|step| mix(color, end, step as f32 / 20.0))
-        .find(|moved| contrast(*moved, behind) >= least)
-        .unwrap_or(end)
 }
 
 /// The words on a button filled with `fill`.
