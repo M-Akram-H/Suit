@@ -58,7 +58,7 @@ goes into your own account.
 
 ### Installing
 
-1. Download `Suit-1.2.1-Setup.exe` (155 MB) and run it.
+1. Download `Suit-1.2.2-Setup.exe` (155 MB) and run it.
 2. Windows may say ***Windows protected your PC***. That is what it says about any
    program whose maker has not bought a signing certificate. Choose **More info**, then
    **Run anyway**.
@@ -91,7 +91,7 @@ program asks whether that may go: Suit no longer uses it.
 
 ### For many computers
 
-`Suit-1.2.1-Setup.exe /S` installs, or updates, without a window and without asking;
+`Suit-1.2.2-Setup.exe /S` installs, or updates, without a window and without asking;
 `/D=C:\Path\To\Suit`, last on the line, chooses the folder. It installs for the account
 that runs it. `uninstall.exe /S`, in Suit's folder, removes it the same way.
 
@@ -135,7 +135,7 @@ image.
 
 ### Installing
 
-1. Download `Suit-1.2.1-arm64.dmg` (211 MB) and open it.
+1. Download `Suit-1.2.2-arm64.dmg` (211 MB) and open it.
 2. macOS shows Suit's licence first, the MIT licence; **Agree** opens the disk image.
 3. In the window that opens, drag **Suit** onto **Applications**. Then eject the disk
    image (the ⏏ beside it in the Finder's sidebar); the `.dmg` file can go.
@@ -213,10 +213,10 @@ on them. About 230 MB for the file. Nothing else: no Python, no LaTeX, no admini
 
 ### Running it
 
-1. Download `Suit-1.2.1-x86_64.AppImage` (223 MB).
+1. Download `Suit-1.2.2-x86_64.AppImage` (223 MB).
 2. Make it a program: in the file manager, **Properties → Permissions → Allow executing
-   file as program**; or in a terminal, `chmod +x Suit-1.2.1-x86_64.AppImage`.
-3. Double-click it, or run `./Suit-1.2.1-x86_64.AppImage`.
+   file as program**; or in a terminal, `chmod +x Suit-1.2.2-x86_64.AppImage`.
+3. Double-click it, or run `./Suit-1.2.2-x86_64.AppImage`.
 
 The first time it starts, Suit adds itself to your applications menu, with its icon, and
 tells your desktop that decks (`name.suit.json`) open in it, so that a double-click on one
@@ -224,7 +224,7 @@ does. That is all it adds, and only for your account (in `~/.local/share`). Keep
 where it is, say in `~/Applications`: if you move it, the next start updates the menu
 entry; if you delete it, the entry leaves the menu by itself.
 
-`./Suit-1.2.1-x86_64.AppImage cli doctor` runs the command-line tool, `suit-cli`, from
+`./Suit-1.2.2-x86_64.AppImage cli doctor` runs the command-line tool, `suit-cli`, from
 the same file ([chapter 10](10-saving-and-exporting.md#the-command-line)).
 
 **Updating**: Suit [updates itself](#updates): the newer AppImage is downloaded into the
@@ -240,7 +240,7 @@ is moved. What Suit kept (what Manim typeset, the decks opened lately, your libr
 **If it does not start** and a terminal says something about FUSE: an AppImage opens
 itself with the system's `fusermount3` (or `fusermount`), which desktops have and some
 minimal installations leave out. Install the package `fuse3`, or start it with
-`./Suit-1.2.1-x86_64.AppImage --appimage-extract-and-run`, which needs nothing and is a
+`./Suit-1.2.2-x86_64.AppImage --appimage-extract-and-run`, which needs nothing and is a
 little slower to start.
 
 ### What goes where
@@ -276,10 +276,10 @@ repeats the tests in containers.
 
 ### Installing
 
-Download `suit-1.2.1-1.fc44.x86_64.rpm` (138 MB) and install it:
+Download `suit-1.2.2-1.fc44.x86_64.rpm` (138 MB) and install it:
 
 ```bash
-sudo dnf install ./suit-1.2.1-1.fc44.x86_64.rpm
+sudo dnf install ./suit-1.2.2-1.fc44.x86_64.rpm
 ```
 
 `dnf` brings the LaTeX packages Manim's formulas use from Fedora's own, and the Cairo and

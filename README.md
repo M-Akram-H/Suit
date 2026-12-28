@@ -67,33 +67,33 @@ Each brings everything Suit needs: a Python of Suit's own with Manim in it, for 
 alone, and LaTeX for formulas. Nothing is downloaded afterwards, and no other Python on
 the computer is used or changed.
 
-**Windows 10 or 11**: `Suit-1.2.1-Setup.exe`
+**Windows 10 or 11**: `Suit-1.2.2-Setup.exe`
 
 1. Run it. If Windows says *Windows protected your PC*, choose **More info** and then
    **Run anyway**: the installer is not signed. No administrator is needed.
 2. Start **Suit** from the last page, the Start menu or the desktop.
 
-**A Mac with Apple silicon, macOS 14 or newer**: `Suit-1.2.1-arm64.dmg`
+**A Mac with Apple silicon, macOS 14 or newer**: `Suit-1.2.2-arm64.dmg`
 
 1. Open it and agree to the licence (MIT).
 2. Drag **Suit** onto **Applications**, and open it from there. The first time, macOS
    blocks it, as it does every app Apple has not notarized: allow it under **System
    Settings → Privacy & Security → Open Anyway**.
 
-**Any Linux**: `Suit-1.2.1-x86_64.AppImage`, one file that installs nothing
+**Any Linux**: `Suit-1.2.2-x86_64.AppImage`, one file that installs nothing
 
 ```bash
-chmod +x Suit-1.2.1-x86_64.AppImage
-./Suit-1.2.1-x86_64.AppImage
+chmod +x Suit-1.2.2-x86_64.AppImage
+./Suit-1.2.2-x86_64.AppImage
 ```
 
 The first time, it adds itself to your applications menu; after that, start it from
 there, or double-click the file or a deck.
 
-**Fedora**: `suit-1.2.1-1.fc44.x86_64.rpm`
+**Fedora**: `suit-1.2.2-1.fc44.x86_64.rpm`
 
 ```bash
-sudo dnf install ./suit-1.2.1-1.fc44.x86_64.rpm
+sudo dnf install ./suit-1.2.2-1.fc44.x86_64.rpm
 ```
 
 `dnf` adds the LaTeX packages from Fedora's own. Then start **Suit** from the

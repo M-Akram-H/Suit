@@ -103,6 +103,10 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/suit.desktop
 %doc %{_docdir}/suit/README.md
 
 %changelog
+* Mon Dec 28 2026 Mohamed Akram Hlali - 1.2.2-1
+- Words on the slide can be read on any background, in the light theme and the
+  dark one: the hint on an empty slide, and the slide's number while presenting.
+
 * Sat Dec 26 2026 Mohamed Akram Hlali - 1.2.1-1
 - In Properties, any part of an object can be chosen from a menu or typed, the
   members of a group can be changed, and what came on part by part can leave
