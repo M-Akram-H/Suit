@@ -17,6 +17,7 @@ use std::{
     path::{Path, PathBuf},
     process::Command,
     sync::mpsc::{self, Receiver, Sender},
+    time::{Duration, Instant},
 };
 
 use eframe::egui::{self, Event, Key, Modifiers};
@@ -32,6 +33,11 @@ use objc2_foundation::{NSObject, NSString, NSURL};
 use suit_ui::{Mode, Order, Standing, SuitApp, theme::Choice};
 
 const HELP: &str = "https://github.com/M-Akram-H/Suit/blob/main/docs/README.md";
+
+/// How long macOS is left to clear its list of recent documents before it is filled
+/// again. It clears when it gets round to it, and would take what is noted right after
+/// with it.
+const CLEARING: Duration = Duration::from_secs(1);
 
 /// The keys a menu entry stands for, which the window is to get as if typed.
 #[derive(Clone, Copy)]
@@ -101,6 +107,8 @@ struct Menus {
     /// How many of the entries are there for good; those after them are the recent decks.
     fixed: usize,
     shown: Option<Standing>,
+    /// When the decks are to be noted for the Dock again, its list having been cleared.
+    note_at: Option<Instant>,
 }
 
 impl Menus {
@@ -177,6 +185,7 @@ impl Menus {
             open_recent,
             fixed: 0,
             shown: None,
+            note_at: None,
         };
         let application = NSApplication::sharedApplication(mtm);
         // Suit has one window: AppKit's entries for tabs would do nothing.
@@ -288,6 +297,11 @@ impl Menus {
 
     /// Greys out, ticks and lists as `standing` says, when that has changed.
     fn follow(&mut self, standing: Standing) {
+        if self.note_at.is_some_and(|at| Instant::now() >= at) {
+            self.note_at = None;
+            let shown = self.shown.as_ref();
+            self.note(shown.and_then(|shown| shown.recent.as_deref()));
+        }
         if self.shown.as_ref() == Some(&standing) {
             return;
         }
@@ -312,9 +326,10 @@ impl Menus {
             // NSControlStateValueOn and Off.
             item.setState(isize::from(ticked));
         }
-        let before = self.shown.as_ref().map(|shown| &shown.recent);
-        if before != Some(&standing.recent) {
+        let before = self.shown.as_ref().and_then(|shown| shown.recent.clone());
+        if self.shown.is_none() || before != standing.recent {
             self.list_recent(standing.recent.as_deref());
+            self.tell_the_dock(before.as_deref(), standing.recent.as_deref());
         }
         for index in 0..self.open_recent.numberOfItems() {
             if let Some(item) = self.open_recent.itemAtIndex(index) {
@@ -339,16 +354,37 @@ impl Menus {
             let item = self.entry(&self.open_recent, &name(deck), "", chosen);
             item.setToolTip(Some(&NSString::from_str(&deck.display().to_string())));
         }
+    }
+
+    /// Has the Dock list `decks`, having listed `before` (`None` at the start, when what
+    /// an earlier run left there is not known).
+    fn tell_the_dock(&mut self, before: Option<&[PathBuf]>, decks: Option<&[PathBuf]>) {
+        let Some(decks) = decks else { return };
+        // macOS can only be told of one more document, or to forget them all.
+        if before.is_none_or(|before| dropped(before, decks)) {
+            let documents = NSDocumentController::sharedDocumentController(self.mtm);
+            // SAFETY: the sender of this action is not used.
+            unsafe { documents.clearRecentDocuments(None) };
+            self.note_at = Some(Instant::now() + CLEARING);
+            self.target.ivars().window.request_repaint_after(CLEARING);
+        } else if self.note_at.is_none() {
+            self.note(Some(decks));
+        }
+    }
+
+    /// Tells macOS of `decks` as recent documents, the newest last.
+    fn note(&self, decks: Option<&[PathBuf]>) {
         let documents = NSDocumentController::sharedDocumentController(self.mtm);
-        // macOS's own list is added to and never cleared: it clears when it gets round to
-        // it, and would take what is noted right after with it. A deck that is noted
-        // again moves to its new place, and one that is gone from the disk is left out.
-        // The one noted last is listed first.
-        for deck in decks.iter().rev() {
+        for deck in decks.into_iter().flatten().rev() {
             let path = NSString::from_str(&deck.display().to_string());
             documents.noteNewRecentDocumentURL(&NSURL::fileURLWithPath(&path));
         }
     }
+}
+
+/// Whether a deck listed `before` is no longer among `decks`.
+fn dropped(before: &[PathBuf], decks: &[PathBuf]) -> bool {
+    before.iter().any(|deck| !decks.contains(deck))
 }
 
 fn name(deck: &Path) -> String {
@@ -433,5 +469,23 @@ impl eframe::App for WithMenus {
             .menus
             .get_or_insert_with(|| Menus::install(mtm, self.send.clone(), self.window.clone()));
         menus.follow(self.app.standing());
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_a_deck_that_is_gone_has_the_dock_start_again() {
+        let decks = |names: &[&str]| names.iter().map(PathBuf::from).collect::<Vec<_>>();
+        let before = decks(&["a", "b"]);
+        assert!(
+            !dropped(&before, &decks(&["b", "a"])),
+            "only the order differs"
+        );
+        assert!(!dropped(&before, &decks(&["c", "a", "b"])), "one more");
+        assert!(dropped(&before, &decks(&["c", "a"])), "b made way for c");
+        assert!(dropped(&before, &[]));
     }
 }
