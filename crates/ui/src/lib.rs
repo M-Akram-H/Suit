@@ -12,6 +12,7 @@ mod files;
 mod library;
 mod objects;
 pub mod omarchy;
+mod orders;
 mod palette;
 mod present;
 mod problems;
@@ -24,6 +25,9 @@ mod steps;
 mod style;
 pub mod theme;
 mod updates;
+
+pub use bar::Mode;
+pub use orders::{Order, Standing};
 
 use std::{
     path::PathBuf,
@@ -40,7 +44,7 @@ use suit_engine::{
 use suit_render::Sidecar;
 
 use crate::{
-    bar::{AfterDiscard, Dialog, Mode},
+    bar::{AfterDiscard, Dialog},
     canvas::Cached,
     library::{LibraryView, Pictures},
     palette::Palette,

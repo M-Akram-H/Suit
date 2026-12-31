@@ -19,7 +19,7 @@ use suit_codegen::pretty::Pretty;
 use suit_core::{Anim, Call, Command, Deck, DeckConfig, Expr, Object, Time, VarId};
 use suit_engine::{Session, library::Library};
 use suit_render::{Bounds, Clip, Drawn, Outline, Part, Snapshot, Snapshots};
-use suit_ui::SuitApp;
+use suit_ui::{Mode, Order, SuitApp};
 
 type Window = Harness<'static, SuitApp>;
 
@@ -2591,4 +2591,56 @@ fn a_slide_that_moves_on_by_itself_needs_no_input() {
         }
     }
     assert_eq!(seen.last(), Some(&Some((1, Some(29)))), "it stopped short");
+}
+
+/// Gives the window an order, as a Mac's menus do.
+fn order(window: &mut Window, order: Order) {
+    let ctx = window.ctx.clone();
+    window.state_mut().obey(order, &ctx);
+    window.run_ok();
+}
+
+#[test]
+fn an_order_does_what_its_button_does() {
+    let mut window = open(Session::sample());
+    order(&mut window, Order::Show(Mode::Export));
+    assert_eq!(window.state().standing().mode, Mode::Export);
+    order(&mut window, Order::New);
+    assert!(headlines(&window).is_empty(), "a new deck is open");
+}
+
+#[test]
+fn an_order_waits_behind_a_question() {
+    let mut window = open(Session::blank());
+    press(&mut window, "Circle");
+    // The deck has unsaved changes, so a new one is asked about first.
+    order(&mut window, Order::New);
+    assert!(window.state().standing().asking);
+    order(&mut window, Order::Show(Mode::Export));
+    order(&mut window, Order::DeleteStep);
+    assert_eq!(window.state().standing().mode, Mode::Build);
+    assert_eq!(headlines(&window).len(), 2);
+}
+
+#[test]
+fn a_recent_deck_is_opened_by_its_order() {
+    let folder = std::env::temp_dir().join(format!("suit-orders-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&folder);
+    fs::create_dir_all(&folder).unwrap();
+    let deck = folder.join("kept.suit.json");
+    let mut kept = Session::sample();
+    kept.save_as(&deck).unwrap();
+    let list = folder.join("recent.json");
+    let app = SuitApp::new(kept, None).remembering_decks_in(list.clone());
+    assert_eq!(app.standing().recent, Some(vec![deck.clone()]));
+
+    let app = SuitApp::new(Session::blank(), None).remembering_decks_in(list);
+    let mut window = Harness::builder()
+        .with_size(egui::vec2(1480.0, 920.0))
+        .with_max_steps(40)
+        .build_ui_state(|ui, app: &mut SuitApp| app.show(ui), app);
+    window.run_ok();
+    order(&mut window, Order::OpenRecent(deck.clone()));
+    assert_eq!(window.state().session.path, Some(deck));
+    let _ = fs::remove_dir_all(&folder);
 }

@@ -323,11 +323,7 @@ impl SuitApp {
             .on_disabled_hover_text("Every picture is in the deck's folder already.")
             .clicked()
         {
-            self.notice = Some(match self.session.gather_pictures() {
-                Ok(1) => "Copied 1 picture next to the deck.".to_owned(),
-                Ok(count) => format!("Copied {count} pictures next to the deck."),
-                Err(problem) => problem,
-            });
+            self.gather_pictures();
         }
     }
 
@@ -366,12 +362,7 @@ impl SuitApp {
                 match index {
                     0 => self.dialog = Some(Dialog::Pdf(PdfForm::default())),
                     1 => self.dialog = Some(Dialog::Website(self.website_choices())),
-                    _ => {
-                        self.notice = Some(match self.session.export() {
-                            Ok(path) => format!("Exported to {}", path.display()),
-                            Err(problem) => problem,
-                        });
-                    }
+                    _ => self.export_python(),
                 }
                 ui.close();
             }
@@ -392,11 +383,7 @@ impl SuitApp {
         .on_disabled_hover_text("Every picture is in the deck's folder already.")
         .clicked()
         {
-            self.notice = Some(match self.session.gather_pictures() {
-                Ok(1) => "Copied 1 picture next to the deck.".to_owned(),
-                Ok(count) => format!("Copied {count} pictures next to the deck."),
-                Err(problem) => problem,
-            });
+            self.gather_pictures();
         }
     }
 
