@@ -43,6 +43,10 @@ best match is first. **↑** and **↓** choose, **Enter** does it, **Esc** clos
 command is known by also find it: "fps" finds Deck settings…, "web" finds Export
 website….
 
+On a Mac the menus at the top of the screen, **File**, **Edit**, **View**, **Slideshow**,
+**Window** and **Help**, hold the same things, with the Mac's keys. Clicking Suit's icon in
+the Dock with the right button lists the decks opened lately.
+
 ## Along the bottom
 
 | Item | What it does |

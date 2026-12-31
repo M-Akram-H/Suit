@@ -4,7 +4,8 @@
 //! takes that event as soon as it may (when the application is about to finish launching,
 //! after AppKit has put its own handlers in place) and passes the files to the window.
 //!
-//! Talking to AppKit is `unsafe` in Rust, and this is the one file of Suit allowed it.
+//! Talking to AppKit is `unsafe` in Rust: this file and `mac_menu.rs` are the ones of Suit
+//! allowed it.
 
 #![allow(unsafe_code)]
 

@@ -6,6 +6,8 @@
 
 mod appimage;
 #[cfg(target_os = "macos")]
+mod mac_menu;
+#[cfg(target_os = "macos")]
 mod macos;
 
 use std::{
@@ -258,6 +260,9 @@ fn main() {
             #[cfg(target_os = "macos")]
             macos::wake(&creation.egui_ctx);
             SuitApp::install_fonts(&creation.egui_ctx);
+            // On a Mac the menus along the top of the screen go with the window.
+            #[cfg(target_os = "macos")]
+            let app = mac_menu::WithMenus::new(app, &creation.egui_ctx);
             Ok(Box::new(app))
         }),
     );
